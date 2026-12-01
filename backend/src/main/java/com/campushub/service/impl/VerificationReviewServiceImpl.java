@@ -73,6 +73,8 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
                     ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "该学号已被认证");
         }
 
+        // 先占用用户认证状态，再插入引用用户的材料与审核记录。
+        userService.markVerificationSubmitted(userId);
         Long materialFileId = fileStorageService.uploadImage(
                 verificationImage, userId, FileUsage.VERIFICATION_MATERIAL,
                 FileBusinessType.VERIFICATION_REVIEW, null);
@@ -87,8 +89,6 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
         fileStorageService.updateBusinessTrace(materialFileId,
                 FileBusinessType.VERIFICATION_REVIEW, review.getId());
 
-        // 用户认证状态置为审核中（含「已通过不能重复提交」校验），归口 UserService
-        userService.markVerificationSubmitted(userId);
         notificationService.createNotice(userId, NotificationType.VERIFICATION,
                 "实名认证已提交", "您的实名认证申请已提交，请等待管理员审核。", null, null);
         return new VerificationSubmitResponse(AuthStatus.REVIEWING);
@@ -135,11 +135,10 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
     }
 
     private void approve(VerificationReview review, Long adminId) {
-        // 用户状态变更与学号唯一性判定归口 UserService；本模块只负责审核记录本身。
+        review.markApproved(adminId);
+        updatePendingReview(review);
         userService.markVerificationApproved(review.getUserId(),
                 review.getSubmittedStudentId(), review.getSubmittedRealName());
-        review.markApproved(adminId);
-        verificationReviewMapper.updateById(review);
         // 认证通过赠送初始积分（每学号一次：审核通过本身每学号唯一，故此处一次性赠送）。
         pointService.grantInitialPoints(review.getUserId());
         notificationService.createNotice(review.getUserId(), NotificationType.VERIFICATION,
@@ -150,12 +149,22 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
     private void reject(VerificationReview review, Long adminId, String reason) {
         // 驳回原因必填已由 AdminHandleRequest 的声明式校验保证，此处仅做规范化。
         String normalizedReason = reason.trim();
-        userService.markVerificationRejected(review.getUserId());
         review.markRejected(adminId, normalizedReason);
-        verificationReviewMapper.updateById(review);
+        updatePendingReview(review);
+        userService.markVerificationRejected(review.getUserId());
         notificationService.createNotice(review.getUserId(), NotificationType.VERIFICATION,
                 "实名认证未通过", "您的实名认证申请未通过审核，原因：" + normalizedReason + "。可修改后重新提交。",
                 null, null);
+    }
+
+    private void updatePendingReview(VerificationReview review) {
+        int affected = verificationReviewMapper.update(review, Wrappers.<VerificationReview>lambdaUpdate()
+                .eq(VerificationReview::getId, review.getId())
+                .eq(VerificationReview::getStatus, ReviewStatus.PENDING));
+        if (affected != 1) {
+            throw new BusinessException(ErrorCode.CONFLICT,
+                    ErrorReason.VERIFICATION_REVIEW_ALREADY_HANDLED);
+        }
     }
 
     private void requireAdmin(CurrentUserContext admin) {

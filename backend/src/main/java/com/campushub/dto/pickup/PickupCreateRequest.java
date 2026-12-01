@@ -8,6 +8,7 @@ import com.campushub.entity.enums.RewardType;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -59,8 +60,9 @@ public class PickupCreateRequest {
     private RewardType rewardType;
 
     /** 有报酬金额，范围 1-200；无报酬必须为空（见 {@link #isRewardAmountConsistent()}）。 */
-    @DecimalMin(value = "1", message = "报酬金额不能低于 1 元")
-    @DecimalMax(value = "200", message = "报酬金额不能高于 200 元")
+    @DecimalMin(value = "1", message = "报酬积分不能低于 1")
+    @DecimalMax(value = "200", message = "报酬积分不能高于 200")
+    @Digits(integer = 3, fraction = 0, message = "报酬积分必须为整数")
     @Schema(description = "平台积分报酬；PAID 时必填，UNPAID 时省略。积分按整数结算。")
     private BigDecimal rewardAmount;
 

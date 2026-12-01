@@ -86,6 +86,9 @@ public interface UserService {
      */
     void ensureCertified(Long userId);
 
+    /** 在发布事务中先锁定已认证账户，避免插入关联记录后再升级用户行锁。 */
+    void lockCertifiedUser(Long userId);
+
     /**
      * 读取用户当前积分余额（读库，不信任 JWT 快照）；用户不存在抛 404。
      *

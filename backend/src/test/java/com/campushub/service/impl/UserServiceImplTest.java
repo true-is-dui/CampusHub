@@ -57,9 +57,10 @@ class UserServiceImplTest {
         User user = user(7L, AuthStatus.REJECTED);
         when(userMapper.selectOne(any())).thenReturn(user);
 
+        when(userMapper.update(any(), any())).thenReturn(1);
         service.markVerificationSubmitted(7L);
 
-        verify(userMapper).updateById(user);
+        verify(userMapper).update(any(User.class), any());
         assertThat(user.getAuthStatus()).isEqualTo(AuthStatus.REVIEWING);
     }
 
@@ -81,7 +82,7 @@ class UserServiceImplTest {
 
         service.markVerificationApproved(7L, "20260001", "张三");
 
-        verify(userMapper).updateById(user);
+        verify(userMapper).update(any(User.class), any());
         assertThat(user.getAuthStatus()).isEqualTo(AuthStatus.APPROVED);
         assertThat(user.getStudentId()).isEqualTo("20260001");
         assertThat(user.getRealName()).isEqualTo("张三");
@@ -105,7 +106,7 @@ class UserServiceImplTest {
 
         service.markVerificationRejected(7L);
 
-        verify(userMapper).updateById(user);
+        verify(userMapper).update(any(User.class), any());
         assertThat(user.getAuthStatus()).isEqualTo(AuthStatus.REJECTED);
     }
 

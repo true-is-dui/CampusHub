@@ -148,12 +148,20 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void markVerificationSubmitted(Long userId) {
         User user = requireUser(userId);
-        if (user.getAuthStatus() == AuthStatus.APPROVED) {
+        if (user.getAuthStatus() == AuthStatus.APPROVED || user.getAuthStatus() == AuthStatus.REVIEWING) {
             throw new BusinessException(ErrorCode.CONFLICT,
                     ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "实名认证已通过，不能重复提交");
         }
         user.markAuthSubmitted();
-        userMapper.updateById(user);
+        User update = new User();
+        update.setAuthStatus(user.getAuthStatus());
+        int affected = userMapper.update(update, Wrappers.<User>lambdaUpdate()
+                .eq(User::getId, userId)
+                .in(User::getAuthStatus, AuthStatus.UNVERIFIED, AuthStatus.REJECTED));
+        if (affected != 1) {
+            throw new BusinessException(ErrorCode.CONFLICT,
+                    ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "实名认证申请已提交");
+        }
     }
 
     @Override
@@ -165,8 +173,12 @@ public class UserServiceImpl implements UserService {
                     ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "该学号已被其他用户认证");
         }
         user.markAuthApproved(studentId, realName);
+        User update = new User();
+        update.setAuthStatus(user.getAuthStatus());
+        update.setStudentId(user.getStudentId());
+        update.setRealName(user.getRealName());
         try {
-            userMapper.updateById(user);
+            userMapper.update(update, Wrappers.<User>lambdaUpdate().eq(User::getId, userId));
         } catch (DuplicateKeyException ex) {
             throw new BusinessException(ErrorCode.CONFLICT,
                     ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "该学号已被其他用户认证");
@@ -178,7 +190,9 @@ public class UserServiceImpl implements UserService {
     public void markVerificationRejected(Long userId) {
         User user = requireUser(userId);
         user.markAuthRejected();
-        userMapper.updateById(user);
+        User update = new User();
+        update.setAuthStatus(user.getAuthStatus());
+        userMapper.update(update, Wrappers.<User>lambdaUpdate().eq(User::getId, userId));
     }
 
     @Override
@@ -187,6 +201,19 @@ public class UserServiceImpl implements UserService {
         if (!user.canParticipatePickup()) {
             throw new BusinessException(ErrorCode.FORBIDDEN, ErrorReason.AUTH_STATUS_NOT_ALLOWED,
                     "需实名认证通过后才能参与代取服务");
+        }
+    }
+
+    @Override
+    @Transactional
+    public void lockCertifiedUser(Long userId) {
+        User user = userMapper.selectOne(Wrappers.<User>lambdaQuery()
+                .eq(User::getId, userId).last("FOR UPDATE"));
+        if (user == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, ErrorReason.RESOURCE_NOT_FOUND);
+        }
+        if (!user.canParticipatePickup()) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, ErrorReason.AUTH_STATUS_NOT_ALLOWED);
         }
     }
 

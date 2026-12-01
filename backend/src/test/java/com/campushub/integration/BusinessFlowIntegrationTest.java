@@ -1,0 +1,410 @@
+package com.campushub.integration;
+
+import com.campushub.common.BusinessException;
+import com.campushub.common.CurrentUserContext;
+import com.campushub.common.ErrorCode;
+import com.campushub.dto.evaluation.EvaluationCreateRequest;
+import com.campushub.dto.pickup.PickupCreateRequest;
+import com.campushub.dto.user.AdminHandleRequest;
+import com.campushub.dto.user.AdminHandleResult;
+import com.campushub.entity.PointTransaction;
+import com.campushub.entity.enums.AuthStatus;
+import com.campushub.entity.enums.RatingLevel;
+import com.campushub.entity.enums.RewardType;
+import com.campushub.entity.enums.UserRole;
+import com.campushub.mapper.PointTransactionMapper;
+import com.campushub.mapper.VerificationReviewMapper;
+import com.campushub.service.AuthService;
+import com.campushub.service.EvaluationService;
+import com.campushub.service.PickupService;
+import com.campushub.service.PointService;
+import com.campushub.service.UserService;
+import com.campushub.service.VerificationReviewService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.io.TempDir;
+import org.mybatis.spring.SqlSessionTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.reset;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** 真实 HTTP 适配、Service、文件存储与 MySQL；Spy 仅用于控制竞态或注入持久化故障。 */
+@EnabledIfEnvironmentVariable(named = "CAMPUSHUB_TEST_DB_URL", matches = ".+")
+@SpringBootTest(properties = {
+        "spring.config.import=",
+        "spring.datasource.url=${CAMPUSHUB_TEST_DB_URL}",
+        "spring.datasource.username=${CAMPUSHUB_TEST_DB_USERNAME}",
+        "spring.datasource.password=${CAMPUSHUB_TEST_DB_PASSWORD}",
+        "spring.sql.init.mode=never"
+})
+@AutoConfigureMockMvc
+class BusinessFlowIntegrationTest {
+    private static final String PASSWORD = "TestPass123";
+    private static final byte[] PNG = Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=");
+    @TempDir static Path uploads;
+    @DynamicPropertySource static void files(DynamicPropertyRegistry properties) {
+        properties.add("file.storage.root", uploads::toString);
+    }
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired SqlSessionTemplate sql;
+    @Autowired AuthService auth;
+    @Autowired UserService users;
+    @Autowired VerificationReviewService reviews;
+    @Autowired PickupService pickups;
+    @Autowired PointService points;
+    @Autowired EvaluationService evaluations;
+    @MockitoSpyBean PointTransactionMapper ledger;
+    @MockitoSpyBean VerificationReviewMapper reviewRows;
+    private final List<Long> userIds = new ArrayList<>();
+    private CurrentUserContext admin;
+
+    @BeforeEach void setup() {
+        long id = register();
+        jdbc.update("UPDATE users SET role = 'ADMIN' WHERE id = ?", id);
+        admin = new CurrentUserContext(id, UserRole.ADMIN, AuthStatus.UNVERIFIED);
+    }
+
+    @AfterEach void cleanup() {
+        reset(ledger, reviewRows);
+        if (userIds.isEmpty()) return;
+        String ids = userIds.stream().map(String::valueOf).collect(Collectors.joining(","));
+        jdbc.update("DELETE FROM evaluations WHERE reviewer_id IN (" + ids + ") OR reviewee_id IN (" + ids + ")");
+        jdbc.update("DELETE FROM notifications WHERE receiver_id IN (" + ids + ")");
+        jdbc.update("DELETE FROM point_transactions WHERE user_id IN (" + ids + ")");
+        jdbc.update("DELETE FROM pickup_requests WHERE publisher_id IN (" + ids + ")");
+        jdbc.update("DELETE FROM verification_reviews WHERE user_id IN (" + ids + ")");
+        jdbc.update("UPDATE users SET avatar_file_id = NULL WHERE id IN (" + ids + ")");
+        jdbc.update("DELETE FROM stored_files WHERE uploader_id IN (" + ids + ")");
+        jdbc.update("DELETE FROM users WHERE id IN (" + ids + ")");
+    }
+
+    @Test void httpFlow_registerVerifyPublishAcceptCompleteAndEvaluatePersistsAllResults() throws Exception {
+        long publisher = registerOverHttp();
+        long acceptor = registerOverHttp();
+        String publisherToken = token(publisher);
+        String acceptorToken = token(acceptor);
+        for (long id : List.of(publisher, acceptor)) {
+            mvc.perform(multipart("/users/me/verification").file(image("verificationImage"))
+                            .param("studentId", studentId(id)).param("realName", "测试同学")
+                            .header("Authorization", "Bearer " + token(id)))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.authStatus").value("REVIEWING"));
+            mvc.perform(post("/admin/verification-reviews/" + reviewId(id) + "/handle")
+                            .header("Authorization", "Bearer " + token(admin.getCurrentUserId()))
+                            .contentType(APPLICATION_JSON).content("{\"result\":\"APPROVE\"}"))
+                    .andExpect(status().isOk());
+            assertThat(points.getBalance(id)).isEqualTo(100);
+        }
+        var response = mvc.perform(multipart("/pickup-requests").file(image("pickupCredential"))
+                        .param("campus", "XIANLIN").param("pickupLocation", "校园驿站")
+                        .param("deliveryLocation", "宿舍楼").param("itemDescription", "书籍")
+                        .param("rewardType", "PAID").param("rewardAmount", "20")
+                        .param("acceptDeadline", LocalDateTime.now().plusHours(1).toString())
+                        .header("Authorization", "Bearer " + publisherToken))
+                .andExpect(status().isOk()).andReturn();
+        long pickup = json.readTree(response.getResponse().getContentAsByteArray()).at("/data/pickupId").asLong();
+        assertThat(points.getBalance(publisher)).isEqualTo(80);
+        mvc.perform(post("/pickup-requests/" + pickup + "/accept").header("Authorization", "Bearer " + acceptorToken))
+                .andExpect(status().isOk());
+        mvc.perform(get("/pickup-requests/" + pickup + "/credential").header("Authorization", "Bearer " + acceptorToken))
+                .andExpect(status().isOk()).andExpect(result -> assertThat(result.getResponse().getContentAsByteArray()).isEqualTo(PNG));
+        mvc.perform(multipart("/pickup-requests/" + pickup + "/completion-proof").file(image("proofImage"))
+                        .header("Authorization", "Bearer " + acceptorToken)).andExpect(status().isOk());
+        mvc.perform(post("/pickup-requests/" + pickup + "/completion-confirmation")
+                        .header("Authorization", "Bearer " + publisherToken)).andExpect(status().isOk());
+        assertThat(state(pickup)).isEqualTo("COMPLETED");
+        assertThat(points.getBalance(publisher)).isEqualTo(80);
+        assertThat(points.getBalance(acceptor)).isEqualTo(120);
+        assertThat(ledgerCount(acceptor, "INCOME_COMPLETE")).isEqualTo(1);
+        for (String token : List.of(publisherToken, acceptorToken)) {
+            mvc.perform(post("/pickup-requests/" + pickup + "/evaluations")
+                            .header("Authorization", "Bearer " + token).contentType(APPLICATION_JSON)
+                            .content("{\"ratingLevel\":\"GOOD\",\"content\":\"交付及时\"}"))
+                    .andExpect(status().isOk());
+        }
+        assertThat(count("SELECT COUNT(*) FROM evaluations WHERE business_id = ?", pickup)).isEqualTo(2);
+        assertThat(evaluations.queryUserRatingSummary(acceptor).getAcceptorRoleSummary().getPositiveCount()).isEqualTo(1);
+        assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ? AND type = 'EVALUATION'", acceptor)).isEqualTo(1);
+        mvc.perform(get("/users/" + publisher + "/profile"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.realName").doesNotExist())
+                .andExpect(jsonPath("$.data.studentId").doesNotExist());
+    }
+
+    @Test void insufficientBalanceRollsBackPickupFileMetadataAndLedger() {
+        long publisher = certified();
+        long filesBefore = count("SELECT COUNT(*) FROM stored_files WHERE uploader_id = ?", publisher);
+        assertThatThrownBy(() -> publish(publisher, 200)).isInstanceOf(BusinessException.class);
+        assertThat(points.getBalance(publisher)).isEqualTo(100);
+        assertThat(count("SELECT COUNT(*) FROM pickup_requests WHERE publisher_id = ?", publisher)).isZero();
+        assertThat(count("SELECT COUNT(*) FROM stored_files WHERE uploader_id = ?", publisher)).isEqualTo(filesBefore);
+        assertThat(ledgerCount(publisher, "SPEND_PUBLISH")).isZero();
+    }
+
+    @Test void publicationLedgerFailureRollsBackBalanceAndPickup() {
+        long publisher = certified();
+        failLedger();
+        assertThatThrownBy(() -> publish(publisher, 20)).isInstanceOf(IllegalStateException.class);
+        assertThat(points.getBalance(publisher)).isEqualTo(100);
+        assertThat(count("SELECT COUNT(*) FROM pickup_requests WHERE publisher_id = ?", publisher)).isZero();
+        assertThat(ledgerCount(publisher, "SPEND_PUBLISH")).isZero();
+    }
+
+    @Test void completionLedgerFailureRollsBackStateAndIncome_thenRetrySettlesOnce() {
+        long publisher = certified(), acceptor = certified();
+        long pickup = inProgress(publisher, acceptor);
+        failLedger();
+        assertThatThrownBy(() -> pickups.confirmComplete(pickup, publisher)).isInstanceOf(IllegalStateException.class);
+        assertThat(state(pickup)).isEqualTo("IN_PROGRESS");
+        assertThat(points.getBalance(acceptor)).isEqualTo(100);
+        assertThat(ledgerCount(acceptor, "INCOME_COMPLETE")).isZero();
+        reset(ledger);
+        pickups.confirmComplete(pickup, publisher);
+        assertThat(points.getBalance(acceptor)).isEqualTo(120);
+        assertThatThrownBy(() -> pickups.confirmComplete(pickup, publisher)).isInstanceOf(BusinessException.class);
+        assertThat(ledgerCount(acceptor, "INCOME_COMPLETE")).isEqualTo(1);
+    }
+
+    @Test void approvalLedgerFailureRollsBackIdentityReviewAndInitialPoints() {
+        long id = register();
+        long review = submit(id);
+        failLedger();
+        assertThatThrownBy(() -> reviews.handleReview(admin, review, approve())).isInstanceOf(IllegalStateException.class);
+        assertThat(jdbc.queryForObject("SELECT auth_status FROM users WHERE id = ?", String.class, id)).isEqualTo("REVIEWING");
+        assertThat(jdbc.queryForObject("SELECT status FROM verification_reviews WHERE id = ?", String.class, review)).isEqualTo("PENDING");
+        assertThat(points.getBalance(id)).isZero();
+        assertThat(ledgerCount(id, "EARN_VERIFICATION")).isZero();
+    }
+
+    @Test void simultaneousApprovalsGrantInitialPointsOnlyOnce() throws Exception {
+        long id = register(), review = submit(id);
+        CountDownLatch bothRead = new CountDownLatch(2);
+        VerificationReviewMapper real = sql.getMapper(VerificationReviewMapper.class);
+        doAnswer(invocation -> {
+            var value = real.selectById(review);
+            bothRead.countDown();
+            assertThat(bothRead.await(10, TimeUnit.SECONDS)).isTrue();
+            return value;
+        }).when(reviewRows).selectById(eq(review));
+        assertOneSuccess(race(() -> { reviews.handleReview(admin, review, approve()); return null; },
+                () -> { reviews.handleReview(admin, review, approve()); return null; }));
+        assertThat(points.getBalance(id)).isEqualTo(100);
+        assertThat(ledgerCount(id, "EARN_VERIFICATION")).isEqualTo(1);
+    }
+
+    @Test void simultaneousVerificationSubmissionsCreateOnePendingReview() throws Exception {
+        long id = register();
+        assertOneSuccess(race(() -> submit(id), () -> submit(id)));
+        assertThat(count("SELECT COUNT(*) FROM verification_reviews WHERE user_id = ? AND status = 'PENDING'", id)).isEqualTo(1);
+    }
+
+    @Test void simultaneousCheckInsCreditOneDailyReward() throws Exception {
+        long id = register();
+        assertOneSuccess(race(() -> points.checkIn(id), () -> points.checkIn(id)));
+        assertThat(points.getBalance(id)).isEqualTo(5);
+        assertThat(ledgerCount(id, "EARN_CHECK_IN")).isEqualTo(1);
+    }
+
+    @Test void simultaneousPublicationsCannotSpendTheSameBalance() throws Exception {
+        long id = certified();
+        assertOneSuccess(race(() -> publish(id, 80), () -> publish(id, 80)));
+        assertThat(points.getBalance(id)).isEqualTo(20);
+        assertThat(ledgerCount(id, "SPEND_PUBLISH")).isEqualTo(1);
+        assertThat(count("SELECT COUNT(*) FROM pickup_requests WHERE publisher_id = ?", id)).isEqualTo(1);
+    }
+
+    @Test void competingAcceptorsProduceOneParticipant() throws Exception {
+        long publisher = certified(), first = certified(), second = certified();
+        long pickup = publish(publisher, 20);
+        assertOneSuccess(race(() -> pickups.acceptPickup(pickup, first), () -> pickups.acceptPickup(pickup, second)));
+        assertThat(jdbc.queryForObject("SELECT acceptor_id FROM pickup_requests WHERE id = ?", Long.class, pickup)).isIn(first, second);
+        assertThat(state(pickup)).isEqualTo("IN_PROGRESS");
+    }
+
+    @Test void simultaneousCompletionCreditsIncomeOnce() throws Exception {
+        long publisher = certified(), acceptor = certified();
+        long pickup = inProgress(publisher, acceptor);
+        assertOneSuccess(race(() -> pickups.confirmComplete(pickup, publisher), () -> pickups.confirmComplete(pickup, publisher)));
+        assertThat(points.getBalance(acceptor)).isEqualTo(120);
+        assertThat(ledgerCount(acceptor, "INCOME_COMPLETE")).isEqualTo(1);
+    }
+
+    @Test void simultaneousEvaluationsCreateOneReviewAndNotice() throws Exception {
+        long publisher = certified(), acceptor = certified();
+        long pickup = inProgress(publisher, acceptor);
+        pickups.confirmComplete(pickup, publisher);
+        EvaluationCreateRequest request = new EvaluationCreateRequest();
+        request.setRatingLevel(RatingLevel.GOOD);
+        assertOneSuccess(race(() -> evaluations.submitEvaluation(pickup, publisher, request),
+                () -> evaluations.submitEvaluation(pickup, publisher, request)));
+        assertThat(count("SELECT COUNT(*) FROM evaluations WHERE business_id = ?", pickup)).isEqualTo(1);
+        assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ? AND type = 'EVALUATION'", acceptor)).isEqualTo(1);
+    }
+
+    @Test void duplicateStudentIdCannotBeApprovedForAnotherUser() {
+        long owner = certified(), applicant = register();
+        assertThatThrownBy(() -> reviews.submitVerification(applicant, studentId(owner), "另一同学", image("verificationImage")))
+                .isInstanceOf(BusinessException.class);
+        assertThat(points.getBalance(applicant)).isZero();
+        assertThat(count("SELECT COUNT(*) FROM verification_reviews WHERE user_id = ?", applicant)).isZero();
+    }
+
+    @Test void httpRejectsFractionalPointsBeforePublishing() throws Exception {
+        long publisher = certified();
+        mvc.perform(multipart("/pickup-requests").file(image("pickupCredential"))
+                        .param("campus", "XIANLIN").param("pickupLocation", "驿站").param("deliveryLocation", "宿舍")
+                        .param("itemDescription", "书籍").param("rewardType", "PAID").param("rewardAmount", "1.5")
+                        .param("acceptDeadline", LocalDateTime.now().plusHours(1).toString())
+                        .header("Authorization", "Bearer " + token(publisher)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(40001));
+        assertThat(points.getBalance(publisher)).isEqualTo(100);
+        assertThat(count("SELECT COUNT(*) FROM pickup_requests WHERE publisher_id = ?", publisher)).isZero();
+    }
+
+    @Test void httpEnforcesCertificationOwnershipAndAdministratorBoundaries() throws Exception {
+        long publisher = certified(), outsider = register();
+        long pickup = publish(publisher, 20);
+        String otherToken = "Bearer " + token(outsider);
+        for (String path : List.of("/pickup-requests/" + pickup + "/credential",
+                "/admin/verification-reviews", "/admin/verification-reviews/" + reviewId(publisher) + "/image")) {
+            mvc.perform(get(path).header("Authorization", otherToken)).andExpect(status().isForbidden());
+        }
+        for (String action : List.of("accept", "cancel", "completion-confirmation")) {
+            mvc.perform(post("/pickup-requests/" + pickup + "/" + action).header("Authorization", otherToken))
+                    .andExpect(status().isForbidden());
+        }
+        long notice = jdbc.queryForObject("SELECT MIN(id) FROM notifications WHERE receiver_id = ?", Long.class, publisher);
+        mvc.perform(post("/users/me/notifications/" + notice + "/read").header("Authorization", otherToken))
+                .andExpect(status().isForbidden());
+        assertThat(state(pickup)).isEqualTo("WAITING_ACCEPT");
+        assertThat(points.getBalance(publisher)).isEqualTo(80);
+    }
+
+    private long register() {
+        String name = "flow_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+        auth.register(name, PASSWORD);
+        long id = jdbc.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, name);
+        userIds.add(id);
+        return id;
+    }
+    private long registerOverHttp() throws Exception {
+        String name = "flow_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+        mvc.perform(post("/auth/register").contentType(APPLICATION_JSON)
+                        .content(json.writeValueAsString(java.util.Map.of("username", name, "password", PASSWORD))))
+                .andExpect(status().isOk());
+        long id = jdbc.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, name);
+        userIds.add(id);
+        return id;
+    }
+    private String token(long id) {
+        return auth.login(jdbc.queryForObject("SELECT username FROM users WHERE id = ?", String.class, id), PASSWORD).getToken();
+    }
+    private String studentId(long id) { return "2026" + String.format("%012d", id); }
+    private long reviewId(long id) {
+        return jdbc.queryForObject("SELECT MAX(id) FROM verification_reviews WHERE user_id = ?", Long.class, id);
+    }
+    private long submit(long id) {
+        reviews.submitVerification(id, studentId(id), "测试同学", image("verificationImage"));
+        return reviewId(id);
+    }
+    private long certified() {
+        long id = register();
+        reviews.handleReview(admin, submit(id), approve());
+        return id;
+    }
+    private AdminHandleRequest approve() {
+        AdminHandleRequest request = new AdminHandleRequest();
+        request.setResult(AdminHandleResult.APPROVE);
+        return request;
+    }
+    private long publish(long publisher, int amount) {
+        PickupCreateRequest request = new PickupCreateRequest();
+        request.setCampus("XIANLIN");
+        request.setPickupLocation("校园驿站");
+        request.setDeliveryLocation("宿舍楼");
+        request.setItemDescription("测试包裹");
+        request.setRewardType(RewardType.PAID);
+        request.setRewardAmount(BigDecimal.valueOf(amount));
+        request.setAcceptDeadline(LocalDateTime.now().plusHours(1));
+        return pickups.publishPickup(publisher, request, image("pickupCredential")).getPickupId();
+    }
+    private long inProgress(long publisher, long acceptor) {
+        long id = publish(publisher, 20);
+        pickups.acceptPickup(id, acceptor);
+        pickups.uploadCompletionProof(id, acceptor, image("proofImage"));
+        return id;
+    }
+    private MockMultipartFile image(String name) { return new MockMultipartFile(name, "proof.png", "image/png", PNG); }
+    private String state(long id) { return jdbc.queryForObject("SELECT status FROM pickup_requests WHERE id = ?", String.class, id); }
+    private long count(String query, Object... args) { return jdbc.queryForObject(query, Long.class, args); }
+    private long ledgerCount(long id, String type) { return count("SELECT COUNT(*) FROM point_transactions WHERE user_id = ? AND type = ?", id, type); }
+    private void failLedger() { doThrow(new IllegalStateException("ledger unavailable")).when(ledger).insert(any(PointTransaction.class)); }
+    private List<Throwable> race(Callable<?> first, Callable<?> second) throws Exception {
+        var pool = Executors.newFixedThreadPool(2);
+        var ready = new CountDownLatch(2);
+        var start = new CountDownLatch(1);
+        try {
+            List<java.util.concurrent.Future<Throwable>> futures = new ArrayList<>();
+            for (Callable<?> action : List.of(first, second)) {
+                futures.add(pool.submit(() -> {
+                    ready.countDown();
+                    if (!start.await(10, TimeUnit.SECONDS)) throw new AssertionError("Race did not start");
+                    try { action.call(); return null; } catch (Exception error) { return error; }
+                }));
+            }
+            assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            List<Throwable> results = new ArrayList<>();
+            for (var future : futures) results.add(future.get(20, TimeUnit.SECONDS));
+            return results;
+        } finally {
+            pool.shutdownNow();
+            assertThat(pool.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
+        }
+    }
+    private void assertOneSuccess(List<Throwable> results) {
+        assertThat(results.stream().filter(Objects::isNull).count()).as("Exactly one operation succeeds: %s", results).isEqualTo(1);
+        for (Throwable error : results) {
+            if (error != null) assertThat(error).isInstanceOf(BusinessException.class)
+                    .extracting(e -> ((BusinessException) e).getErrorCode()).isEqualTo(ErrorCode.CONFLICT);
+        }
+    }
+}

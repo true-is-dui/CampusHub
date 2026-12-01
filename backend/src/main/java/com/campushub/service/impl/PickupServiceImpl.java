@@ -82,7 +82,7 @@ public class PickupServiceImpl implements PickupService {
     @Transactional
     public PickupCreateResult publishPickup(Long currentUserId, PickupCreateRequest request,
                                             MultipartFile pickupCredential) {
-        userService.ensureCertified(currentUserId);
+        userService.lockCertifiedUser(currentUserId);
 
         // 先上传取件凭证拿 fileId（文件模块只回 id、不判权限）。
         Long credentialFileId = fileStorageService.uploadImage(

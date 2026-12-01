@@ -89,6 +89,7 @@ class VerificationReviewServiceImplTest {
     void approveReview_delegatesUserUpdateAndMarksReviewApproved() {
         VerificationReview review = pendingReview();
         when(reviewMapper.selectById(1L)).thenReturn(review);
+        when(reviewMapper.update(any(), any())).thenReturn(1);
         AdminHandleRequest request = new AdminHandleRequest();
         request.setResult(AdminHandleResult.APPROVE);
 
@@ -97,7 +98,7 @@ class VerificationReviewServiceImplTest {
         assertThat(review.getStatus()).isEqualTo(ReviewStatus.APPROVED);
         assertThat(review.getReviewerId()).isEqualTo(99L);
         verify(userService).markVerificationApproved(7L, "20260001", "张三");
-        verify(reviewMapper).updateById(review);
+        verify(reviewMapper).update(eq(review), any());
         // 认证通过赠送初始积分。
         verify(pointService).grantInitialPoints(7L);
         verify(notificationService).createNotice(eq(7L), eq(NotificationType.VERIFICATION),
@@ -108,6 +109,7 @@ class VerificationReviewServiceImplTest {
     void rejectReview_delegatesUserUpdateAndPersistsReason() {
         VerificationReview review = pendingReview();
         when(reviewMapper.selectById(1L)).thenReturn(review);
+        when(reviewMapper.update(any(), any())).thenReturn(1);
         AdminHandleRequest request = new AdminHandleRequest();
         request.setResult(AdminHandleResult.REJECT);
         request.setReason("  材料模糊  ");
@@ -118,7 +120,7 @@ class VerificationReviewServiceImplTest {
         assertThat(review.getReviewerId()).isEqualTo(99L);
         assertThat(review.getRejectReason()).isEqualTo("材料模糊");
         verify(userService).markVerificationRejected(7L);
-        verify(reviewMapper).updateById(review);
+        verify(reviewMapper).update(eq(review), any());
         // 驳回不赠送积分。
         verify(pointService, never()).grantInitialPoints(any());
         verify(notificationService).createNotice(eq(7L), eq(NotificationType.VERIFICATION),
