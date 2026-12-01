@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campushub.pickup.PickupRequestMapper">
+
+    <update id="acceptWaiting">
+        UPDATE pickup_requests
+        SET status = 'IN_PROGRESS', acceptor_id = #{pickup.acceptorId},
+            accepted_at = #{pickup.acceptedAt}, updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{pickup.id} AND status = 'WAITING_ACCEPT'
+    </update>
+
+    <update id="updateCompletionProof">
+        UPDATE pickup_requests
+        SET completion_proof_file_id = #{pickup.completionProofFileId}, updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{pickup.id} AND status = 'IN_PROGRESS'
+    </update>
+
+    <update id="completeInProgress">
+        UPDATE pickup_requests
+        SET status = 'COMPLETED', completed_at = #{pickup.completedAt}, updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{pickup.id} AND status = 'IN_PROGRESS'
+    </update>
+
+    <update id="cancelWaiting">
+        UPDATE pickup_requests
+        SET status = 'CANCELLED', cancel_reason = #{pickup.cancelReason},
+            cancel_detail = #{pickup.cancelDetail}, cancelled_at = #{pickup.cancelledAt},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{pickup.id} AND status = 'WAITING_ACCEPT'
+    </update>
+</mapper>

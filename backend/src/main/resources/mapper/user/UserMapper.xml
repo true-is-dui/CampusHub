@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campushub.user.UserMapper">
+
+    <update id="submitVerification">
+        UPDATE users
+        SET auth_status = 'REVIEWING', updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{userId} AND auth_status IN ('UNVERIFIED', 'REJECTED')
+    </update>
+
+    <update id="updatePointBalance">
+        UPDATE users
+        <set>
+            point_balance = #{balanceAfter}, updated_at = CURRENT_TIMESTAMP,
+            <if test="checkInDate != null">last_check_in_date = #{checkInDate},</if>
+        </set>
+        WHERE id = #{userId} AND point_balance = #{expectedBalance}
+        <if test="checkInDate != null">
+            AND (last_check_in_date IS NULL OR last_check_in_date != #{checkInDate})
+        </if>
+    </update>
+</mapper>

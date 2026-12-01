@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -36,41 +37,11 @@ public interface PickupRequestMapper extends BaseMapper<PickupRequest> {
                 .orderByDesc(PickupRequest::getCreatedAt));
     }
 
-    default int acceptWaiting(PickupRequest pickup) {
-        return update(null, Wrappers.<PickupRequest>lambdaUpdate()
-                .eq(PickupRequest::getId, pickup.getId())
-                .eq(PickupRequest::getStatus, PickupStatus.WAITING_ACCEPT)
-                .set(PickupRequest::getStatus, PickupStatus.IN_PROGRESS)
-                .set(PickupRequest::getAcceptorId, pickup.getAcceptorId())
-                .set(PickupRequest::getAcceptedAt, pickup.getAcceptedAt())
-                .set(PickupRequest::getUpdatedAt, LocalDateTime.now()));
-    }
+    int acceptWaiting(@Param("pickup") PickupRequest pickup);
 
-    default int updateCompletionProof(PickupRequest pickup) {
-        return update(null, Wrappers.<PickupRequest>lambdaUpdate()
-                .eq(PickupRequest::getId, pickup.getId())
-                .eq(PickupRequest::getStatus, PickupStatus.IN_PROGRESS)
-                .set(PickupRequest::getCompletionProofFileId, pickup.getCompletionProofFileId())
-                .set(PickupRequest::getUpdatedAt, LocalDateTime.now()));
-    }
+    int updateCompletionProof(@Param("pickup") PickupRequest pickup);
 
-    default int completeInProgress(PickupRequest pickup) {
-        return update(null, Wrappers.<PickupRequest>lambdaUpdate()
-                .eq(PickupRequest::getId, pickup.getId())
-                .eq(PickupRequest::getStatus, PickupStatus.IN_PROGRESS)
-                .set(PickupRequest::getStatus, PickupStatus.COMPLETED)
-                .set(PickupRequest::getCompletedAt, pickup.getCompletedAt())
-                .set(PickupRequest::getUpdatedAt, LocalDateTime.now()));
-    }
+    int completeInProgress(@Param("pickup") PickupRequest pickup);
 
-    default int cancelWaiting(PickupRequest pickup) {
-        return update(null, Wrappers.<PickupRequest>lambdaUpdate()
-                .eq(PickupRequest::getId, pickup.getId())
-                .eq(PickupRequest::getStatus, PickupStatus.WAITING_ACCEPT)
-                .set(PickupRequest::getStatus, PickupStatus.CANCELLED)
-                .set(PickupRequest::getCancelReason, pickup.getCancelReason())
-                .set(PickupRequest::getCancelDetail, pickup.getCancelDetail())
-                .set(PickupRequest::getCancelledAt, pickup.getCancelledAt())
-                .set(PickupRequest::getUpdatedAt, LocalDateTime.now()));
-    }
+    int cancelWaiting(@Param("pickup") PickupRequest pickup);
 }

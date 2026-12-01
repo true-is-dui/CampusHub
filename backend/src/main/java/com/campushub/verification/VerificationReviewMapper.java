@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Mapper;
-import java.time.LocalDateTime;
+import org.apache.ibatis.annotations.Param;
 
 @Mapper
 public interface VerificationReviewMapper extends BaseMapper<VerificationReview> {
@@ -21,14 +21,5 @@ public interface VerificationReviewMapper extends BaseMapper<VerificationReview>
                 .orderByDesc(VerificationReview::getCreatedAt));
     }
 
-    default int updatePendingReview(VerificationReview review) {
-        return update(null, Wrappers.<VerificationReview>lambdaUpdate()
-                .eq(VerificationReview::getId, review.getId())
-                .eq(VerificationReview::getStatus, ReviewStatus.PENDING)
-                .set(VerificationReview::getStatus, review.getStatus())
-                .set(VerificationReview::getReviewerId, review.getReviewerId())
-                .set(VerificationReview::getRejectReason, review.getRejectReason())
-                .set(VerificationReview::getReviewedAt, review.getReviewedAt())
-                .set(VerificationReview::getUpdatedAt, LocalDateTime.now()));
-    }
+    int updatePendingReview(@Param("review") VerificationReview review);
 }

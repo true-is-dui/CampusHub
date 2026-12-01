@@ -47,22 +47,10 @@ public interface UserMapper extends BaseMapper<User> {
     @Select("SELECT * FROM users WHERE id = #{userId} FOR UPDATE")
     User selectForUpdate(@Param("userId") Long userId);
 
-    default int submitVerification(Long userId) {
-        return update(null, Wrappers.<User>lambdaUpdate()
-                .eq(User::getId, userId)
-                .in(User::getAuthStatus, AuthStatus.UNVERIFIED, AuthStatus.REJECTED)
-                .set(User::getAuthStatus, AuthStatus.REVIEWING)
-                .set(User::getUpdatedAt, LocalDateTime.now()));
-    }
+    int submitVerification(@Param("userId") Long userId);
 
-    default int updatePointBalance(Long userId, long expectedBalance,
-                                   long balanceAfter, LocalDate checkInDate) {
-        return update(null, Wrappers.<User>lambdaUpdate()
-                .eq(User::getId, userId).eq(User::getPointBalance, expectedBalance)
-                .and(checkInDate != null, query -> query.isNull(User::getLastCheckInDate)
-                        .or().ne(User::getLastCheckInDate, checkInDate))
-                .set(User::getPointBalance, balanceAfter)
-                .set(checkInDate != null, User::getLastCheckInDate, checkInDate)
-                .set(User::getUpdatedAt, LocalDateTime.now()));
-    }
+    int updatePointBalance(@Param("userId") Long userId,
+                           @Param("expectedBalance") long expectedBalance,
+                           @Param("balanceAfter") long balanceAfter,
+                           @Param("checkInDate") LocalDate checkInDate);
 }
