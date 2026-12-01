@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * {@code @CurrentUser} 解析器）和 {@code GlobalExceptionHandler}，但不加载 Service、
  * Mapper 等非 Web 组件，故对它们用 MockitoBean 显式提供。
  */
-@WebMvcTest(controllers = {AuthController.class, UserController.class})
+@WebMvcTest(controllers = {AuthController.class, UserController.class, com.campushub.pickup.UserPickupController.class, com.campushub.evaluation.UserEvaluationController.class})
 class UserModuleWebTest {
 
     @Autowired
@@ -122,7 +122,7 @@ class UserModuleWebTest {
 
     @Test
     void myPickups_missingRole_400() throws Exception {
-        // role 为必填查询参数，缺失 → 400（路由挂在 UserController，委托 PickupService）
+        // role 为必填查询参数，缺失 → 400
         when(jwtUtil.parse("VALID"))
                 .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
         mockMvc.perform(get("/users/me/pickup-requests").header("Authorization", "Bearer VALID"))

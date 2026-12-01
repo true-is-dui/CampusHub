@@ -1,11 +1,11 @@
 package com.campushub.user;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import com.campushub.common.ApiResponse;
 import com.campushub.user.dto.LoginRequest;
 import com.campushub.user.dto.LoginSession;
 import com.campushub.user.dto.RegisterRequest;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;

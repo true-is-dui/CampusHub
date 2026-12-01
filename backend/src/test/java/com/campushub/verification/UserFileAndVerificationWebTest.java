@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = {UserController.class, AdminVerificationReviewController.class})
+@WebMvcTest(controllers = {UserController.class, AdminVerificationReviewController.class, VerificationController.class})
 class UserFileAndVerificationWebTest {
 
     @Autowired

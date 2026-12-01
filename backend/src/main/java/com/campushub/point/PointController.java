@@ -1,0 +1,57 @@
+package com.campushub.point;
+
+import com.campushub.common.ApiResponse;
+import com.campushub.common.CurrentUserContext;
+import com.campushub.common.PageQuery;
+import com.campushub.common.PageResult;
+import com.campushub.security.CurrentUser;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@Tag(name = "积分")
+@RestController
+@RequestMapping("/users")
+@RequiredArgsConstructor
+public class PointController {
+
+    private final PointService pointService;
+
+    /** 查询当前用户的平台积分余额。委托 {@link PointService}。 */
+    @GetMapping("/me/point-balance")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "查询积分余额")
+    public ApiResponse<PointBalanceResponse> pointBalance(@CurrentUser CurrentUserContext me) {
+        long balance = pointService.getBalance(me.getCurrentUserId());
+        return ApiResponse.ok(new PointBalanceResponse(balance));
+    }
+
+    /** 每日签到领取积分（每日一次，重复签到返回 409）。委托 {@link PointService}。 */
+    @PostMapping("/me/check-in")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "每日签到")
+    public ApiResponse<CheckInResult> checkIn(@CurrentUser CurrentUserContext me) {
+        return ApiResponse.ok(pointService.checkIn(me.getCurrentUserId()));
+    }
+
+    /**
+     * 查询当前用户的积分流水（分页，按创建时间倒序，可按 {@code type} 筛选）。
+     * 委托 {@link PointService}。
+     */
+    @GetMapping("/me/point-transactions")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "查询积分流水")
+    public ApiResponse<PageResult<PointTransactionItem>> pointTransactions(
+            @CurrentUser CurrentUserContext me,
+            @RequestParam(required = false) PointTransactionType type,
+            @Valid PageQuery pageQuery) {
+        return ApiResponse.ok(pointService.queryTransactions(me.getCurrentUserId(), type, pageQuery));
+    }
+}

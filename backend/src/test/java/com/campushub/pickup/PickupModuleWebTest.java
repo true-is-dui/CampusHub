@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 代取模块 Web 层切片测试：验证路由、公开 / 受保护接口的鉴权拦截、参数校验与统一响应包装。
  * PickupService 与 JwtUtil 以 {@link MockitoBean} 替换，不连数据库。
  */
-@WebMvcTest(controllers = PickupController.class)
+@WebMvcTest(controllers = {PickupController.class, com.campushub.evaluation.PickupEvaluationController.class})
 class PickupModuleWebTest {
 
     @Autowired

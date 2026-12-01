@@ -1,23 +1,10 @@
 package com.campushub.pickup;
 
-import com.campushub.user.UserController;
-
-import io.swagger.v3.oas.annotations.media.Schema;
-
-import io.swagger.v3.oas.annotations.media.Content;
-
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import com.campushub.common.ApiResponse;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
-import com.campushub.evaluation.dto.EvaluationCreateRequest;
-import com.campushub.evaluation.dto.EvaluationEligibility;
-import com.campushub.evaluation.dto.EvaluationSubmitResult;
-import com.campushub.evaluation.dto.PickupEvaluationItem;
-import com.campushub.evaluation.dto.ReceivedEvaluationDetail;
+import com.campushub.file.StoredFileContent;
 import com.campushub.pickup.dto.CompletionConfirmResult;
 import com.campushub.pickup.dto.PickupAcceptResult;
 import com.campushub.pickup.dto.PickupCancelRequest;
@@ -27,8 +14,11 @@ import com.campushub.pickup.dto.PickupCreateResult;
 import com.campushub.pickup.dto.PickupRequestDetail;
 import com.campushub.pickup.dto.PickupRequestSummary;
 import com.campushub.security.CurrentUser;
-import com.campushub.evaluation.EvaluationService;
-import com.campushub.file.StoredFileContent;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -45,20 +35,7 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
-
-/**
- * 代取服务接口，实现 {@code api_design.yaml} 的 PickupRequests 分组（{@code /pickup-requests/**}）。
- *
- * <p>controller 按 URL 路径前缀划分（与 Auth/User/Admin 一致）：本类只承载 {@code /pickup-requests}
- * 下的接口；「我的发布 / 我的接单」路径在 {@code /users/me/pickup-requests}，按路径归
- * {@code UserController}，由其委托回 {@link PickupService}（与 {@code /users/me/verification}
- * 委托给实名审核服务同模式）。业务逻辑统一在 {@link PickupService}。
- *
- * <p>大厅浏览与详情为公开 GET（{@code security: []}），不带 {@code @CurrentUser}；其余接口需登录，
- * 身份由 {@code @CurrentUser} 从 JWT 注入。multipart 表单文本字段封 DTO 用
- * {@code @Valid @ModelAttribute} 入口校验，文件单独 {@code @RequestPart}。
- */
+/** 代取发布、查询、接单、完成与取消接口。 */
 @Tag(name = "代取")
 @RestController
 @RequestMapping("/pickup-requests")
@@ -66,7 +43,6 @@ import java.util.List;
 public class PickupController {
 
     private final PickupService pickupService;
-    private final EvaluationService evaluationService;
 
     // ---------------- 发布 / 浏览 / 详情 ----------------
 
@@ -172,57 +148,6 @@ public class PickupController {
                                                   @Valid @RequestBody(required = false) PickupCancelRequest request) {
         String detail = request == null ? null : request.getReason();
         return ApiResponse.ok(pickupService.cancelPickup(pickupId, me.getCurrentUserId(), detail));
-    }
-
-    // ---------------- 评价（按路径前缀归本 controller，委托评价服务） ----------------
-
-    /**
-     * 提交代取服务评价。被评价人不由前端提交，后端按 pickupId + 当前用户推导。
-     *
-     * <p>路径在 {@code /pickup-requests/{id}} 下，归本 controller；业务委托 {@link EvaluationService}。
-     */
-    @PostMapping("/{pickupId}/evaluations")
-    @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "评价另一参与者")
-    public ApiResponse<EvaluationSubmitResult> submitEvaluation(
-            @CurrentUser CurrentUserContext me,
-            @PathVariable Long pickupId,
-            @Valid @RequestBody EvaluationCreateRequest request) {
-        return ApiResponse.ok(
-                evaluationService.submitEvaluation(pickupId, me.getCurrentUserId(), request));
-    }
-
-    /** 查询该代取服务下已提交的双方评价列表（仅服务参与者可见：含评价者身份与完整内容）。 */
-    @GetMapping("/{pickupId}/evaluations")
-    @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "查询双方完整评价")
-    public ApiResponse<List<PickupEvaluationItem>> pickupEvaluations(
-            @CurrentUser CurrentUserContext me,
-            @PathVariable Long pickupId) {
-        return ApiResponse.ok(
-                evaluationService.queryPickupEvaluations(pickupId, me.getCurrentUserId()));
-    }
-
-    /** 查询当前用户对该代取服务的评价资格（供前端决定是否展示评价入口）。 */
-    @GetMapping("/{pickupId}/evaluation-eligibility")
-    @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "查询评价资格")
-    public ApiResponse<EvaluationEligibility> evaluationEligibility(
-            @CurrentUser CurrentUserContext me,
-            @PathVariable Long pickupId) {
-        return ApiResponse.ok(
-                evaluationService.queryEvaluationEligibility(pickupId, me.getCurrentUserId()));
-    }
-
-    /** 查询当前用户在该代取服务中收到的评价（供评价通知跳转展示）。 */
-    @GetMapping("/{pickupId}/received-evaluation")
-    @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "查询本人收到的评价")
-    public ApiResponse<ReceivedEvaluationDetail> receivedEvaluation(
-            @CurrentUser CurrentUserContext me,
-            @PathVariable Long pickupId) {
-        return ApiResponse.ok(
-                evaluationService.queryReceivedEvaluation(pickupId, me.getCurrentUserId()));
     }
 
     private ResponseEntity<Resource> imageResponse(StoredFileContent content) {

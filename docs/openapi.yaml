@@ -988,7 +988,7 @@ paths:
       - bearerAuth: []
       summary: 查询评价资格
       tags:
-      - 代取
+      - 评价
   /pickup-requests/{pickupId}/evaluations:
     get:
       operationId: pickupEvaluations
@@ -1046,7 +1046,7 @@ paths:
       - bearerAuth: []
       summary: 查询双方完整评价
       tags:
-      - 代取
+      - 评价
     post:
       operationId: submitEvaluation
       parameters:
@@ -1109,7 +1109,7 @@ paths:
       - bearerAuth: []
       summary: 评价另一参与者
       tags:
-      - 代取
+      - 评价
   /pickup-requests/{pickupId}/received-evaluation:
     get:
       operationId: receivedEvaluation
@@ -1167,7 +1167,7 @@ paths:
       - bearerAuth: []
       summary: 查询本人收到的评价
       tags:
-      - 代取
+      - 评价
   /users/me:
     get:
       operationId: getCurrentUser
@@ -1269,7 +1269,7 @@ paths:
       - bearerAuth: []
       summary: 每日签到
       tags:
-      - 用户
+      - 积分
   /users/me/notifications:
     get:
       operationId: myNotifications
@@ -1338,7 +1338,7 @@ paths:
       - bearerAuth: []
       summary: 查询本人通知
       tags:
-      - 用户
+      - 通知
   /users/me/notifications/unread-count:
     get:
       operationId: unreadCount
@@ -1389,7 +1389,7 @@ paths:
       - bearerAuth: []
       summary: 查询未读通知数量
       tags:
-      - 用户
+      - 通知
   /users/me/notifications/{notificationId}/read:
     post:
       operationId: markNotificationRead
@@ -1447,7 +1447,7 @@ paths:
       - bearerAuth: []
       summary: 标记指定通知已读
       tags:
-      - 用户
+      - 通知
   /users/me/pickup-requests:
     get:
       operationId: myPickups
@@ -1534,7 +1534,7 @@ paths:
       - bearerAuth: []
       summary: 查询本人代取记录
       tags:
-      - 用户
+      - 代取
   /users/me/point-balance:
     get:
       operationId: pointBalance
@@ -1585,7 +1585,7 @@ paths:
       - bearerAuth: []
       summary: 查询积分余额
       tags:
-      - 用户
+      - 积分
   /users/me/point-transactions:
     get:
       operationId: pointTransactions
@@ -1665,7 +1665,7 @@ paths:
       - bearerAuth: []
       summary: 查询积分流水
       tags:
-      - 用户
+      - 积分
   /users/me/profile:
     put:
       operationId: updateProfile
@@ -1810,7 +1810,7 @@ paths:
       - bearerAuth: []
       summary: 提交实名认证
       tags:
-      - 用户
+      - 实名认证
   /users/{userId}/avatar:
     get:
       operationId: getAvatar
@@ -1944,7 +1944,7 @@ paths:
           description: 50001 系统内部错误
       summary: 查询公开评价摘要
       tags:
-      - 用户
+      - 评价
   /users/{userId}/profile:
     get:
       operationId: publicProfile
@@ -2062,7 +2062,7 @@ paths:
           description: 50001 系统内部错误
       summary: 查询分角色好评率
       tags:
-      - 用户
+      - 评价
 components:
   schemas:
     AdminHandleRequest:
