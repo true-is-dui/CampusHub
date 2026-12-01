@@ -56,7 +56,16 @@ bash backend/test-mysql.sh
 
 该命令运行单元测试、Web 层测试、OpenAPI 一致性检查和覆盖率检查。设置 `CAMPUSHUB_TEST_DB_URL`、`CAMPUSHUB_TEST_DB_USERNAME`、`CAMPUSHUB_TEST_DB_PASSWORD` 后，才会额外执行真实 MySQL 事务测试；未设置连接时这些测试跳过。事务测试需要以 [Schema](backend/src/main/resources/schema.sql) 初始化的独立测试库，会清理测试数据，不应连接日常开发或部署数据库。CI 提供隔离 MySQL 执行这些测试。
 
-前端在 `frontend/` 中运行 `npm run build` 检查生产构建；核心页面操作按需求规格中的验收条件验证。
+真实 MySQL 测试覆盖注册、实名认证、发布、接单、完成与评价的业务链，以及并发审核、签到、扣分、接单、结算和事务回滚。Web 层测试负责输入、授权与响应契约。
+
+前端在 `frontend/` 中运行：
+
+```sh
+npm test
+npm run build
+```
+
+Vitest 使用 happy-dom 和 Vue Test Utils 验证会话切换、路由授权、请求错误处理、登录注册表单和代取发布交互；网络边界使用模拟响应，表单校验与组件使用实际实现。浏览器完整业务验收仍按需求规格中的验收条件执行。
 
 ## 接口契约维护
 
