@@ -116,7 +116,7 @@ jobs:
           # GitHub 已支持 queue: max，actionlint 1.7.12 尚未识别该字段。
           go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 \
             -ignore '^unexpected key "queue" for "concurrency" section\.'
-          shellcheck .github/scripts/deploy.sh
+          shellcheck .github/scripts/deploy.sh deploy/prod/init-database.sh
       - name: Validate Compose files with example configuration
         run: |
           for environment in dev test prod; do

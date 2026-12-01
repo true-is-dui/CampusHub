@@ -24,10 +24,6 @@ docker compose -f docker-compose.yml config --quiet
 docker compose -f docker-compose.yml pull "$@"
 docker compose -f docker-compose.yml up -d --no-deps --wait "$@"
 
-# Nginx 重新解析更新后的应用容器地址。
-docker compose -f docker-compose.yml exec -T nginx nginx -t
-docker compose -f docker-compose.yml exec -T nginx nginx -s reload
-
 # 保留已部署的版本，后续 Compose 操作及另一侧服务更新使用相同镜像。
 save_image() {
   key="$1"
