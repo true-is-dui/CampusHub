@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.Data;
+import org.springdoc.core.annotations.ParameterObject;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * 分页查询参数，绑定接口的 {@code page} / {@code pageSize} 查询参数。
@@ -14,15 +16,18 @@ import lombok.Data;
  * 按查询参数名反射注入；字段初始值即为契约默认值，调用方不传时生效。
  */
 @Data
+@ParameterObject
 public class PageQuery {
 
     /** 页码，从 1 开始。 */
     @Min(value = 1, message = "页码必须大于等于 1")
+    @Schema(defaultValue = "1")
     private int page = 1;
 
     /** 每页条数，1~50。 */
     @Min(value = 1, message = "每页条数必须大于等于 1")
     @Max(value = 50, message = "每页条数不能超过 50")
+    @Schema(defaultValue = "20")
     private int pageSize = 20;
 
     /**

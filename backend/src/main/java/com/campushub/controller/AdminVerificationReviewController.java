@@ -1,5 +1,12 @@
 package com.campushub.controller;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+import io.swagger.v3.oas.annotations.media.Content;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import com.campushub.common.ApiResponse;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
@@ -26,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** 管理员实名认证审核接口。 */
 @Validated
+@Tag(name = "实名审核")
 @RestController
 @RequestMapping("/admin/verification-reviews")
 @RequiredArgsConstructor
@@ -34,6 +42,8 @@ public class AdminVerificationReviewController {
     private final VerificationReviewService verificationReviewService;
 
     @GetMapping
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "查询实名认证申请")
     public ApiResponse<PageResult<VerificationReviewSummary>> queryReviews(
             @CurrentUser CurrentUserContext admin,
             @RequestParam(required = false) ReviewStatus status,
@@ -42,6 +52,8 @@ public class AdminVerificationReviewController {
     }
 
     @PostMapping("/{reviewId}/handle")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "审核实名认证")
     public ApiResponse<Void> handleReview(@CurrentUser CurrentUserContext admin,
                                           @PathVariable Long reviewId,
                                           @Valid @RequestBody AdminHandleRequest request) {
@@ -50,6 +62,15 @@ public class AdminVerificationReviewController {
     }
 
     @GetMapping("/{reviewId}/image")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "读取认证材料")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "图片内容",
+        content = {
+            @Content(mediaType = "image/jpeg",
+                schema = @Schema(type = "string", format = "binary")),
+            @Content(mediaType = "image/png",
+                schema = @Schema(type = "string", format = "binary"))
+        })
     public ResponseEntity<Resource> getReviewImage(@CurrentUser CurrentUserContext admin,
                                                    @PathVariable Long reviewId) {
         StoredFileContent content = verificationReviewService.loadReviewImage(admin, reviewId);

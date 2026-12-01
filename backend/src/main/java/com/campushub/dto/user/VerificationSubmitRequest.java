@@ -1,5 +1,7 @@
 package com.campushub.dto.user;
 
+import org.springdoc.core.annotations.ParameterObject;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -12,6 +14,7 @@ import lombok.Data;
  * 不放进本 DTO。学号/姓名为必填，约束逐字对齐契约。
  */
 @Data
+@ParameterObject
 public class VerificationSubmitRequest {
 
     @NotBlank(message = "学号不能为空")

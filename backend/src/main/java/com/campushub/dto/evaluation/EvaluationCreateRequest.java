@@ -1,5 +1,7 @@
 package com.campushub.dto.evaluation;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.campushub.entity.enums.RatingLevel;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
@@ -24,6 +26,7 @@ public class EvaluationCreateRequest {
 
     /** 评价内容；GOOD/NEUTRAL 可空，BAD 必填（见 {@link #isContentConsistentForBad()}）。 */
     @Size(max = 300, message = "评价内容不能超过 300 字")
+    @Schema(description = "BAD 时必填非空内容，GOOD 和 NEUTRAL 时可省略")
     private String content;
 
     /**
@@ -31,6 +34,7 @@ public class EvaluationCreateRequest {
      * 校验失败时 errors 以字段名 {@code content} 为 key（契约参数校验用字段名作 key）。
      */
     @AssertTrue(message = "差评必须填写评价内容")
+    @Schema(hidden = true)
     public boolean isContentConsistentForBad() {
         if (ratingLevel != RatingLevel.BAD) {
             return true;

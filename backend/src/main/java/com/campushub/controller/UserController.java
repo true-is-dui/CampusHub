@@ -1,5 +1,12 @@
 package com.campushub.controller;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+import io.swagger.v3.oas.annotations.media.Content;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import com.campushub.common.ApiResponse;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
@@ -55,6 +62,7 @@ import org.springframework.web.multipart.MultipartFile;
  * <p>multipart 表单的文本字段封装为请求 DTO，用 {@code @Valid @ModelAttribute} 在入口
  * 做声明式格式校验（与注册/登录一致）；文件作为独立 {@code @RequestPart} 接收。
  */
+@Tag(name = "用户")
 @RestController
 @RequestMapping("/users")
 @RequiredArgsConstructor
@@ -70,12 +78,16 @@ public class UserController {
 
     /** 获取当前登录用户的完整资料（读库返回最新值）。 */
     @GetMapping("/me")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "查询本人资料")
     public ApiResponse<UserMeResponse> getCurrentUser(@CurrentUser CurrentUserContext me) {
         return ApiResponse.ok(userService.getCurrentUser(me.getCurrentUserId()));
     }
 
     /** 编辑个人资料，支持部分更新和可选头像上传。 */
     @PutMapping(value = "/me/profile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "编辑个人资料")
     public ApiResponse<Void> updateProfile(@CurrentUser CurrentUserContext me,
                                            @Valid @ModelAttribute UpdateProfileRequest request,
                                            @RequestPart(required = false) MultipartFile avatar) {
@@ -86,6 +98,8 @@ public class UserController {
 
     /** 提交实名认证申请。 */
     @PostMapping(value = "/me/verification", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "提交实名认证")
     public ApiResponse<VerificationSubmitResponse> submitVerification(@CurrentUser CurrentUserContext me,
                                                                       @Valid @ModelAttribute VerificationSubmitRequest request,
                                                                       @RequestPart MultipartFile verificationImage) {
@@ -100,6 +114,8 @@ public class UserController {
      * （与 {@code /users/me/verification} 委托实名审核服务同模式）。
      */
     @GetMapping("/me/pickup-requests")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "查询本人代取记录")
     public ApiResponse<PageResult<PickupSummary>> myPickups(
             @CurrentUser CurrentUserContext me,
             @RequestParam PickupParticipantRole role,
@@ -118,6 +134,8 @@ public class UserController {
      * <p>路径在 {@code /users/me} 下，归本 controller；委托给 {@link NotificationService}。
      */
     @GetMapping("/me/notifications")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "查询本人通知")
     public ApiResponse<PageResult<NotificationItem>> myNotifications(
             @CurrentUser CurrentUserContext me,
             @Valid PageQuery pageQuery) {
@@ -126,6 +144,8 @@ public class UserController {
 
     /** 查询当前用户的未读通知数量（供前端低频轮询）。 */
     @GetMapping("/me/notifications/unread-count")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "查询未读通知数量")
     public ApiResponse<UnreadCountResponse> unreadCount(@CurrentUser CurrentUserContext me) {
         long count = notificationService.countUnread(me.getCurrentUserId());
         return ApiResponse.ok(new UnreadCountResponse(count));
@@ -133,6 +153,8 @@ public class UserController {
 
     /** 将指定通知标记为已读（仅接收者本人可操作）。 */
     @PostMapping("/me/notifications/{notificationId}/read")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "标记指定通知已读")
     public ApiResponse<Void> markNotificationRead(@CurrentUser CurrentUserContext me,
                                                   @PathVariable Long notificationId) {
         notificationService.markRead(notificationId, me.getCurrentUserId());
@@ -141,6 +163,8 @@ public class UserController {
 
     /** 查询当前用户的平台积分余额。委托 {@link PointService}。 */
     @GetMapping("/me/point-balance")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "查询积分余额")
     public ApiResponse<PointBalanceResponse> pointBalance(@CurrentUser CurrentUserContext me) {
         long balance = pointService.getBalance(me.getCurrentUserId());
         return ApiResponse.ok(new PointBalanceResponse(balance));
@@ -148,6 +172,8 @@ public class UserController {
 
     /** 每日签到领取积分（每日一次，重复签到返回 409）。委托 {@link PointService}。 */
     @PostMapping("/me/check-in")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "每日签到")
     public ApiResponse<CheckInResult> checkIn(@CurrentUser CurrentUserContext me) {
         return ApiResponse.ok(pointService.checkIn(me.getCurrentUserId()));
     }
@@ -157,6 +183,8 @@ public class UserController {
      * 委托 {@link PointService}。
      */
     @GetMapping("/me/point-transactions")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "查询积分流水")
     public ApiResponse<PageResult<PointTransactionItem>> pointTransactions(
             @CurrentUser CurrentUserContext me,
             @RequestParam(required = false) PointTransactionType type,
@@ -166,6 +194,14 @@ public class UserController {
 
     /** 公开读取用户头像。 */
     @GetMapping("/{userId}/avatar")
+    @Operation(summary = "读取公开头像")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "图片内容",
+        content = {
+            @Content(mediaType = "image/jpeg",
+                schema = @Schema(type = "string", format = "binary")),
+            @Content(mediaType = "image/png",
+                schema = @Schema(type = "string", format = "binary"))
+        })
     public ResponseEntity<Resource> getAvatar(@PathVariable Long userId) {
         StoredFileContent content = userService.loadAvatar(userId);
         return ResponseEntity.ok()
@@ -181,6 +217,7 @@ public class UserController {
      * 保持用户模块不反向依赖评价模块（组合在 controller 完成）。
      */
     @GetMapping("/{userId}/profile")
+    @Operation(summary = "查询公开资料")
     public ApiResponse<UserPublicProfile> publicProfile(
             @PathVariable Long userId,
             @RequestParam(required = false, defaultValue = "false") boolean includeRating) {
@@ -202,12 +239,14 @@ public class UserController {
      * 委托 {@link EvaluationService}。
      */
     @GetMapping("/{userId}/rating-summary")
+    @Operation(summary = "查询分角色好评率")
     public ApiResponse<RatingSummary> ratingSummary(@PathVariable Long userId) {
         return ApiResponse.ok(evaluationService.queryUserRatingSummary(userId));
     }
 
     /** 查询用户收到的评价列表（公开访问，分页）。委托 {@link EvaluationService}。 */
     @GetMapping("/{userId}/evaluations")
+    @Operation(summary = "查询公开评价摘要")
     public ApiResponse<PageResult<EvaluationHistorySummary>> userEvaluations(
             @PathVariable Long userId,
             @Valid PageQuery pageQuery) {

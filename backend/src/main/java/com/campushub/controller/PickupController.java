@@ -1,5 +1,12 @@
 package com.campushub.controller;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+import io.swagger.v3.oas.annotations.media.Content;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import com.campushub.common.ApiResponse;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
@@ -52,6 +59,7 @@ import java.util.List;
  * 身份由 {@code @CurrentUser} 从 JWT 注入。multipart 表单文本字段封 DTO 用
  * {@code @Valid @ModelAttribute} 入口校验，文件单独 {@code @RequestPart}。
  */
+@Tag(name = "代取")
 @RestController
 @RequestMapping("/pickup-requests")
 @RequiredArgsConstructor
@@ -64,6 +72,8 @@ public class PickupController {
 
     /** 发布代取服务（取件凭证随表单上传）。 */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "发布代取")
     public ApiResponse<PickupCreateResult> publish(@CurrentUser CurrentUserContext me,
                                                    @Valid @ModelAttribute PickupCreateRequest request,
                                                    @RequestPart MultipartFile pickupCredential) {
@@ -72,6 +82,7 @@ public class PickupController {
 
     /** 代取大厅公开列表：仅待接单，按校区 / 报酬类型筛选。 */
     @GetMapping
+    @Operation(summary = "浏览代取大厅")
     public ApiResponse<PageResult<PickupRequestSummary>> hall(
             @RequestParam(required = false) String campus,
             @RequestParam(required = false) RewardType rewardType,
@@ -81,12 +92,22 @@ public class PickupController {
 
     /** 代取详情，公开访问。 */
     @GetMapping("/{pickupId}")
+    @Operation(summary = "查看代取详情")
     public ApiResponse<PickupRequestDetail> detail(@PathVariable Long pickupId) {
         return ApiResponse.ok(pickupService.queryDetail(pickupId));
     }
 
     /** 读取取件凭证图片（仅参与者）。 */
     @GetMapping("/{pickupId}/credential")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "读取取件凭证")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "图片内容",
+        content = {
+            @Content(mediaType = "image/jpeg",
+                schema = @Schema(type = "string", format = "binary")),
+            @Content(mediaType = "image/png",
+                schema = @Schema(type = "string", format = "binary"))
+        })
     public ResponseEntity<Resource> credential(@CurrentUser CurrentUserContext me,
                                                @PathVariable Long pickupId) {
         StoredFileContent content = pickupService.loadPickupCredential(pickupId, me.getCurrentUserId());
@@ -97,6 +118,8 @@ public class PickupController {
 
     /** 接单。 */
     @PostMapping("/{pickupId}/accept")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "接单")
     public ApiResponse<PickupAcceptResult> accept(@CurrentUser CurrentUserContext me,
                                                   @PathVariable Long pickupId) {
         return ApiResponse.ok(pickupService.acceptPickup(pickupId, me.getCurrentUserId()));
@@ -105,6 +128,8 @@ public class PickupController {
     /** 上传完成凭证（仅接单方）。 */
     @PostMapping(value = "/{pickupId}/completion-proof",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "上传完成凭证")
     public ApiResponse<Void> uploadCompletionProof(@CurrentUser CurrentUserContext me,
                                                     @PathVariable Long pickupId,
                                                     @RequestPart MultipartFile proofImage) {
@@ -114,6 +139,15 @@ public class PickupController {
 
     /** 读取完成凭证图片（仅参与者）。 */
     @GetMapping("/{pickupId}/completion-proof")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "读取完成凭证")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "图片内容",
+        content = {
+            @Content(mediaType = "image/jpeg",
+                schema = @Schema(type = "string", format = "binary")),
+            @Content(mediaType = "image/png",
+                schema = @Schema(type = "string", format = "binary"))
+        })
     public ResponseEntity<Resource> completionProof(@CurrentUser CurrentUserContext me,
                                                     @PathVariable Long pickupId) {
         StoredFileContent content = pickupService.loadCompletionProof(pickupId, me.getCurrentUserId());
@@ -122,6 +156,8 @@ public class PickupController {
 
     /** 发布方确认完成。 */
     @PostMapping("/{pickupId}/completion-confirmation")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "确认完成并结算")
     public ApiResponse<CompletionConfirmResult> confirmComplete(@CurrentUser CurrentUserContext me,
                                                                 @PathVariable Long pickupId) {
         return ApiResponse.ok(pickupService.confirmComplete(pickupId, me.getCurrentUserId()));
@@ -129,6 +165,8 @@ public class PickupController {
 
     /** 发布方取消（请求体可选）。 */
     @PostMapping("/{pickupId}/cancel")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "取消待接单代取")
     public ApiResponse<PickupCancelResult> cancel(@CurrentUser CurrentUserContext me,
                                                   @PathVariable Long pickupId,
                                                   @Valid @RequestBody(required = false) PickupCancelRequest request) {
@@ -144,6 +182,8 @@ public class PickupController {
      * <p>路径在 {@code /pickup-requests/{id}} 下，归本 controller；业务委托 {@link EvaluationService}。
      */
     @PostMapping("/{pickupId}/evaluations")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "评价另一参与者")
     public ApiResponse<EvaluationSubmitResult> submitEvaluation(
             @CurrentUser CurrentUserContext me,
             @PathVariable Long pickupId,
@@ -154,6 +194,8 @@ public class PickupController {
 
     /** 查询该代取服务下已提交的双方评价列表（仅服务参与者可见：含评价者身份与完整内容）。 */
     @GetMapping("/{pickupId}/evaluations")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "查询双方完整评价")
     public ApiResponse<List<PickupEvaluationItem>> pickupEvaluations(
             @CurrentUser CurrentUserContext me,
             @PathVariable Long pickupId) {
@@ -163,6 +205,8 @@ public class PickupController {
 
     /** 查询当前用户对该代取服务的评价资格（供前端决定是否展示评价入口）。 */
     @GetMapping("/{pickupId}/evaluation-eligibility")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "查询评价资格")
     public ApiResponse<EvaluationEligibility> evaluationEligibility(
             @CurrentUser CurrentUserContext me,
             @PathVariable Long pickupId) {
@@ -172,6 +216,8 @@ public class PickupController {
 
     /** 查询当前用户在该代取服务中收到的评价（供评价通知跳转展示）。 */
     @GetMapping("/{pickupId}/received-evaluation")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "查询本人收到的评价")
     public ApiResponse<ReceivedEvaluationDetail> receivedEvaluation(
             @CurrentUser CurrentUserContext me,
             @PathVariable Long pickupId) {

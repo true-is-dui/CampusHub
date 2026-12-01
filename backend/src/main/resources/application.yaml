@@ -55,3 +55,12 @@ file:
 logging:
   level:
     com.campushub: debug
+
+springdoc:
+  api-docs:
+    enabled: ${OPENAPI_ENABLED:false}
+    version: OPENAPI_3_0
+  packages-to-scan: com.campushub.controller
+  override-with-generic-response: false
+  writer-with-order-by-keys: true
+  default-support-form-data: true

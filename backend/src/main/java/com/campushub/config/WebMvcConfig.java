@@ -28,6 +28,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
     private static final String[] AUTH_WHITELIST = {
             "/auth/**",
             "/users/*/avatar",
+            "/v3/api-docs",
+            "/v3/api-docs.yaml",
             "/error"
     };
 

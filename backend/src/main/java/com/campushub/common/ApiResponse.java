@@ -1,6 +1,7 @@
 package com.campushub.common;
 
 import lombok.Getter;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * 成功响应体，对应 {@code api_design.yaml} 中的 {@code ApiResponse} schema。
@@ -18,12 +19,16 @@ import lombok.Getter;
 public class ApiResponse<T> {
 
     /** 业务状态码：成功固定为 0。 */
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = "0")
     private final int code;
 
     /** 面向前端展示或调试的处理结果说明。 */
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private final String message;
 
     /** 成功数据；无数据时为 null。 */
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true,
+            description = "业务数据；无数据时为 null")
     private final T data;
 
     private ApiResponse(int code, String message, T data) {

@@ -1,5 +1,9 @@
 package com.campushub.dto.pickup;
 
+import org.springdoc.core.annotations.ParameterObject;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.campushub.entity.enums.RewardType;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
@@ -26,6 +30,7 @@ import java.time.LocalDateTime;
  * <p>用 {@code @Data} 生成 getter/setter，供 Spring MVC 按 multipart 字段名绑定。
  */
 @Data
+@ParameterObject
 public class PickupCreateRequest {
 
     /** 校区，用于大厅筛选。取值对齐契约内联枚举。 */
@@ -56,11 +61,13 @@ public class PickupCreateRequest {
     /** 有报酬金额，范围 1-200；无报酬必须为空（见 {@link #isRewardAmountConsistent()}）。 */
     @DecimalMin(value = "1", message = "报酬金额不能低于 1 元")
     @DecimalMax(value = "200", message = "报酬金额不能高于 200 元")
+    @Schema(description = "平台积分报酬；PAID 时必填，UNPAID 时省略。积分按整数结算。")
     private BigDecimal rewardAmount;
 
     /** 接单截止时间，必须晚于当前时间。 */
     @NotNull(message = "接单截止时间不能为空")
     @Future(message = "接单截止时间必须晚于当前时间")
+    @Schema(description = "晚于当前时间的本地日期时间，不带时区偏移")
     private LocalDateTime acceptDeadline;
 
     /**
@@ -68,6 +75,7 @@ public class PickupCreateRequest {
      * 校验失败时 errors 以字段名 {@code rewardAmount} 为 key（契约参数校验用字段名作 key）。
      */
     @AssertTrue(message = "有报酬服务必须填写金额，无报酬服务不能填写金额")
+    @Schema(hidden = true)
     public boolean isRewardAmountConsistent() {
         if (rewardType == null) {
             return true; // 交给 @NotNull 报错，避免重复提示

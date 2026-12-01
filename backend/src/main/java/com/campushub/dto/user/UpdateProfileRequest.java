@@ -1,5 +1,7 @@
 package com.campushub.dto.user;
 
+import org.springdoc.core.annotations.ParameterObject;
+
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -13,6 +15,7 @@ import lombok.Data;
  * 跨越了本 DTO 与文件参数，故该判断保留在服务层，不在此处声明。
  */
 @Data
+@ParameterObject
 public class UpdateProfileRequest {
 
     @Size(min = 1, max = 20, message = "昵称长度需为 1-20 个字符")

@@ -1,0 +1,71 @@
+package com.campushub.config;
+
+import com.campushub.common.ErrorCode;
+import com.campushub.common.ErrorResponse;
+import io.swagger.v3.core.converter.ModelConverters;
+import io.swagger.v3.core.converter.AnnotatedType;
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.servers.Server;
+import org.springdoc.core.customizers.OperationCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.RequestPart;
+
+@Configuration(proxyBeanMethods = false)
+public class OpenApiConfig {
+
+    @Bean
+    OpenAPI campusHubOpenApi() {
+        Components components = new Components().addSecuritySchemes("bearerAuth",
+                new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT"));
+        ModelConverters.getInstance().read(ErrorResponse.class).forEach(components::addSchemas);
+        return new OpenAPI()
+                .info(new Info().title("CampusHub API").version("v1")
+                        .description("校园代取服务接口。由 Controller、DTO 和校验声明生成。"))
+                .addServersItem(new Server().url("/api/v1"))
+                .components(components);
+    }
+
+    /** 补充表单必填约束及统一异常处理器的公共错误响应。 */
+    @Bean
+    OperationCustomizer operationContract() {
+        return (operation, handlerMethod) -> {
+            // Springdoc 合并表单与文件时遗漏文本字段的 required，沿用模型解析器的校验元数据补充。
+            var body = operation.getRequestBody();
+            if (body != null && body.getContent() != null && body.getContent().containsKey("multipart/form-data")) {
+                var form = body.getContent().get("multipart/form-data").getSchema();
+                for (var parameter : handlerMethod.getMethodParameters()) {
+                    if (parameter.hasParameterAnnotation(ModelAttribute.class)) {
+                        Schema<?> model = ModelConverters.getInstance().resolveAsResolvedSchema(
+                                new AnnotatedType(parameter.getParameterType())).schema;
+                        if (model.getRequired() != null) {
+                            model.getRequired().forEach(form::addRequiredItem);
+                        }
+                    }
+                    RequestPart part = parameter.getParameterAnnotation(RequestPart.class);
+                    if (part != null && part.required()) {
+                        body.setRequired(true);
+                    }
+                }
+            }
+            for (ErrorCode error : ErrorCode.values()) {
+                if (error == ErrorCode.EXTERNAL_SERVICE_ERROR) {
+                    continue;
+                }
+                operation.getResponses().addApiResponse(Integer.toString(error.getHttpStatus()),
+                        new ApiResponse().description(error.getCode() + " " + error.getDefaultMessage())
+                                .content(new Content().addMediaType("application/json", new MediaType()
+                                        .schema(new Schema<>().$ref("#/components/schemas/ErrorResponse")))));
+            }
+            return operation;
+        };
+    }
+}

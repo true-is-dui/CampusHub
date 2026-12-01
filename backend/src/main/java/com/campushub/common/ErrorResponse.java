@@ -1,6 +1,7 @@
 package com.campushub.common;
 
 import lombok.Getter;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * 错误响应体，对应 {@code api_design.yaml} 中的 {@code ErrorResponse} schema。
@@ -17,12 +18,15 @@ import lombok.Getter;
 public class ErrorResponse {
 
     /** 业务错误码，取值见 {@link ErrorCode#getCode()}；非 0。 */
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private final int code;
 
     /** 面向前端展示或调试的错误说明。 */
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private final String message;
 
     /** 错误响应固定为 null，仅为满足契约中 data 必填而保留该键。 */
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true, description = "固定为 null")
     private final Object data;
 
     /**
@@ -30,6 +34,8 @@ public class ErrorResponse {
      * 状态类错误以 {@code reason} 为 key；无详情时为 null。
      * 契约要求该键必须出现，故不加 {@code @JsonInclude}。
      */
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true,
+            description = "字段名到错误说明的对象，或含 reason 的业务错误对象；无详情时为 null")
     private final Object errors;
 
     private ErrorResponse(int code, String message, Object errors) {

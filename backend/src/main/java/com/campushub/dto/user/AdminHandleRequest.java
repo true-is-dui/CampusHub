@@ -1,5 +1,7 @@
 package com.campushub.dto.user;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
@@ -21,6 +23,7 @@ public class AdminHandleRequest {
     private AdminHandleResult result;
 
     @Size(max = 200, message = "驳回原因不能超过 200 个字符")
+    @Schema(description = "REJECT 时必填驳回原因，APPROVE 时可省略")
     private String reason;
 
     /** 驳回必须填写原因；其余情况不约束。校验失败时字段名定位到 {@code reason}。 */

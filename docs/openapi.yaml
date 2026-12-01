@@ -1,0 +1,3193 @@
+openapi: 3.0.1
+info:
+  description: 校园代取服务接口。由 Controller、DTO 和校验声明生成。
+  title: CampusHub API
+  version: v1
+servers:
+- url: /api/v1
+paths:
+  /admin/verification-reviews:
+    get:
+      operationId: queryReviews
+      parameters:
+      - in: query
+        name: status
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+          minimum: 1
+      - in: query
+        name: pageSize
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 50
+          minimum: 1
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponsePageResultVerificationReviewSummary"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 查询实名认证申请
+      tags:
+      - 实名审核
+  /admin/verification-reviews/{reviewId}/handle:
+    post:
+      operationId: handleReview
+      parameters:
+      - in: path
+        name: reviewId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminHandleRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseVoid"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 审核实名认证
+      tags:
+      - 实名审核
+  /admin/verification-reviews/{reviewId}/image:
+    get:
+      operationId: getReviewImage
+      parameters:
+      - in: path
+        name: reviewId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+          description: 图片内容
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 读取认证材料
+      tags:
+      - 实名审核
+  /auth/login:
+    post:
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseLoginSession"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      summary: 登录并获取令牌
+      tags:
+      - 账号
+  /auth/register:
+    post:
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseVoid"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      summary: 注册账号
+      tags:
+      - 账号
+  /pickup-requests:
+    get:
+      operationId: hall
+      parameters:
+      - in: query
+        name: campus
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: rewardType
+        required: false
+        schema:
+          type: string
+          enum:
+          - PAID
+          - UNPAID
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+          minimum: 1
+      - in: query
+        name: pageSize
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 50
+          minimum: 1
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponsePageResultPickupRequestSummary"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      summary: 浏览代取大厅
+      tags:
+      - 代取
+    post:
+      operationId: publish
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                acceptDeadline:
+                  type: string
+                  format: date-time
+                  description: 晚于当前时间的本地日期时间，不带时区偏移
+                campus:
+                  type: string
+                  minLength: 1
+                  pattern: GULOU|XIANLIN|PUKOU|SUZHOU
+                deliveryLocation:
+                  type: string
+                  maxLength: 100
+                  minLength: 0
+                itemDescription:
+                  type: string
+                  maxLength: 500
+                  minLength: 0
+                pickupCredential:
+                  type: string
+                  format: binary
+                pickupLocation:
+                  type: string
+                  maxLength: 100
+                  minLength: 0
+                rewardAmount:
+                  type: number
+                  description: 平台积分报酬；PAID 时必填，UNPAID 时省略。积分按整数结算。
+                  exclusiveMaximum: false
+                  exclusiveMinimum: false
+                  maximum: 200.0
+                  minimum: 1.0
+                rewardType:
+                  type: string
+                  enum:
+                  - PAID
+                  - UNPAID
+              required:
+              - acceptDeadline
+              - campus
+              - deliveryLocation
+              - itemDescription
+              - pickupCredential
+              - pickupLocation
+              - rewardType
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponsePickupCreateResult"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 发布代取
+      tags:
+      - 代取
+  /pickup-requests/{pickupId}:
+    get:
+      operationId: detail
+      parameters:
+      - in: path
+        name: pickupId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponsePickupRequestDetail"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      summary: 查看代取详情
+      tags:
+      - 代取
+  /pickup-requests/{pickupId}/accept:
+    post:
+      operationId: accept
+      parameters:
+      - in: path
+        name: pickupId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponsePickupAcceptResult"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 接单
+      tags:
+      - 代取
+  /pickup-requests/{pickupId}/cancel:
+    post:
+      operationId: cancel
+      parameters:
+      - in: path
+        name: pickupId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PickupCancelRequest"
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponsePickupCancelResult"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 取消待接单代取
+      tags:
+      - 代取
+  /pickup-requests/{pickupId}/completion-confirmation:
+    post:
+      operationId: confirmComplete
+      parameters:
+      - in: path
+        name: pickupId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCompletionConfirmResult"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 确认完成并结算
+      tags:
+      - 代取
+  /pickup-requests/{pickupId}/completion-proof:
+    get:
+      operationId: completionProof
+      parameters:
+      - in: path
+        name: pickupId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+          description: 图片内容
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 读取完成凭证
+      tags:
+      - 代取
+    post:
+      operationId: uploadCompletionProof
+      parameters:
+      - in: path
+        name: pickupId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                proofImage:
+                  type: string
+                  format: binary
+              required:
+              - proofImage
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseVoid"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 上传完成凭证
+      tags:
+      - 代取
+  /pickup-requests/{pickupId}/credential:
+    get:
+      operationId: credential
+      parameters:
+      - in: path
+        name: pickupId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+          description: 图片内容
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 读取取件凭证
+      tags:
+      - 代取
+  /pickup-requests/{pickupId}/evaluation-eligibility:
+    get:
+      operationId: evaluationEligibility
+      parameters:
+      - in: path
+        name: pickupId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseEvaluationEligibility"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 查询评价资格
+      tags:
+      - 代取
+  /pickup-requests/{pickupId}/evaluations:
+    get:
+      operationId: pickupEvaluations
+      parameters:
+      - in: path
+        name: pickupId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListPickupEvaluationItem"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 查询双方完整评价
+      tags:
+      - 代取
+    post:
+      operationId: submitEvaluation
+      parameters:
+      - in: path
+        name: pickupId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EvaluationCreateRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseEvaluationSubmitResult"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 评价另一参与者
+      tags:
+      - 代取
+  /pickup-requests/{pickupId}/received-evaluation:
+    get:
+      operationId: receivedEvaluation
+      parameters:
+      - in: path
+        name: pickupId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseReceivedEvaluationDetail"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 查询本人收到的评价
+      tags:
+      - 代取
+  /users/me:
+    get:
+      operationId: getCurrentUser
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseUserMeResponse"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 查询本人资料
+      tags:
+      - 用户
+  /users/me/check-in:
+    post:
+      operationId: checkIn
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCheckInResult"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 每日签到
+      tags:
+      - 用户
+  /users/me/notifications:
+    get:
+      operationId: myNotifications
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+          minimum: 1
+      - in: query
+        name: pageSize
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 50
+          minimum: 1
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponsePageResultNotificationItem"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 查询本人通知
+      tags:
+      - 用户
+  /users/me/notifications/unread-count:
+    get:
+      operationId: unreadCount
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseUnreadCountResponse"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 查询未读通知数量
+      tags:
+      - 用户
+  /users/me/notifications/{notificationId}/read:
+    post:
+      operationId: markNotificationRead
+      parameters:
+      - in: path
+        name: notificationId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseVoid"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 标记指定通知已读
+      tags:
+      - 用户
+  /users/me/pickup-requests:
+    get:
+      operationId: myPickups
+      parameters:
+      - in: query
+        name: role
+        required: true
+        schema:
+          type: string
+          enum:
+          - PUBLISHER
+          - ACCEPTOR
+      - in: query
+        name: status
+        required: false
+        schema:
+          type: string
+          enum:
+          - WAITING_ACCEPT
+          - IN_PROGRESS
+          - COMPLETED
+          - CANCELLED
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+          minimum: 1
+      - in: query
+        name: pageSize
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 50
+          minimum: 1
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponsePageResultPickupSummary"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 查询本人代取记录
+      tags:
+      - 用户
+  /users/me/point-balance:
+    get:
+      operationId: pointBalance
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponsePointBalanceResponse"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 查询积分余额
+      tags:
+      - 用户
+  /users/me/point-transactions:
+    get:
+      operationId: pointTransactions
+      parameters:
+      - in: query
+        name: type
+        required: false
+        schema:
+          type: string
+          enum:
+          - EARN_VERIFICATION
+          - EARN_CHECK_IN
+          - SPEND_PUBLISH
+          - REFUND_CANCEL
+          - INCOME_COMPLETE
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+          minimum: 1
+      - in: query
+        name: pageSize
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 50
+          minimum: 1
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponsePageResultPointTransactionItem"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 查询积分流水
+      tags:
+      - 用户
+  /users/me/profile:
+    put:
+      operationId: updateProfile
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                college:
+                  type: string
+                  maxLength: 50
+                  minLength: 0
+                contact:
+                  type: string
+                  maxLength: 100
+                  minLength: 0
+                nickname:
+                  type: string
+                  maxLength: 20
+                  minLength: 1
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseVoid"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 编辑个人资料
+      tags:
+      - 用户
+  /users/me/verification:
+    post:
+      operationId: submitVerification
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                realName:
+                  type: string
+                  maxLength: 20
+                  minLength: 2
+                studentId:
+                  type: string
+                  minLength: 1
+                  pattern: "^\\d{6,20}$"
+                verificationImage:
+                  type: string
+                  format: binary
+              required:
+              - realName
+              - studentId
+              - verificationImage
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseVerificationSubmitResponse"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      security:
+      - bearerAuth: []
+      summary: 提交实名认证
+      tags:
+      - 用户
+  /users/{userId}/avatar:
+    get:
+      operationId: getAvatar
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+          description: 图片内容
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      summary: 读取公开头像
+      tags:
+      - 用户
+  /users/{userId}/evaluations:
+    get:
+      operationId: userEvaluations
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+          minimum: 1
+      - in: query
+        name: pageSize
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 50
+          minimum: 1
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponsePageResultEvaluationHistorySummary"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      summary: 查询公开评价摘要
+      tags:
+      - 用户
+  /users/{userId}/profile:
+    get:
+      operationId: publicProfile
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - in: query
+        name: includeRating
+        required: false
+        schema:
+          type: boolean
+          default: false
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseUserPublicProfile"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      summary: 查询公开资料
+      tags:
+      - 用户
+  /users/{userId}/rating-summary:
+    get:
+      operationId: ratingSummary
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseRatingSummary"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40001 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40101 未登录或登录已过期
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40301 无权限或账号状态不允许
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40401 资源不存在
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 40901 操作冲突，当前状态不允许此操作
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: 50001 系统内部错误
+      summary: 查询分角色好评率
+      tags:
+      - 用户
+components:
+  schemas:
+    AdminHandleRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          description: REJECT 时必填驳回原因，APPROVE 时可省略
+          maxLength: 200
+          minLength: 0
+        result:
+          type: string
+          enum:
+          - APPROVE
+          - REJECT
+      required:
+      - result
+    ApiResponseCheckInResult:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/CheckInResult"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponseCompletionConfirmResult:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/CompletionConfirmResult"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponseEvaluationEligibility:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/EvaluationEligibility"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponseEvaluationSubmitResult:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/EvaluationSubmitResult"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponseListPickupEvaluationItem:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          type: array
+          description: 业务数据；无数据时为 null
+          items:
+            $ref: "#/components/schemas/PickupEvaluationItem"
+          nullable: true
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponseLoginSession:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/LoginSession"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponsePageResultEvaluationHistorySummary:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/PageResultEvaluationHistorySummary"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponsePageResultNotificationItem:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/PageResultNotificationItem"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponsePageResultPickupRequestSummary:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/PageResultPickupRequestSummary"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponsePageResultPickupSummary:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/PageResultPickupSummary"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponsePageResultPointTransactionItem:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/PageResultPointTransactionItem"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponsePageResultVerificationReviewSummary:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/PageResultVerificationReviewSummary"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponsePickupAcceptResult:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/PickupAcceptResult"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponsePickupCancelResult:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/PickupCancelResult"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponsePickupCreateResult:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/PickupCreateResult"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponsePickupRequestDetail:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/PickupRequestDetail"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponsePointBalanceResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/PointBalanceResponse"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponseRatingSummary:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/RatingSummary"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponseReceivedEvaluationDetail:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/ReceivedEvaluationDetail"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponseUnreadCountResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/UnreadCountResponse"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponseUserMeResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/UserMeResponse"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponseUserPublicProfile:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/UserPublicProfile"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponseVerificationSubmitResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          $ref: "#/components/schemas/VerificationSubmitResponse"
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    ApiResponseVoid:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          enum:
+          - 0
+        data:
+          type: object
+          description: 业务数据；无数据时为 null
+          nullable: true
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - message
+    CheckInResult:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        earnedPoints:
+          type: integer
+          format: int32
+        pointBalance:
+          type: integer
+          format: int64
+    CompletionConfirmResult:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        completedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - WAITING_ACCEPT
+          - IN_PROGRESS
+          - COMPLETED
+          - CANCELLED
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+        data:
+          type: object
+          description: 固定为 null
+          nullable: true
+        errors:
+          type: object
+          description: 字段名到错误说明的对象，或含 reason 的业务错误对象；无详情时为 null
+          nullable: true
+        message:
+          type: string
+      required:
+      - code
+      - data
+      - errors
+      - message
+    EvaluationCreateRequest:
+      type: object
+      properties:
+        content:
+          type: string
+          description: BAD 时必填非空内容，GOOD 和 NEUTRAL 时可省略
+          maxLength: 300
+          minLength: 0
+        ratingLevel:
+          type: string
+          enum:
+          - GOOD
+          - NEUTRAL
+          - BAD
+      required:
+      - ratingLevel
+    EvaluationEligibility:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        canEvaluate:
+          type: boolean
+        reason:
+          type: string
+          enum:
+          - NOT_COMPLETED
+          - NOT_PARTICIPANT
+          - ALREADY_EVALUATED
+          - ACCOUNT_NOT_ALLOWED
+        reviewee:
+          $ref: "#/components/schemas/UserSummary"
+    EvaluationHistorySummary:
+      type: object
+      properties:
+        contentPreview:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        evaluationId:
+          type: integer
+          format: int64
+        ratingLevel:
+          type: string
+          enum:
+          - GOOD
+          - NEUTRAL
+          - BAD
+        revieweeRoleInBusiness:
+          type: string
+          enum:
+          - PUBLISHER
+          - ACCEPTOR
+    EvaluationSubmitResult:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        evaluationId:
+          type: integer
+          format: int64
+    LoginRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 1
+        username:
+          type: string
+          minLength: 1
+      required:
+      - password
+      - username
+    LoginSession:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        token:
+          type: string
+    NotificationItem:
+      type: object
+      properties:
+        businessId:
+          type: integer
+          format: int64
+        businessType:
+          type: string
+          enum:
+          - PICKUP_REQUEST
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        notificationId:
+          type: integer
+          format: int64
+        readStatus:
+          type: string
+          enum:
+          - UNREAD
+          - READ
+        title:
+          type: string
+        type:
+          type: string
+          enum:
+          - SYSTEM
+          - VERIFICATION
+          - PICKUP
+          - PAYMENT
+          - EVALUATION
+    PageResultEvaluationHistorySummary:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        list:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvaluationHistorySummary"
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+    PageResultNotificationItem:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        list:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationItem"
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+    PageResultPickupRequestSummary:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        list:
+          type: array
+          items:
+            $ref: "#/components/schemas/PickupRequestSummary"
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+    PageResultPickupSummary:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        list:
+          type: array
+          items:
+            $ref: "#/components/schemas/PickupSummary"
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+    PageResultPointTransactionItem:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        list:
+          type: array
+          items:
+            $ref: "#/components/schemas/PointTransactionItem"
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+    PageResultVerificationReviewSummary:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        list:
+          type: array
+          items:
+            $ref: "#/components/schemas/VerificationReviewSummary"
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+    PickupAcceptResult:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        acceptedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - WAITING_ACCEPT
+          - IN_PROGRESS
+          - COMPLETED
+          - CANCELLED
+    PickupCancelRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+          minLength: 0
+    PickupCancelResult:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        cancelReason:
+          type: string
+          enum:
+          - USER_CANCELLED
+          - ACCEPT_DEADLINE_EXPIRED
+          - SYSTEM_CANCELLED
+        status:
+          type: string
+          enum:
+          - WAITING_ACCEPT
+          - IN_PROGRESS
+          - COMPLETED
+          - CANCELLED
+    PickupCreateResult:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        pickupId:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum:
+          - WAITING_ACCEPT
+          - IN_PROGRESS
+          - COMPLETED
+          - CANCELLED
+    PickupEvaluationItem:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        evaluationId:
+          type: integer
+          format: int64
+        ratingLevel:
+          type: string
+          enum:
+          - GOOD
+          - NEUTRAL
+          - BAD
+        reviewee:
+          $ref: "#/components/schemas/UserSummary"
+        revieweeRoleInBusiness:
+          type: string
+          enum:
+          - PUBLISHER
+          - ACCEPTOR
+        reviewer:
+          $ref: "#/components/schemas/UserSummary"
+        reviewerRoleInBusiness:
+          type: string
+          enum:
+          - PUBLISHER
+          - ACCEPTOR
+    PickupRequestDetail:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        acceptDeadline:
+          type: string
+          format: date-time
+        acceptedAt:
+          type: string
+          format: date-time
+        acceptor:
+          $ref: "#/components/schemas/UserSummary"
+        campus:
+          type: string
+        cancelReason:
+          type: string
+          enum:
+          - USER_CANCELLED
+          - ACCEPT_DEADLINE_EXPIRED
+          - SYSTEM_CANCELLED
+        completedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        deliveryLocation:
+          type: string
+        itemDescription:
+          type: string
+        itemDescriptionPreview:
+          type: string
+        pickupId:
+          type: integer
+          format: int64
+        pickupLocation:
+          type: string
+        publisher:
+          $ref: "#/components/schemas/UserSummary"
+        rewardAmount:
+          type: number
+        rewardType:
+          type: string
+          enum:
+          - PAID
+          - UNPAID
+        status:
+          type: string
+          enum:
+          - WAITING_ACCEPT
+          - IN_PROGRESS
+          - COMPLETED
+          - CANCELLED
+    PickupRequestSummary:
+      type: object
+      properties:
+        acceptDeadline:
+          type: string
+          format: date-time
+        campus:
+          type: string
+        cancelReason:
+          type: string
+          enum:
+          - USER_CANCELLED
+          - ACCEPT_DEADLINE_EXPIRED
+          - SYSTEM_CANCELLED
+        createdAt:
+          type: string
+          format: date-time
+        deliveryLocation:
+          type: string
+        itemDescriptionPreview:
+          type: string
+        pickupId:
+          type: integer
+          format: int64
+        pickupLocation:
+          type: string
+        publisher:
+          $ref: "#/components/schemas/UserSummary"
+        rewardAmount:
+          type: number
+        rewardType:
+          type: string
+          enum:
+          - PAID
+          - UNPAID
+        status:
+          type: string
+          enum:
+          - WAITING_ACCEPT
+          - IN_PROGRESS
+          - COMPLETED
+          - CANCELLED
+    PickupSummary:
+      type: object
+      properties:
+        campus:
+          type: string
+        cancelReason:
+          type: string
+          enum:
+          - USER_CANCELLED
+          - ACCEPT_DEADLINE_EXPIRED
+          - SYSTEM_CANCELLED
+        completedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        deliveryLocation:
+          type: string
+        itemDescriptionPreview:
+          type: string
+        pickupId:
+          type: integer
+          format: int64
+        pickupLocation:
+          type: string
+        rewardAmount:
+          type: number
+        rewardType:
+          type: string
+          enum:
+          - PAID
+          - UNPAID
+        status:
+          type: string
+          enum:
+          - WAITING_ACCEPT
+          - IN_PROGRESS
+          - COMPLETED
+          - CANCELLED
+    PointBalanceResponse:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        pointBalance:
+          type: integer
+          format: int64
+    PointTransactionItem:
+      type: object
+      properties:
+        amount:
+          type: integer
+          format: int64
+        balanceAfter:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        relatedPickupId:
+          type: integer
+          format: int64
+        transactionId:
+          type: integer
+          format: int64
+        type:
+          type: string
+          enum:
+          - EARN_VERIFICATION
+          - EARN_CHECK_IN
+          - SPEND_PUBLISH
+          - REFUND_CANCEL
+          - INCOME_COMPLETE
+    RatingRoleSummary:
+      type: object
+      properties:
+        negativeCount:
+          type: integer
+          format: int32
+        neutralCount:
+          type: integer
+          format: int32
+        positiveCount:
+          type: integer
+          format: int32
+        positiveRate:
+          type: number
+          format: double
+        revieweeRoleInBusiness:
+          type: string
+          enum:
+          - PUBLISHER
+          - ACCEPTOR
+        totalCount:
+          type: integer
+          format: int32
+    RatingSummary:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        acceptorRoleSummary:
+          $ref: "#/components/schemas/RatingRoleSummary"
+        publisherRoleSummary:
+          $ref: "#/components/schemas/RatingRoleSummary"
+        userId:
+          type: integer
+          format: int64
+    ReceivedEvaluationDetail:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        evaluationId:
+          type: integer
+          format: int64
+        ratingLevel:
+          type: string
+          enum:
+          - GOOD
+          - NEUTRAL
+          - BAD
+        revieweeRoleInBusiness:
+          type: string
+          enum:
+          - PUBLISHER
+          - ACCEPTOR
+        reviewer:
+          $ref: "#/components/schemas/UserSummary"
+    RegisterRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          maxLength: 32
+          minLength: 8
+          pattern: "^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d_@#$%^&*.-]+$"
+        username:
+          type: string
+          maxLength: 30
+          minLength: 3
+          pattern: "^[A-Za-z0-9_]+$"
+      required:
+      - password
+      - username
+    UnreadCountResponse:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        unreadCount:
+          type: integer
+          format: int64
+    UserMeResponse:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        authStatus:
+          type: string
+          enum:
+          - UNVERIFIED
+          - REVIEWING
+          - APPROVED
+          - REJECTED
+        college:
+          type: string
+        contact:
+          type: string
+        nickname:
+          type: string
+        pointBalance:
+          type: integer
+          format: int64
+        realName:
+          type: string
+        role:
+          type: string
+          enum:
+          - USER
+          - ADMIN
+        studentIdMasked:
+          type: string
+        userId:
+          type: integer
+          format: int64
+        username:
+          type: string
+    UserPublicProfile:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        college:
+          type: string
+        contact:
+          type: string
+        nickname:
+          type: string
+        ratingSummary:
+          $ref: "#/components/schemas/RatingSummary"
+    UserSummary:
+      type: object
+      properties:
+        nickname:
+          type: string
+        ratingSummary:
+          $ref: "#/components/schemas/RatingSummary"
+        userId:
+          type: integer
+          format: int64
+    VerificationReviewSummary:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        id:
+          type: integer
+          format: int64
+        nickname:
+          type: string
+        realName:
+          type: string
+        rejectReason:
+          type: string
+        reviewedAt:
+          type: string
+          format: date-time
+        reviewerId:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+        studentId:
+          type: string
+        userId:
+          type: integer
+          format: int64
+        username:
+          type: string
+    VerificationSubmitResponse:
+      type: object
+      description: 业务数据；无数据时为 null
+      nullable: true
+      properties:
+        authStatus:
+          type: string
+          enum:
+          - UNVERIFIED
+          - REVIEWING
+          - APPROVED
+          - REJECTED
+  securitySchemes:
+    bearerAuth:
+      bearerFormat: JWT
+      scheme: bearer
+      type: http

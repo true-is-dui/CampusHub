@@ -1,0 +1,139 @@
+package com.campushub.integration;
+
+import com.campushub.security.CurrentUser;
+import com.campushub.service.AuthService;
+import com.campushub.service.EvaluationService;
+import com.campushub.service.NotificationService;
+import com.campushub.service.PickupService;
+import com.campushub.service.PointService;
+import com.campushub.service.UserService;
+import com.campushub.service.VerificationReviewService;
+import com.fasterxml.jackson.databind.JsonNode;
+import io.swagger.v3.core.util.Yaml;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** 从真实 Web 映射导出契约；业务服务替身使导出不依赖数据库或服务器配置。 */
+@SpringBootTest(properties = {
+        "springdoc.api-docs.enabled=true",
+        "spring.config.location=file:src/main/resources/application.yaml,classpath:application.yaml",
+        "spring.config.import=",
+        "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,"
+                + "com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration"
+})
+@AutoConfigureMockMvc
+class OpenApiContractTest {
+
+    @Autowired private MockMvc mvc;
+    @Autowired @Qualifier("requestMappingHandlerMapping")
+    private RequestMappingHandlerMapping mappings;
+    @MockitoBean private AuthService authService;
+    @MockitoBean private UserService userService;
+    @MockitoBean private VerificationReviewService verificationReviewService;
+    @MockitoBean private PickupService pickupService;
+    @MockitoBean private NotificationService notificationService;
+    @MockitoBean private EvaluationService evaluationService;
+    @MockitoBean private PointService pointService;
+
+    @Test
+    void exportAndVerifyContract() throws Exception {
+        String yaml = mvc.perform(get("/v3/api-docs.yaml"))
+                .andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+        Path output = Path.of("target/openapi.yaml");
+        Files.createDirectories(output.getParent());
+        Files.writeString(output, yaml);
+        JsonNode spec = Yaml.mapper().readTree(yaml);
+
+        assertThat(spec.at("/servers/0/url").asText()).isEqualTo("/api/v1");
+        assertThat(spec.at("/components/securitySchemes/bearerAuth/scheme").asText()).isEqualTo("bearer");
+        Set<String> mappedOperations = new HashSet<>();
+        mappings.getHandlerMethods().forEach((mapping, handler) -> {
+            if (!handler.getBeanType().getPackageName().equals("com.campushub.controller")) return;
+            boolean authenticated = Arrays.stream(handler.getMethodParameters())
+                    .anyMatch(parameter -> parameter.hasParameterAnnotation(CurrentUser.class));
+            for (String path : mapping.getPatternValues()) {
+                mapping.getMethodsCondition().getMethods().forEach(method -> {
+                    String verb = method.name().toLowerCase();
+                    mappedOperations.add(verb + " " + path);
+                    JsonNode operation = spec.path("paths").path(path).path(verb);
+                    assertThat(operation.isMissingNode()).as(verb + " " + path).isFalse();
+                    assertThat(operation.path("summary").asText()).isNotBlank();
+                    assertThat(operation.path("security").toString().contains("bearerAuth"))
+                            .as("Authentication of " + verb + " " + path).isEqualTo(authenticated);
+                    operation.path("parameters").forEach(parameter -> {
+                        assertThat(parameter.path("name").asText())
+                                .isNotIn("me", "admin", "currentUserId", "authStatus");
+                    });
+                    assertThat(operation.at("/responses/200").isMissingNode()).isFalse();
+                    assertThat(operation.at("/responses/400/content/application~1json/schema/$ref").asText())
+                            .isEqualTo("#/components/schemas/ErrorResponse");
+                });
+            }
+        });
+        int exportedCount = 0;
+        for (JsonNode path : spec.path("paths")) exportedCount += path.size();
+        assertThat(exportedCount).isEqualTo(mappedOperations.size());
+        assertThat(spec.path("components").path("schemas").has("CurrentUserContext")).isFalse();
+        assertReferencesResolve(spec, spec);
+
+        JsonNode hall = spec.path("paths").path("/pickup-requests").path("get");
+        Set<String> queryNames = new HashSet<>();
+        hall.path("parameters").forEach(p -> queryNames.add(p.path("name").asText()));
+        assertThat(queryNames).containsExactlyInAnyOrder("campus", "rewardType", "page", "pageSize");
+        JsonNode upload = resolve(spec, spec.path("paths").path("/pickup-requests").path("post")
+                .at("/requestBody/content/multipart~1form-data/schema"));
+        assertThat(upload.path("properties").has("pickupCredential")).isTrue();
+        assertThat(upload.path("properties").has("campus")).isTrue();
+        assertThat(upload.path("required").toString()).contains("pickupCredential", "campus", "acceptDeadline");
+        assertThat(upload.path("properties").has("rewardAmountConsistent")).isFalse();
+        assertThat(spec.path("paths").path("/pickup-requests").path("post")
+                .at("/requestBody/required").asBoolean()).isTrue();
+        JsonNode verification = spec.path("paths").path("/users/me/verification").path("post")
+                .at("/requestBody/content/multipart~1form-data/schema");
+        assertThat(verification.path("required").toString()).contains("studentId", "realName", "verificationImage");
+        JsonNode profile = spec.path("paths").path("/users/me/profile").path("put")
+                .at("/requestBody/content/multipart~1form-data/schema");
+        assertThat(profile.path("properties").has("avatar")).isTrue();
+        assertThat(profile.path("required").isMissingNode() || profile.path("required").isEmpty()).isTrue();
+        assertThat(spec.path("components").path("schemas").path("ErrorResponse").path("required").toString())
+                .contains("code", "message", "data", "errors");
+        assertThat(spec.path("paths").path("/pickup-requests/{pickupId}/cancel").path("post")
+                .at("/requestBody/required").asBoolean()).isFalse();
+        assertThat(spec.path("paths").path("/users/{userId}/avatar").path("get")
+                .at("/responses/200/content/image~1png/schema/format").asText()).isEqualTo("binary");
+
+        if (Boolean.parseBoolean(System.getProperty("openapi.check", "true"))) {
+            assertThat(yaml).as("Regenerate docs/openapi.yaml using the README command")
+                    .isEqualTo(Files.readString(Path.of("../docs/openapi.yaml")));
+        }
+    }
+
+    private JsonNode resolve(JsonNode root, JsonNode node) {
+        return node.has("$ref") ? root.at(node.path("$ref").asText().substring(1)) : node;
+    }
+
+    private void assertReferencesResolve(JsonNode root, JsonNode node) {
+        if (node.has("$ref")) {
+            assertThat(resolve(root, node).isMissingNode()).as(node.path("$ref").asText()).isFalse();
+        }
+        node.forEach(child -> assertReferencesResolve(root, child));
+    }
+}

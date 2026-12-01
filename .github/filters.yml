@@ -5,6 +5,7 @@ backend:
   - 'backend/mvnw*'
   - 'backend/Dockerfile*'
   - 'backend/.dockerignore'
+  - 'docs/openapi.yaml'
   - 'deploy/**/mysql/init/**'
 
 frontend:
