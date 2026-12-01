@@ -5,6 +5,10 @@ import com.campushub.common.BusinessException;
 import com.campushub.common.ErrorCode;
 import com.campushub.common.ErrorReason;
 import com.campushub.common.GlobalExceptionHandler;
+import com.campushub.common.PageQuery;
+import com.campushub.config.MybatisPlusConfig;
+import com.campushub.config.SchedulingConfig;
+import com.campushub.task.PickupExpiryTask;
 import com.campushub.config.TimeFieldFillHandler;
 import com.campushub.entity.PickupRequest;
 import com.campushub.entity.PointTransaction;
@@ -29,6 +33,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -36,6 +42,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -50,6 +57,8 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.reset;
+import static org.awaitility.Awaitility.await;
 
 /**
  * 使用已执行 schema.sql 的独立 MySQL 测试库，验证真实 Service、Mapper 和事务提交结果。
@@ -70,7 +79,7 @@ class PickupExpiryTransactionTest {
     @EnableAutoConfiguration
     @MapperScan("com.campushub.mapper")
     @Import({PickupServiceImpl.class, PointServiceImpl.class, UserServiceImpl.class,
-            TimeFieldFillHandler.class})
+            TimeFieldFillHandler.class, MybatisPlusConfig.class})
     static class Config {
     }
 
@@ -122,8 +131,8 @@ class PickupExpiryTransactionTest {
 
     @AfterEach
     void removeFixture() {
-        jdbc.update("DELETE FROM point_transactions WHERE related_pickup_id = ?", pickupId);
-        jdbc.update("DELETE FROM pickup_requests WHERE id = ?", pickupId);
+        jdbc.update("DELETE FROM point_transactions WHERE user_id = ?", publisherId);
+        jdbc.update("DELETE FROM pickup_requests WHERE publisher_id = ?", publisherId);
         jdbc.update("DELETE FROM stored_files WHERE id = ?", fileId);
         jdbc.update("DELETE FROM users WHERE id IN (?, ?)", publisherId, acceptorId);
     }
@@ -209,6 +218,157 @@ class PickupExpiryTransactionTest {
         assertThat(stored.getStatus()).isEqualTo(PickupStatus.WAITING_ACCEPT);
         assertThat(stored.getAcceptorId()).isNull();
         assertThat(stored.getAcceptedAt()).isNull();
+    }
+
+    @Test
+    void scanRefundsExpiredPickupsOnce_andPreservesFutureAndAcceptedPickups() {
+        Long futureId = createAnotherPickup(LocalDateTime.now().plusHours(1), RewardType.UNPAID);
+        Long acceptedId = createAnotherPickup(LocalDateTime.now().plusHours(1), RewardType.UNPAID);
+        pickupService.acceptPickup(acceptedId, acceptorId);
+        jdbc.update("UPDATE pickup_requests SET accept_deadline = ? WHERE id = ?",
+                LocalDateTime.now().minusMinutes(1), acceptedId);
+        Long unpaidId = createAnotherPickup(LocalDateTime.now().minusMinutes(1), RewardType.UNPAID);
+
+        pickupService.cancelExpiredPickups();
+        assertCancelledAndRefunded();
+        LocalDateTime cancelledAt = pickupMapper.selectById(pickupId).getCancelledAt();
+        assertThat(pickupMapper.selectById(futureId).getStatus()).isEqualTo(PickupStatus.WAITING_ACCEPT);
+        assertThat(pickupMapper.selectById(acceptedId).getStatus()).isEqualTo(PickupStatus.IN_PROGRESS);
+        assertThat(pickupMapper.selectById(unpaidId).getStatus()).isEqualTo(PickupStatus.CANCELLED);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM point_transactions WHERE user_id = ?",
+                Long.class, publisherId)).isEqualTo(1);
+
+        pickupService.cancelExpiredPickups();
+        assertCancelledAndRefunded();
+        assertThat(pickupMapper.selectById(pickupId).getCancelledAt()).isEqualTo(cancelledAt);
+    }
+
+    @Test
+    void expiredOwnerCancellation_usesTimeoutReason_andRejectsOtherUsers() {
+        assertThatThrownBy(() -> pickupService.cancelPickup(pickupId, acceptorId, null))
+                .isInstanceOf(BusinessException.class);
+        assertThat(pickupMapper.selectById(pickupId).getStatus()).isEqualTo(PickupStatus.WAITING_ACCEPT);
+        assertThat(balance()).isEqualTo(90);
+
+        var result = pickupService.cancelPickup(pickupId, publisherId, "changed plans");
+        assertThat(result.getCancelReason()).isEqualTo(PickupCancelReason.ACCEPT_DEADLINE_EXPIRED);
+        assertThat(pickupMapper.selectById(pickupId).getCancelDetail()).isNull();
+        assertCancelledAndRefunded();
+    }
+
+    @Test
+    void readsRemainReadOnly_andHallFiltersExpiredPickupsBeforePagination() {
+        Long first = createAnotherPickup(LocalDateTime.now().plusHours(1), RewardType.UNPAID);
+        Long second = createAnotherPickup(LocalDateTime.now().plusHours(2), RewardType.UNPAID);
+        PageQuery query = new PageQuery();
+        query.setPageSize(1);
+        var hall = pickupService.queryHall(null, null, query);
+        assertThat(hall.getTotal()).isEqualTo(2);
+        assertThat(hall.getList()).hasSize(1);
+        assertThat(hall.getList().get(0).getPickupId()).isIn(first, second);
+        assertThat(pickupService.queryDetail(pickupId).getStatus()).isEqualTo(PickupStatus.WAITING_ACCEPT);
+        assertThat(pickupMapper.selectById(pickupId).getStatus()).isEqualTo(PickupStatus.WAITING_ACCEPT);
+        assertThat(balance()).isEqualTo(90);
+        assertThat(refundCount()).isZero();
+    }
+
+    @Test
+    void failedScanRefund_rollsBackOneOrder_continuesOthers_andRetriesLater() {
+        Long second = createAnotherPickup(LocalDateTime.now().minusSeconds(30), RewardType.PAID);
+        PointTransactionMapper realMapper = sqlSession.getMapper(PointTransactionMapper.class);
+        doAnswer(invocation -> {
+            PointTransaction entry = invocation.getArgument(0);
+            if (pickupId.equals(entry.getRelatedPickupId())) {
+                throw new IllegalStateException("refund ledger unavailable");
+            }
+            return realMapper.insert(entry);
+        }).when(transactionMapper).insert(any(PointTransaction.class));
+
+        pickupService.cancelExpiredPickups();
+        assertThat(pickupMapper.selectById(pickupId).getStatus()).isEqualTo(PickupStatus.WAITING_ACCEPT);
+        assertThat(pickupMapper.selectById(pickupId).getCancelledAt()).isNull();
+        assertThat(refundCount()).isZero();
+        assertThat(pickupMapper.selectById(second).getStatus()).isEqualTo(PickupStatus.CANCELLED);
+        assertThat(balance()).isEqualTo(90);
+
+        reset(transactionMapper);
+        pickupService.cancelExpiredPickups();
+        assertThat(pickupMapper.selectById(pickupId).getStatus()).isEqualTo(PickupStatus.CANCELLED);
+        assertThat(balance()).isEqualTo(100);
+        assertThat(refundCount()).isEqualTo(1);
+    }
+
+    @Test
+    void scanProcessesAtMostOneHundredCandidates_perInvocation() {
+        for (int i = 0; i < 101; i++) {
+            createAnotherPickup(LocalDateTime.now().minusSeconds(30), RewardType.UNPAID);
+        }
+        pickupService.cancelExpiredPickups();
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM pickup_requests WHERE publisher_id = ? AND status = 'CANCELLED'",
+                Long.class, publisherId)).isEqualTo(100);
+        pickupService.cancelExpiredPickups();
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM pickup_requests WHERE publisher_id = ? AND status = 'CANCELLED'",
+                Long.class, publisherId)).isEqualTo(102);
+        assertCancelledAndRefunded();
+    }
+
+    @Test
+    void concurrentScanAcceptAndCancel_refundOnlyOnce() throws Exception {
+        var updatesReady = new CountDownLatch(3);
+        PickupRequestMapper realMapper = sqlSession.getMapper(PickupRequestMapper.class);
+        doAnswer(invocation -> {
+            updatesReady.countDown();
+            assertThat(updatesReady.await(10, TimeUnit.SECONDS)).isTrue();
+            return realMapper.update(invocation.getArgument(0, PickupRequest.class),
+                    invocation.getArgument(1, Wrapper.class));
+        }).when(pickupMapper).update(any(PickupRequest.class), any(Wrapper.class));
+        var executor = Executors.newFixedThreadPool(3);
+        try {
+            var scan = executor.submit(() -> pickupService.cancelExpiredPickups());
+            var accept = executor.submit(this::rejectAccept);
+            var cancel = executor.submit(() -> {
+                try {
+                    pickupService.cancelPickup(pickupId, publisherId, null);
+                } catch (BusinessException conflict) {
+                    assertThat(conflict.getErrorCode()).isEqualTo(ErrorCode.CONFLICT);
+                }
+            });
+            scan.get(15, TimeUnit.SECONDS);
+            accept.get(15, TimeUnit.SECONDS);
+            cancel.get(15, TimeUnit.SECONDS);
+            assertCancelledAndRefunded();
+        } finally {
+            executor.shutdownNow();
+            assertThat(executor.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
+        }
+    }
+
+    @Test
+    void schedulerCancelsAndRefunds_withoutUserRequests() {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.getEnvironment().getPropertySources().addFirst(
+                    new MapPropertySource("expiry-test",
+                            Map.of("campushub.pickup.expiry-cron", "* * * * * *")));
+            context.registerBean(PickupService.class, () -> pickupService);
+            context.register(SchedulingConfig.class, PickupExpiryTask.class);
+            context.refresh();
+            await().atMost(Duration.ofSeconds(5)).untilAsserted(this::assertCancelledAndRefunded);
+        }
+    }
+
+    private Long createAnotherPickup(LocalDateTime deadline, RewardType rewardType) {
+        PickupRequest pickup = pickupMapper.selectById(pickupId);
+        pickup.setId(null);
+        pickup.setAcceptDeadline(deadline);
+        pickup.setRewardType(rewardType);
+        pickup.setRewardAmount(rewardType == RewardType.PAID ? BigDecimal.TEN : null);
+        pickupMapper.insert(pickup);
+        if (rewardType == RewardType.PAID) {
+            jdbc.update("UPDATE users SET point_balance = point_balance - 10 WHERE id = ?", publisherId);
+        }
+        return pickup.getId();
     }
 
     private BusinessException rejectAccept() {

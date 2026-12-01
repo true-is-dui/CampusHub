@@ -35,7 +35,7 @@ public interface PickupService {
     PickupCreateResult publishPickup(Long currentUserId, PickupCreateRequest request,
                                      MultipartFile pickupCredential);
 
-    /** 代取大厅：仅 WAITING_ACCEPT，按校区 / 报酬类型筛选，发布时间倒序。公开访问。 */
+    /** 代取大厅：仅未到接单截止时间的 WAITING_ACCEPT，按校区 / 报酬类型筛选，发布时间倒序。公开访问。 */
     PageResult<PickupRequestSummary> queryHall(String campus, RewardType rewardType, PageQuery pageQuery);
 
     /** 查看代取详情。公开访问，不返回取件 / 完成凭证图片。 */
@@ -64,9 +64,12 @@ public interface PickupService {
 
     /**
      * 发布方取消：仅 WAITING_ACCEPT 可取消。无报酬直接取消；有报酬把发布时扣减的积分退回发布方。
-     * IN_PROGRESS / COMPLETED / CANCELLED 不可取消。
+     * 已到接单截止时间则按超时取消；IN_PROGRESS / COMPLETED / CANCELLED 不可取消。
      */
     PickupCancelResult cancelPickup(Long pickupId, Long currentUserId, String cancelDetail);
+
+    /** 分批取消已过截止时间的待接单服务，每单独立事务并退回有偿服务积分。 */
+    void cancelExpiredPickups();
 
     /** 我的发布：按状态可选筛选，返回 PickupSummary 分页。 */
     PageResult<PickupSummary> queryMyPublished(Long currentUserId, PickupStatus status, PageQuery pageQuery);

@@ -4,3 +4,7 @@ jwt:
 spring:
   main:
     lazy-initialization: true
+
+campushub:
+  pickup:
+    expiry-cron: "-"

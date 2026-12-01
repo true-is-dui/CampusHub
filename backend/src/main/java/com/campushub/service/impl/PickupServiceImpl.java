@@ -35,8 +35,11 @@ import com.campushub.service.dto.PickupEvaluationContext;
 import com.campushub.service.dto.StoredFileContent;
 import com.campushub.service.dto.UserBrief;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
@@ -58,17 +61,20 @@ import java.util.stream.Collectors;
  * {@link NotificationService} 通知对手方。
  */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class PickupServiceImpl implements PickupService {
 
     /** 物品说明预览长度上限，超出截断（列表项用）。 */
     private static final int DESC_PREVIEW_LEN = 100;
+    private static final int EXPIRY_BATCH_SIZE = 100;
 
     private final PickupRequestMapper pickupRequestMapper;
     private final UserService userService;
     private final FileStorageService fileStorageService;
     private final PointService pointService;
     private final NotificationService notificationService;
+    private final PlatformTransactionManager transactionManager;
 
     // ---------------- 发布 ----------------
 
@@ -124,6 +130,7 @@ public class PickupServiceImpl implements PickupService {
                                                       PageQuery pageQuery) {
         LambdaQueryWrapper<PickupRequest> wrapper = Wrappers.<PickupRequest>lambdaQuery()
                 .eq(PickupRequest::getStatus, PickupStatus.WAITING_ACCEPT)
+                .gt(PickupRequest::getAcceptDeadline, LocalDateTime.now())
                 .eq(campus != null, PickupRequest::getCampus, campus)
                 .eq(rewardType != null, PickupRequest::getRewardType, rewardType)
                 .orderByDesc(PickupRequest::getCreatedAt);
@@ -194,14 +201,8 @@ public class PickupServiceImpl implements PickupService {
             throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.PICKUP_STATUS_NOT_ALLOWED);
         }
         // 接单时超时：先流转为取消，再以 409 拒绝本次接单。
-        if (pickup.getAcceptDeadline() != null
-                && pickup.getAcceptDeadline().isBefore(LocalDateTime.now())) {
-            pickup.markCancelled(PickupCancelReason.ACCEPT_DEADLINE_EXPIRED, null);
-            requireAffected(updateOnStatus(pickup, PickupStatus.WAITING_ACCEPT));
-            if (pickup.isPaid()) {
-                pointService.refundForCancel(pickup.getPublisherId(),
-                        toPoints(pickup.getRewardAmount()), pickup.getId());
-            }
+        if (hasExpired(pickup)) {
+            requireAffected(cancelAndRefund(pickup, PickupCancelReason.ACCEPT_DEADLINE_EXPIRED, null));
             throw new PickupExpiredException();
         }
 
@@ -304,18 +305,40 @@ public class PickupServiceImpl implements PickupService {
             throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.PICKUP_STATUS_NOT_ALLOWED);
         }
 
-        pickup.markCancelled(PickupCancelReason.USER_CANCELLED, cancelDetail);
-        requireAffected(updateOnStatus(pickup, from));
-
-        // 有报酬服务：把发布时扣减的报酬积分退回发布方账户（无报酬无需处理积分）。
-        if (pickup.isPaid()) {
-            pointService.refundForCancel(pickup.getPublisherId(),
-                    toPoints(pickup.getRewardAmount()), pickup.getId());
-        }
+        boolean expired = hasExpired(pickup);
+        requireAffected(cancelAndRefund(pickup,
+                expired ? PickupCancelReason.ACCEPT_DEADLINE_EXPIRED : PickupCancelReason.USER_CANCELLED,
+                expired ? null : cancelDetail));
         return PickupCancelResult.builder()
                 .status(pickup.getStatus())
                 .cancelReason(pickup.getCancelReason())
                 .build();
+    }
+
+    @Override
+    public void cancelExpiredPickups() {
+        List<PickupRequest> candidates = pickupRequestMapper.selectPage(
+                new Page<PickupRequest>(1, EXPIRY_BATCH_SIZE, false),
+                Wrappers.<PickupRequest>lambdaQuery()
+                        .select(PickupRequest::getId)
+                        .eq(PickupRequest::getStatus, PickupStatus.WAITING_ACCEPT)
+                        .le(PickupRequest::getAcceptDeadline, LocalDateTime.now())
+                        .orderByAsc(PickupRequest::getAcceptDeadline, PickupRequest::getId))
+                .getRecords();
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+        for (PickupRequest candidate : candidates) {
+            try {
+                transaction.executeWithoutResult(status -> {
+                    PickupRequest pickup = pickupRequestMapper.selectById(candidate.getId());
+                    if (pickup != null && pickup.getStatus() == PickupStatus.WAITING_ACCEPT && hasExpired(pickup)) {
+                        cancelAndRefund(pickup, PickupCancelReason.ACCEPT_DEADLINE_EXPIRED, null);
+                    }
+                });
+            } catch (RuntimeException exception) {
+                // 单笔事务已回滚，继续处理其他订单，失败订单留待下次扫描。
+                log.error("超时取消失败，pickupId={}", candidate.getId(), exception);
+            }
+        }
     }
 
     // ---------------- 我的发布 / 我的接单 ----------------
@@ -358,6 +381,20 @@ public class PickupServiceImpl implements PickupService {
     }
 
     // ---------------- 私有辅助 ----------------
+
+    private boolean hasExpired(PickupRequest pickup) {
+        return !LocalDateTime.now().isBefore(pickup.getAcceptDeadline());
+    }
+
+    private int cancelAndRefund(PickupRequest pickup, PickupCancelReason reason, String detail) {
+        pickup.markCancelled(reason, detail);
+        int affected = updateOnStatus(pickup, PickupStatus.WAITING_ACCEPT);
+        if (affected == 1 && pickup.isPaid()) {
+            pointService.refundForCancel(pickup.getPublisherId(),
+                    toPoints(pickup.getRewardAmount()), pickup.getId());
+        }
+        return affected;
+    }
 
     /** 超时取消及退款成功后返回 409，保留事务提交；其他异常仍回滚。 */
     private static class PickupExpiredException extends BusinessException {

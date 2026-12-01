@@ -37,6 +37,9 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.withSettings;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -164,6 +167,24 @@ class PickupServiceImplTest {
     }
 
     @Test
+    void accept_atExactDeadline_cancelsInsteadOfAccepting() {
+        PickupRequest pickup = waitingAccept(10L, 1L);
+        LocalDateTime deadline = pickup.getAcceptDeadline();
+        when(pickupRequestMapper.selectById(10L)).thenReturn(pickup);
+        when(pickupRequestMapper.update(any(), any())).thenReturn(1);
+        try (var clock = mockStatic(LocalDateTime.class,
+                withSettings().mockMaker("mock-maker-inline").defaultAnswer(CALLS_REAL_METHODS))) {
+            clock.when(LocalDateTime::now).thenReturn(deadline);
+            assertThatThrownBy(() -> pickupService.acceptPickup(10L, 2L))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting(e -> ((BusinessException) e).getErrors())
+                    .isEqualTo(Map.of("reason", ErrorReason.ACCEPT_DEADLINE_EXPIRED.name()));
+        }
+        assertThat(pickup.getStatus()).isEqualTo(PickupStatus.CANCELLED);
+        assertThat(pickup.getAcceptorId()).isNull();
+    }
+
+    @Test
     void accept_success_goesInProgress() {
         PickupRequest p = waitingAccept(10L, 1L);
         when(pickupRequestMapper.selectById(10L)).thenReturn(p);
@@ -260,6 +281,7 @@ class PickupServiceImplTest {
         var result = pickupService.cancelPickup(10L, 1L, "改主意了");
 
         assertThat(result.getStatus()).isEqualTo(PickupStatus.CANCELLED);
+        assertThat(result.getCancelReason()).isEqualTo(PickupCancelReason.USER_CANCELLED);
         // 待接单阶段取消有报酬服务，退回发布方 10 积分。
         verify(pointService).refundForCancel(eq(1L), eq(10L), eq(10L));
     }
