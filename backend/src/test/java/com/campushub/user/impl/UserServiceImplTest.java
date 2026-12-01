@@ -36,7 +36,7 @@ class UserServiceImplTest {
         User user = user(7L, AuthStatus.UNVERIFIED);
         user.setCollege("old");
         user.setContact("old-contact");
-        when(userMapper.selectOne(any())).thenReturn(user);
+        when(userMapper.selectById(any(Long.class))).thenReturn(user);
         MockMultipartFile file = new MockMultipartFile("avatar", "a.png", "image/png", new byte[]{1});
         when(fileStorageService.uploadImage(eq(file), eq(7L), eq(FileUsage.AVATAR),
                 eq(FileBusinessType.USER_AVATAR), eq(7L))).thenReturn(99L);
@@ -55,7 +55,7 @@ class UserServiceImplTest {
     @Test
     void markVerificationSubmitted_setsReviewing() {
         User user = user(7L, AuthStatus.REJECTED);
-        when(userMapper.selectOne(any())).thenReturn(user);
+        when(userMapper.selectById(any(Long.class))).thenReturn(user);
 
         when(userMapper.update(any(), any())).thenReturn(1);
         service.markVerificationSubmitted(7L);
@@ -67,7 +67,7 @@ class UserServiceImplTest {
     @Test
     void markVerificationSubmitted_rejectsWhenAlreadyApproved() {
         User user = user(7L, AuthStatus.APPROVED);
-        when(userMapper.selectOne(any())).thenReturn(user);
+        when(userMapper.selectById(any(Long.class))).thenReturn(user);
 
         assertThatThrownBy(() -> service.markVerificationSubmitted(7L))
                 .isInstanceOf(BusinessException.class);
@@ -77,8 +77,8 @@ class UserServiceImplTest {
     @Test
     void markVerificationApproved_syncsIdentityAndStatus() {
         User user = user(7L, AuthStatus.REVIEWING);
-        when(userMapper.selectOne(any())).thenReturn(user);
-        when(userMapper.selectCount(any())).thenReturn(0L);
+        when(userMapper.selectById(any(Long.class))).thenReturn(user);
+        when(userMapper.countByStudentId(any(), any())).thenReturn(0L);
 
         service.markVerificationApproved(7L, "20260001", "张三");
 
@@ -91,8 +91,8 @@ class UserServiceImplTest {
     @Test
     void markVerificationApproved_rejectsWhenStudentIdCertifiedByOther() {
         User user = user(7L, AuthStatus.REVIEWING);
-        when(userMapper.selectOne(any())).thenReturn(user);
-        when(userMapper.selectCount(any())).thenReturn(1L);
+        when(userMapper.selectById(any(Long.class))).thenReturn(user);
+        when(userMapper.countByStudentId(any(), any())).thenReturn(1L);
 
         assertThatThrownBy(() -> service.markVerificationApproved(7L, "20260001", "张三"))
                 .isInstanceOf(BusinessException.class);
@@ -102,7 +102,7 @@ class UserServiceImplTest {
     @Test
     void markVerificationRejected_setsRejected() {
         User user = user(7L, AuthStatus.REVIEWING);
-        when(userMapper.selectOne(any())).thenReturn(user);
+        when(userMapper.selectById(any(Long.class))).thenReturn(user);
 
         service.markVerificationRejected(7L);
 
@@ -116,7 +116,7 @@ class UserServiceImplTest {
     void getPointBalance_returnsValue() {
         User user = user(7L, AuthStatus.APPROVED);
         user.setPointBalance(120L);
-        when(userMapper.selectOne(any())).thenReturn(user);
+        when(userMapper.selectById(any(Long.class))).thenReturn(user);
 
         assertThat(service.getPointBalance(7L)).isEqualTo(120L);
     }
@@ -125,7 +125,7 @@ class UserServiceImplTest {
     void getPointBalance_nullAsZero() {
         User user = user(7L, AuthStatus.APPROVED);
         user.setPointBalance(null);
-        when(userMapper.selectOne(any())).thenReturn(user);
+        when(userMapper.selectById(any(Long.class))).thenReturn(user);
 
         assertThat(service.getPointBalance(7L)).isEqualTo(0L);
     }
@@ -134,7 +134,7 @@ class UserServiceImplTest {
     void applyPointChange_add_returnsBalanceAfter_conditionalUpdate() {
         User user = user(7L, AuthStatus.APPROVED);
         user.setPointBalance(40L);
-        when(userMapper.selectOne(any())).thenReturn(user);
+        when(userMapper.selectById(any(Long.class))).thenReturn(user);
         when(userMapper.update(any(), any())).thenReturn(1);
 
         long after = service.applyPointChange(7L, 10L, null);
@@ -148,7 +148,7 @@ class UserServiceImplTest {
     void applyPointChange_deduct_insufficient_throwsInsufficientPoints_noUpdate() {
         User user = user(7L, AuthStatus.APPROVED);
         user.setPointBalance(5L);
-        when(userMapper.selectOne(any())).thenReturn(user);
+        when(userMapper.selectById(any(Long.class))).thenReturn(user);
 
         assertThatThrownBy(() -> service.applyPointChange(7L, -10L, null))
                 .isInstanceOf(BusinessException.class)
@@ -162,7 +162,7 @@ class UserServiceImplTest {
     void applyPointChange_concurrentBalance_throwsConflict() {
         User user = user(7L, AuthStatus.APPROVED);
         user.setPointBalance(40L);
-        when(userMapper.selectOne(any())).thenReturn(user);
+        when(userMapper.selectById(any(Long.class))).thenReturn(user);
         // 余额条件更新影响行数 0 → 并发冲突。
         when(userMapper.update(any(), any())).thenReturn(0);
 
@@ -176,7 +176,7 @@ class UserServiceImplTest {
     void applyPointChange_checkIn_conflict_throwsAlreadyChecked() {
         User user = user(7L, AuthStatus.APPROVED);
         user.setPointBalance(10L);
-        when(userMapper.selectOne(any())).thenReturn(user);
+        when(userMapper.selectById(any(Long.class))).thenReturn(user);
         // 带签到日期条件的更新影响行数 0 → 当日已签到。
         when(userMapper.update(any(), any())).thenReturn(0);
 
@@ -190,7 +190,7 @@ class UserServiceImplTest {
     void applyPointChange_checkIn_success_setsDateAndBalance() {
         User user = user(7L, AuthStatus.APPROVED);
         user.setPointBalance(10L);
-        when(userMapper.selectOne(any())).thenReturn(user);
+        when(userMapper.selectById(any(Long.class))).thenReturn(user);
         when(userMapper.update(any(), any())).thenReturn(1);
 
         LocalDate today = LocalDate.now();

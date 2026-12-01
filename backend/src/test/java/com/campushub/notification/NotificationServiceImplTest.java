@@ -69,7 +69,7 @@ class NotificationServiceImplTest {
         Page<NotificationRecord> page = new Page<>(1, 20);
         page.setRecords(List.of(unread, read));
         page.setTotal(2);
-        when(notificationRecordMapper.selectPage(any(IPage.class), any())).thenReturn(page);
+        when(notificationRecordMapper.selectReceivedPage(any(), any())).thenReturn(page);
 
         PageResult<NotificationItem> result = notificationService.queryMyNotices(7L, new PageQuery());
 
@@ -81,7 +81,7 @@ class NotificationServiceImplTest {
 
     @Test
     void countUnread_returnsMapperCount() {
-        when(notificationRecordMapper.selectCount(any())).thenReturn(3L);
+        when(notificationRecordMapper.countUnread(any())).thenReturn(3L);
 
         assertThat(notificationService.countUnread(7L)).isEqualTo(3L);
     }

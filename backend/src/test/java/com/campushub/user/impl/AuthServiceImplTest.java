@@ -49,7 +49,7 @@ class AuthServiceImplTest {
 
     @Test
     void register_persistsHashedUser_withDefaults() {
-        when(userMapper.selectCount(any())).thenReturn(0L);
+        when(userMapper.countByUsername(any())).thenReturn(0L);
         when(passwordEncoder.encode("Passw0rd")).thenReturn("HASHED");
 
         authService.register("alice", "Passw0rd");
@@ -72,7 +72,7 @@ class AuthServiceImplTest {
 
     @Test
     void register_rejectsDuplicateUsername_withConflict() {
-        when(userMapper.selectCount(any())).thenReturn(1L);
+        when(userMapper.countByUsername(any())).thenReturn(1L);
 
         assertThatThrownBy(() -> authService.register("alice", "Passw0rd"))
                 .isInstanceOf(BusinessException.class)
@@ -92,7 +92,7 @@ class AuthServiceImplTest {
         user.setPasswordHash("HASHED");
         user.setRole(UserRole.USER);
         user.setAuthStatus(AuthStatus.APPROVED);
-        when(userMapper.selectOne(any())).thenReturn(user);
+        when(userMapper.selectByUsername(any())).thenReturn(user);
         when(passwordEncoder.matches("Passw0rd", "HASHED")).thenReturn(true);
         when(jwtUtil.generateToken(7L, UserRole.USER, AuthStatus.APPROVED)).thenReturn("JWT");
 
@@ -105,7 +105,7 @@ class AuthServiceImplTest {
     void login_failsWithUnauthenticated_whenPasswordWrong() {
         User user = new User();
         user.setPasswordHash("HASHED");
-        when(userMapper.selectOne(any())).thenReturn(user);
+        when(userMapper.selectByUsername(any())).thenReturn(user);
         when(passwordEncoder.matches(anyString(), anyString())).thenReturn(false);
 
         assertThatThrownBy(() -> authService.login("alice", "wrongpass"))
@@ -117,7 +117,7 @@ class AuthServiceImplTest {
 
     @Test
     void login_failsWithUnauthenticated_whenUserNotFound() {
-        when(userMapper.selectOne(any())).thenReturn(null);
+        when(userMapper.selectByUsername(any())).thenReturn(null);
 
         assertThatThrownBy(() -> authService.login("ghost", "Passw0rd"))
                 .isInstanceOf(BusinessException.class)

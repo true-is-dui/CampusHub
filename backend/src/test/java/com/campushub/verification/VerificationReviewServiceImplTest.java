@@ -47,7 +47,7 @@ class VerificationReviewServiceImplTest {
 
     @Test
     void submitVerification_createsReviewAndDelegatesUserStatus() {
-        when(reviewMapper.selectCount(any())).thenReturn(0L);
+        when(reviewMapper.countPending(any())).thenReturn(0L);
         when(userService.isStudentIdCertified(eq("20260001"), eq(7L))).thenReturn(false);
         MockMultipartFile file = new MockMultipartFile("verificationImage", "card.jpg", "image/jpeg", new byte[]{1});
         when(fileStorageService.uploadImage(eq(file), eq(7L), eq(FileUsage.VERIFICATION_MATERIAL),
@@ -72,7 +72,7 @@ class VerificationReviewServiceImplTest {
 
     @Test
     void submitVerification_rejectsExistingPendingReview() {
-        when(reviewMapper.selectCount(any())).thenReturn(1L);
+        when(reviewMapper.countPending(any())).thenReturn(1L);
         MockMultipartFile file = new MockMultipartFile("verificationImage", "card.jpg", "image/jpeg", new byte[]{1});
 
         assertThatThrownBy(() -> service.submitVerification(7L, "20260001", "张三", file))
@@ -136,7 +136,7 @@ class VerificationReviewServiceImplTest {
         Page<VerificationReview> page = Page.of(1, 20);
         page.setRecords(List.of(review));
         page.setTotal(1);
-        when(reviewMapper.selectPage(any(), any())).thenReturn(page);
+        when(reviewMapper.selectReviewPage(any(), any())).thenReturn(page);
         when(userService.getUserBriefs(List.of(7L))).thenReturn(List.of(UserBrief.builder()
                 .userId(7L)
                 .username("student7")

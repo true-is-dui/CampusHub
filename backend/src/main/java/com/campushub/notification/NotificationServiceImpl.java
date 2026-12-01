@@ -1,6 +1,5 @@
 package com.campushub.notification;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.BusinessException;
 import com.campushub.common.ErrorCode;
@@ -54,11 +53,7 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     public PageResult<NotificationItem> queryMyNotices(Long userId, PageQuery pageQuery) {
-        Page<NotificationRecord> page = notificationRecordMapper.selectPage(
-                pageQuery.toMpPage(),
-                Wrappers.<NotificationRecord>lambdaQuery()
-                        .eq(NotificationRecord::getReceiverId, userId)
-                        .orderByDesc(NotificationRecord::getCreatedAt));
+        Page<NotificationRecord> page = notificationRecordMapper.selectReceivedPage(pageQuery.toMpPage(), userId);
         List<NotificationItem> list = page.getRecords().stream()
                 .map(NotificationItem::from)
                 .toList();
@@ -67,10 +62,7 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     public long countUnread(Long userId) {
-        return notificationRecordMapper.selectCount(
-                Wrappers.<NotificationRecord>lambdaQuery()
-                        .eq(NotificationRecord::getReceiverId, userId)
-                        .eq(NotificationRecord::getIsRead, false));
+        return notificationRecordMapper.countUnread(userId);
     }
 
     @Override

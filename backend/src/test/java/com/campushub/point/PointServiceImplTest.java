@@ -158,7 +158,7 @@ class PointServiceImplTest {
         Page<PointTransaction> page = new Page<>(1, 20);
         page.setRecords(List.of(tx));
         page.setTotal(1);
-        when(pointTransactionMapper.selectPage(any(IPage.class), any())).thenReturn(page);
+        when(pointTransactionMapper.selectUserPage(any(), any(), any())).thenReturn(page);
 
         PageResult<PointTransactionItem> result =
                 pointService.queryTransactions(7L, null, new PageQuery());

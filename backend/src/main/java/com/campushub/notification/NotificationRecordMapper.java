@@ -1,9 +1,23 @@
 package com.campushub.notification;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Mapper;
 
-/** 站内通知表数据访问接口。基础 CRUD 由 BaseMapper 提供。 */
 @Mapper
 public interface NotificationRecordMapper extends BaseMapper<NotificationRecord> {
+
+    default Page<NotificationRecord> selectReceivedPage(Page<NotificationRecord> page, Long userId) {
+        return selectPage(page, Wrappers.<NotificationRecord>lambdaQuery()
+                .eq(NotificationRecord::getReceiverId, userId)
+                .orderByDesc(NotificationRecord::getCreatedAt));
+    }
+
+    default long countUnread(Long userId) {
+        return selectCount(Wrappers.<NotificationRecord>lambdaQuery()
+                .eq(NotificationRecord::getReceiverId, userId)
+                .eq(NotificationRecord::getIsRead, false));
+    }
+
 }

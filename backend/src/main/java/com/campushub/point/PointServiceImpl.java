@@ -1,7 +1,5 @@
 package com.campushub.point;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
@@ -89,11 +87,8 @@ public class PointServiceImpl implements PointService {
     @Override
     public PageResult<PointTransactionItem> queryTransactions(Long userId, PointTransactionType type,
                                                               PageQuery pageQuery) {
-        LambdaQueryWrapper<PointTransaction> wrapper = Wrappers.<PointTransaction>lambdaQuery()
-                .eq(PointTransaction::getUserId, userId)
-                .eq(type != null, PointTransaction::getType, type)
-                .orderByDesc(PointTransaction::getCreatedAt);
-        Page<PointTransaction> page = pointTransactionMapper.selectPage(pageQuery.toMpPage(), wrapper);
+        Page<PointTransaction> page = pointTransactionMapper.selectUserPage(
+                pageQuery.toMpPage(), userId, type);
         List<PointTransactionItem> list = page.getRecords().stream()
                 .map(PointTransactionItem::from)
                 .toList();

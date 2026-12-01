@@ -1,9 +1,23 @@
 package com.campushub.verification;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Mapper;
 
-/** 实名认证审核记录表数据访问接口。基础 CRUD 由 BaseMapper 提供。 */
 @Mapper
 public interface VerificationReviewMapper extends BaseMapper<VerificationReview> {
+
+    default long countPending(Long userId) {
+        return selectCount(Wrappers.<VerificationReview>lambdaQuery()
+                .eq(VerificationReview::getUserId, userId)
+                .eq(VerificationReview::getStatus, ReviewStatus.PENDING));
+    }
+
+    default Page<VerificationReview> selectReviewPage(Page<VerificationReview> page, ReviewStatus status) {
+        return selectPage(page, Wrappers.<VerificationReview>lambdaQuery()
+                .eq(status != null, VerificationReview::getStatus, status)
+                .orderByDesc(VerificationReview::getCreatedAt));
+    }
+
 }

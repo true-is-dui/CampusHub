@@ -125,9 +125,7 @@ public class UserServiceImpl implements UserService {
             return Collections.emptyList();
         }
         // 只查摘要需要的 3 列，避免拉取 passwordHash/明文 studentId 等敏感字段；一次 IN 查询避 N+1。
-        return userMapper.selectList(Wrappers.<User>lambdaQuery()
-                        .select(User::getId, User::getUsername, User::getNickname)
-                        .in(User::getId, userIds)).stream()
+        return userMapper.selectBriefs(userIds).stream()
                 .map(u -> UserBrief.builder()
                         .userId(u.getId())
                         .username(u.getUsername())
@@ -138,9 +136,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public boolean isStudentIdCertified(String studentId, Long excludeUserId) {
-        Long count = userMapper.selectCount(Wrappers.<User>lambdaQuery()
-                .eq(User::getStudentId, studentId)
-                .ne(excludeUserId != null, User::getId, excludeUserId));
+        Long count = userMapper.countByStudentId(studentId, excludeUserId);
         return count != null && count > 0;
     }
 
@@ -261,8 +257,7 @@ public class UserServiceImpl implements UserService {
     }
 
     private User requireUser(Long userId) {
-        User user = userMapper.selectOne(
-                Wrappers.<User>lambdaQuery().eq(User::getId, userId));
+        User user = userMapper.selectById(userId);
         if (user == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, ErrorReason.RESOURCE_NOT_FOUND,
                     "用户不存在");

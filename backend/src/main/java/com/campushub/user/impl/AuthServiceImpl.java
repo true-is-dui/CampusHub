@@ -1,6 +1,5 @@
 package com.campushub.user.impl;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.campushub.common.BusinessException;
 import com.campushub.common.ErrorCode;
 import com.campushub.common.ErrorReason;
@@ -46,8 +45,7 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public void register(String username, String rawPassword) {
         // 预检：用户名是否已被占用
-        Long existing = userMapper.selectCount(
-                Wrappers.<User>lambdaQuery().eq(User::getUsername, username));
+        Long existing = userMapper.countByUsername(username);
         if (existing != null && existing > 0) {
             throw new BusinessException(ErrorCode.CONFLICT,
                     ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "用户名已被占用");
@@ -76,8 +74,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public LoginSession login(String username, String rawPassword) {
-        User user = userMapper.selectOne(
-                Wrappers.<User>lambdaQuery().eq(User::getUsername, username));
+        User user = userMapper.selectByUsername(username);
         // 用户不存在与密码错误返回一致的错误，避免账号枚举
         if (user == null || !passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
             throw new BusinessException(ErrorCode.UNAUTHENTICATED, ErrorReason.INVALID_CREDENTIALS);

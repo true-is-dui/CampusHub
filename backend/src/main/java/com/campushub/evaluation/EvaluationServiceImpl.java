@@ -1,6 +1,5 @@
 package com.campushub.evaluation;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.BusinessException;
 import com.campushub.common.ErrorCode;
@@ -136,11 +135,7 @@ public class EvaluationServiceImpl implements EvaluationService {
 
     @Override
     public RatingSummary queryUserRatingSummary(Long userId) {
-        // 查出该用户收到的全部评价，在内存按角色 + 等级聚合，避免多次分组查询。
-        // 不做 lambda 列投影：lambda select 会在构建期触发 MP TableInfo 缓存，纯单元测试下不可用；
-        // 评价行很窄（无大字段），全列读取代价可忽略，聚合只读 reviewee_role / rating_level 两列。
-        List<Evaluation> received = evaluationMapper.selectList(Wrappers.<Evaluation>lambdaQuery()
-                .eq(Evaluation::getRevieweeId, userId));
+        List<Evaluation> received = evaluationMapper.selectReceivedRatings(userId);
 
         return RatingSummary.builder()
                 .userId(userId)
@@ -153,10 +148,7 @@ public class EvaluationServiceImpl implements EvaluationService {
 
     @Override
     public PageResult<EvaluationHistorySummary> queryUserEvaluations(Long userId, PageQuery pageQuery) {
-        Page<Evaluation> page = evaluationMapper.selectPage(pageQuery.toMpPage(),
-                Wrappers.<Evaluation>lambdaQuery()
-                        .eq(Evaluation::getRevieweeId, userId)
-                        .orderByDesc(Evaluation::getCreatedAt));
+        Page<Evaluation> page = evaluationMapper.selectReceivedPage(pageQuery.toMpPage(), userId);
         List<EvaluationHistorySummary> list = page.getRecords().stream()
                 .map(EvaluationHistorySummary::from)
                 .toList();
@@ -165,10 +157,7 @@ public class EvaluationServiceImpl implements EvaluationService {
 
     @Override
     public ReceivedEvaluationDetail queryReceivedEvaluation(Long pickupId, Long currentUserId) {
-        Evaluation evaluation = evaluationMapper.selectOne(Wrappers.<Evaluation>lambdaQuery()
-                .eq(Evaluation::getBusinessType, BusinessType.PICKUP_REQUEST)
-                .eq(Evaluation::getBusinessId, pickupId)
-                .eq(Evaluation::getRevieweeId, currentUserId));
+        Evaluation evaluation = evaluationMapper.selectReceivedForPickup(pickupId, currentUserId);
         if (evaluation == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, ErrorReason.RESOURCE_NOT_FOUND,
                     "未找到该代取服务中您收到的评价");
@@ -183,10 +172,7 @@ public class EvaluationServiceImpl implements EvaluationService {
         if (resolveParticipantRole(ctx, currentUserId) == null) {
             throw new BusinessException(ErrorCode.FORBIDDEN, ErrorReason.NOT_PICKUP_PARTICIPANT);
         }
-        List<Evaluation> evaluations = evaluationMapper.selectList(Wrappers.<Evaluation>lambdaQuery()
-                .eq(Evaluation::getBusinessType, BusinessType.PICKUP_REQUEST)
-                .eq(Evaluation::getBusinessId, pickupId)
-                .orderByAsc(Evaluation::getCreatedAt));
+        List<Evaluation> evaluations = evaluationMapper.selectForPickup(pickupId);
         if (evaluations.isEmpty()) {
             return List.of();
         }
@@ -224,10 +210,7 @@ public class EvaluationServiceImpl implements EvaluationService {
     }
 
     private boolean alreadyEvaluated(Long pickupId, Long reviewerId) {
-        Long count = evaluationMapper.selectCount(Wrappers.<Evaluation>lambdaQuery()
-                .eq(Evaluation::getBusinessType, BusinessType.PICKUP_REQUEST)
-                .eq(Evaluation::getBusinessId, pickupId)
-                .eq(Evaluation::getReviewerId, reviewerId));
+        Long count = evaluationMapper.countByReviewer(pickupId, reviewerId);
         return count != null && count > 0;
     }
 

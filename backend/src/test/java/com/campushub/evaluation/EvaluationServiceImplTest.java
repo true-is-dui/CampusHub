@@ -70,7 +70,7 @@ class EvaluationServiceImplTest {
     @Test
     void eligibility_publisher_canEvaluateAcceptor() {
         when(pickupService.queryPickupEvaluationContext(5L)).thenReturn(completedCtx());
-        when(evaluationMapper.selectCount(any())).thenReturn(0L);
+        when(evaluationMapper.countByReviewer(any(), any())).thenReturn(0L);
         when(userService.getUserBriefs(any())).thenReturn(List.of(
                 UserBrief.builder().userId(8L).username("acc").nickname("接单侠").build()));
 
@@ -109,7 +109,7 @@ class EvaluationServiceImplTest {
     @Test
     void eligibility_alreadyEvaluated_returnsAlreadyEvaluated() {
         when(pickupService.queryPickupEvaluationContext(5L)).thenReturn(completedCtx());
-        when(evaluationMapper.selectCount(any())).thenReturn(1L);
+        when(evaluationMapper.countByReviewer(any(), any())).thenReturn(1L);
 
         EvaluationEligibility result = evaluationService.queryEvaluationEligibility(5L, 7L);
 
@@ -122,7 +122,7 @@ class EvaluationServiceImplTest {
     @Test
     void submit_publisherRatesAcceptor_insertsAndNotifies() {
         when(pickupService.queryPickupEvaluationContext(5L)).thenReturn(completedCtx());
-        when(evaluationMapper.selectCount(any())).thenReturn(0L);
+        when(evaluationMapper.countByReviewer(any(), any())).thenReturn(0L);
 
         EvaluationCreateRequest req = new EvaluationCreateRequest();
         req.setRatingLevel(RatingLevel.GOOD);
@@ -149,7 +149,7 @@ class EvaluationServiceImplTest {
     @Test
     void submit_acceptorRatesPublisher_revieweeRoleIsPublisher() {
         when(pickupService.queryPickupEvaluationContext(5L)).thenReturn(completedCtx());
-        when(evaluationMapper.selectCount(any())).thenReturn(0L);
+        when(evaluationMapper.countByReviewer(any(), any())).thenReturn(0L);
 
         EvaluationCreateRequest req = new EvaluationCreateRequest();
         req.setRatingLevel(RatingLevel.GOOD);
@@ -195,7 +195,7 @@ class EvaluationServiceImplTest {
     @Test
     void submit_alreadyEvaluated_throws409_byPrecheck() {
         when(pickupService.queryPickupEvaluationContext(5L)).thenReturn(completedCtx());
-        when(evaluationMapper.selectCount(any())).thenReturn(1L);
+        when(evaluationMapper.countByReviewer(any(), any())).thenReturn(1L);
 
         EvaluationCreateRequest req = new EvaluationCreateRequest();
         req.setRatingLevel(RatingLevel.GOOD);
@@ -209,7 +209,7 @@ class EvaluationServiceImplTest {
     @Test
     void submit_duplicateKeyRace_throws409() {
         when(pickupService.queryPickupEvaluationContext(5L)).thenReturn(completedCtx());
-        when(evaluationMapper.selectCount(any())).thenReturn(0L);
+        when(evaluationMapper.countByReviewer(any(), any())).thenReturn(0L);
         // 预检通过但并发插入撞唯一约束，兜底翻译为 409。
         when(evaluationMapper.insert(any(Evaluation.class)))
                 .thenThrow(new DuplicateKeyException("uk_evaluations_once"));
@@ -228,7 +228,7 @@ class EvaluationServiceImplTest {
     @Test
     void ratingSummary_aggregatesByRoleAndLevel() {
         // 用户 9L：作为接单方收到 2 好评 + 1 差评；作为发布方收到 1 中评。
-        when(evaluationMapper.selectList(any())).thenReturn(List.of(
+        when(evaluationMapper.selectReceivedRatings(any())).thenReturn(List.of(
                 eval(PickupParticipantRole.ACCEPTOR, RatingLevel.GOOD),
                 eval(PickupParticipantRole.ACCEPTOR, RatingLevel.GOOD),
                 eval(PickupParticipantRole.ACCEPTOR, RatingLevel.BAD),
@@ -249,7 +249,7 @@ class EvaluationServiceImplTest {
 
     @Test
     void ratingSummary_noEvaluations_zeroRate() {
-        when(evaluationMapper.selectList(any())).thenReturn(List.of());
+        when(evaluationMapper.selectReceivedRatings(any())).thenReturn(List.of());
 
         RatingSummary summary = evaluationService.queryUserRatingSummary(9L);
 
@@ -271,7 +271,7 @@ class EvaluationServiceImplTest {
         received.setRevieweeRole(PickupParticipantRole.PUBLISHER);
         received.setRatingLevel(RatingLevel.GOOD);
         received.setContent("沟通很清楚");
-        when(evaluationMapper.selectOne(any())).thenReturn(received);
+        when(evaluationMapper.selectReceivedForPickup(any(), any())).thenReturn(received);
         when(userService.getUserBriefs(any())).thenReturn(List.of(
                 UserBrief.builder().userId(8L).username("acc").nickname("接单侠").build()));
 
@@ -287,7 +287,7 @@ class EvaluationServiceImplTest {
 
     @Test
     void receivedEvaluation_missing_throws404() {
-        when(evaluationMapper.selectOne(any())).thenReturn(null);
+        when(evaluationMapper.selectReceivedForPickup(any(), any())).thenReturn(null);
 
         assertThatThrownBy(() -> evaluationService.queryReceivedEvaluation(5L, 7L))
                 .isInstanceOf(BusinessException.class)
@@ -313,7 +313,7 @@ class EvaluationServiceImplTest {
         acceptorRatesPublisher.setContent("沟通正常");
 
         when(pickupService.queryPickupEvaluationContext(5L)).thenReturn(completedCtx());
-        when(evaluationMapper.selectList(any())).thenReturn(List.of(publisherRatesAcceptor, acceptorRatesPublisher));
+        when(evaluationMapper.selectForPickup(any())).thenReturn(List.of(publisherRatesAcceptor, acceptorRatesPublisher));
         when(userService.getUserBriefs(any())).thenReturn(List.of(
                 UserBrief.builder().userId(7L).username("pub").nickname("发布侠").build(),
                 UserBrief.builder().userId(8L).username("acc").nickname("接单侠").build()));

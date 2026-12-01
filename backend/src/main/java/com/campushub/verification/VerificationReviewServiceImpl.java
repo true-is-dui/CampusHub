@@ -55,9 +55,7 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
         String normalizedRealName = realName == null ? null : realName.trim();
 
         // 已有待审核申请则拒绝重复提交（review 记录归本模块）
-        Long pendingCount = verificationReviewMapper.selectCount(Wrappers.<VerificationReview>lambdaQuery()
-                .eq(VerificationReview::getUserId, userId)
-                .eq(VerificationReview::getStatus, ReviewStatus.PENDING));
+        Long pendingCount = verificationReviewMapper.countPending(userId);
         if (pendingCount != null && pendingCount > 0) {
             throw new BusinessException(ErrorCode.CONFLICT,
                     ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "已有待审核的实名认证申请");
@@ -94,11 +92,7 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
                                                               ReviewStatus status,
                                                               PageQuery pageQuery) {
         requireAdmin(admin);
-        IPage<VerificationReview> page = verificationReviewMapper.selectPage(
-                pageQuery.toMpPage(),
-                Wrappers.<VerificationReview>lambdaQuery()
-                        .eq(status != null, VerificationReview::getStatus, status)
-                        .orderByDesc(VerificationReview::getCreatedAt));
+        IPage<VerificationReview> page = verificationReviewMapper.selectReviewPage(pageQuery.toMpPage(), status);
         Map<Long, UserBrief> users = loadUsers(page.getRecords());
         List<VerificationReviewSummary> list = page.getRecords().stream()
                 .map(review -> toSummary(review, users.get(review.getUserId())))

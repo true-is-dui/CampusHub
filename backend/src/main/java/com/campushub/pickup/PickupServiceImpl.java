@@ -1,6 +1,5 @@
 package com.campushub.pickup;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.BusinessException;
@@ -121,14 +120,8 @@ public class PickupServiceImpl implements PickupService {
     @Override
     public PageResult<PickupRequestSummary> queryHall(String campus, RewardType rewardType,
                                                       PageQuery pageQuery) {
-        LambdaQueryWrapper<PickupRequest> wrapper = Wrappers.<PickupRequest>lambdaQuery()
-                .eq(PickupRequest::getStatus, PickupStatus.WAITING_ACCEPT)
-                .gt(PickupRequest::getAcceptDeadline, LocalDateTime.now())
-                .eq(campus != null, PickupRequest::getCampus, campus)
-                .eq(rewardType != null, PickupRequest::getRewardType, rewardType)
-                .orderByDesc(PickupRequest::getCreatedAt);
-
-        Page<PickupRequest> page = pickupRequestMapper.selectPage(pageQuery.toMpPage(), wrapper);
+        Page<PickupRequest> page = pickupRequestMapper.selectHallPage(
+                pageQuery.toMpPage(), campus, rewardType, LocalDateTime.now());
         Map<Long, UserSummary> publishers = loadUserSummaries(
                 page.getRecords().stream().map(PickupRequest::getPublisherId).toList());
 
@@ -310,14 +303,7 @@ public class PickupServiceImpl implements PickupService {
 
     @Override
     public void cancelExpiredPickups() {
-        List<PickupRequest> candidates = pickupRequestMapper.selectPage(
-                new Page<PickupRequest>(1, EXPIRY_BATCH_SIZE, false),
-                Wrappers.<PickupRequest>lambdaQuery()
-                        .select(PickupRequest::getId)
-                        .eq(PickupRequest::getStatus, PickupStatus.WAITING_ACCEPT)
-                        .le(PickupRequest::getAcceptDeadline, LocalDateTime.now())
-                        .orderByAsc(PickupRequest::getAcceptDeadline, PickupRequest::getId))
-                .getRecords();
+        List<PickupRequest> candidates = pickupRequestMapper.selectExpiredCandidates(LocalDateTime.now(), EXPIRY_BATCH_SIZE);
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         for (PickupRequest candidate : candidates) {
             try {
@@ -339,23 +325,20 @@ public class PickupServiceImpl implements PickupService {
     @Override
     public PageResult<PickupSummary> queryMyPublished(Long currentUserId, PickupStatus status,
                                                       PageQuery pageQuery) {
-        return queryMine(PickupRequest::getPublisherId, currentUserId, status, pageQuery);
+        return queryMine(PickupParticipantRole.PUBLISHER, currentUserId, status, pageQuery);
     }
 
     @Override
     public PageResult<PickupSummary> queryMyAccepted(Long currentUserId, PickupStatus status,
                                                      PageQuery pageQuery) {
-        return queryMine(PickupRequest::getAcceptorId, currentUserId, status, pageQuery);
+        return queryMine(PickupParticipantRole.ACCEPTOR, currentUserId, status, pageQuery);
     }
 
     private PageResult<PickupSummary> queryMine(
-            com.baomidou.mybatisplus.core.toolkit.support.SFunction<PickupRequest, ?> ownerColumn,
+            PickupParticipantRole role,
             Long userId, PickupStatus status, PageQuery pageQuery) {
-        LambdaQueryWrapper<PickupRequest> wrapper = Wrappers.<PickupRequest>lambdaQuery()
-                .eq(ownerColumn, userId)
-                .eq(status != null, PickupRequest::getStatus, status)
-                .orderByDesc(PickupRequest::getCreatedAt);
-        Page<PickupRequest> page = pickupRequestMapper.selectPage(pageQuery.toMpPage(), wrapper);
+        Page<PickupRequest> page = pickupRequestMapper.selectParticipantPage(
+                pageQuery.toMpPage(), userId, role, status);
         List<PickupSummary> list = page.getRecords().stream().map(this::toSummary).toList();
         return PageResult.of(page, list);
     }

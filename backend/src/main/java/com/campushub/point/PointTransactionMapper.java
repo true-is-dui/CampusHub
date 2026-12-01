@@ -1,9 +1,19 @@
 package com.campushub.point;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Mapper;
 
-/** 积分流水表数据访问接口。基础 CRUD 由 BaseMapper 提供。 */
 @Mapper
 public interface PointTransactionMapper extends BaseMapper<PointTransaction> {
+
+    default Page<PointTransaction> selectUserPage(Page<PointTransaction> page, Long userId,
+                                                 PointTransactionType type) {
+        return selectPage(page, Wrappers.<PointTransaction>lambdaQuery()
+                .eq(PointTransaction::getUserId, userId)
+                .eq(type != null, PointTransaction::getType, type)
+                .orderByDesc(PointTransaction::getCreatedAt));
+    }
+
 }
