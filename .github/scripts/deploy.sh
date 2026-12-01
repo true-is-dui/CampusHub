@@ -20,6 +20,15 @@ else
 fi
 test "$#" -gt 0
 
+# CI Token 只用于本次部署，凭据不写入用户共享的 Docker 配置。
+if [ -n "${GHCR_TOKEN:-}" ]; then
+  registry_config=$(mktemp -d "$PWD/.registry-auth.XXXXXX")
+  trap 'rm -rf -- "$registry_config"' EXIT
+  export DOCKER_CONFIG="$registry_config"
+  printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${GHCR_USER:?GHCR_USER is required}" --password-stdin
+  unset GHCR_TOKEN
+fi
+
 docker compose -f docker-compose.yml config --quiet
 docker compose -f docker-compose.yml pull "$@"
 docker compose -f docker-compose.yml up -d --no-deps --wait "$@"
