@@ -180,7 +180,7 @@ public class PickupServiceImpl implements PickupService {
     // ---------------- 接单 ----------------
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = PickupExpiredException.class)
     public PickupAcceptResult acceptPickup(Long pickupId, Long currentUserId) {
         userService.ensureCertified(currentUserId);
         PickupRequest pickup = requirePickup(pickupId);
@@ -197,8 +197,12 @@ public class PickupServiceImpl implements PickupService {
         if (pickup.getAcceptDeadline() != null
                 && pickup.getAcceptDeadline().isBefore(LocalDateTime.now())) {
             pickup.markCancelled(PickupCancelReason.ACCEPT_DEADLINE_EXPIRED, null);
-            updateOnStatus(pickup, PickupStatus.WAITING_ACCEPT);
-            throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.ACCEPT_DEADLINE_EXPIRED);
+            requireAffected(updateOnStatus(pickup, PickupStatus.WAITING_ACCEPT));
+            if (pickup.isPaid()) {
+                pointService.refundForCancel(pickup.getPublisherId(),
+                        toPoints(pickup.getRewardAmount()), pickup.getId());
+            }
+            throw new PickupExpiredException();
         }
 
         pickup.markAccepted(currentUserId);
@@ -354,6 +358,13 @@ public class PickupServiceImpl implements PickupService {
     }
 
     // ---------------- 私有辅助 ----------------
+
+    /** 超时取消及退款成功后返回 409，保留事务提交；其他异常仍回滚。 */
+    private static class PickupExpiredException extends BusinessException {
+        private PickupExpiredException() {
+            super(ErrorCode.CONFLICT, ErrorReason.ACCEPT_DEADLINE_EXPIRED);
+        }
+    }
 
     /** 条件更新：仅当库中状态仍为 expected 时落库，返回影响行数（0 表示并发改变）。 */
     private int updateOnStatus(PickupRequest pickup, PickupStatus expected) {

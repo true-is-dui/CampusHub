@@ -2,6 +2,7 @@ package com.campushub.service.impl;
 
 import com.campushub.common.BusinessException;
 import com.campushub.common.ErrorCode;
+import com.campushub.common.ErrorReason;
 import com.campushub.dto.pickup.PickupAcceptResult;
 import com.campushub.dto.pickup.PickupCreateRequest;
 import com.campushub.dto.pickup.PickupCreateResult;
@@ -26,6 +27,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -142,6 +144,23 @@ class PickupServiceImplTest {
                 .isEqualTo(ErrorCode.CONFLICT);
         assertThat(p.getStatus()).isEqualTo(PickupStatus.CANCELLED);
         assertThat(p.getCancelReason()).isEqualTo(PickupCancelReason.ACCEPT_DEADLINE_EXPIRED);
+        verify(pointService, never()).refundForCancel(anyLong(), anyLong(), any());
+    }
+
+    @Test
+    void accept_expiredPaid_concurrentStateChange_doesNotRefund() {
+        PickupRequest p = waitingAccept(10L, 1L);
+        p.setRewardType(RewardType.PAID);
+        p.setRewardAmount(BigDecimal.TEN);
+        p.setAcceptDeadline(LocalDateTime.now().minusMinutes(1));
+        when(pickupRequestMapper.selectById(10L)).thenReturn(p);
+        when(pickupRequestMapper.update(any(), any())).thenReturn(0);
+
+        assertThatThrownBy(() -> pickupService.acceptPickup(10L, 2L))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrors())
+                .isEqualTo(Map.of("reason", ErrorReason.PICKUP_STATUS_NOT_ALLOWED.name()));
+        verify(pointService, never()).refundForCancel(anyLong(), anyLong(), any());
     }
 
     @Test
