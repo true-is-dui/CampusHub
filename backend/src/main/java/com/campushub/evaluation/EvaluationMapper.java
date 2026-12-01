@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Mapper;
 import com.campushub.common.BusinessType;
 import java.util.List;
+
 @Mapper
 public interface EvaluationMapper extends BaseMapper<Evaluation> {
 
@@ -37,5 +38,4 @@ public interface EvaluationMapper extends BaseMapper<Evaluation> {
                 .eq(Evaluation::getBusinessType, BusinessType.PICKUP_REQUEST)
                 .eq(Evaluation::getBusinessId, pickupId).eq(Evaluation::getReviewerId, reviewerId));
     }
-
 }

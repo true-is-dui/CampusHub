@@ -1,6 +1,5 @@
 package com.campushub.user.impl;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.campushub.common.BusinessException;
 import com.campushub.common.ErrorCode;
 import com.campushub.common.ErrorReason;
@@ -94,7 +93,7 @@ public class UserServiceImpl implements UserService {
         }
 
         user.updateProfile(nextNickname, nextAvatarFileId, nextCollege, nextContact);
-        userMapper.updateById(user);
+        userMapper.updateProfile(user);
     }
 
     @Override
@@ -149,11 +148,7 @@ public class UserServiceImpl implements UserService {
                     ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "实名认证已通过，不能重复提交");
         }
         user.markAuthSubmitted();
-        User update = new User();
-        update.setAuthStatus(user.getAuthStatus());
-        int affected = userMapper.update(update, Wrappers.<User>lambdaUpdate()
-                .eq(User::getId, userId)
-                .in(User::getAuthStatus, AuthStatus.UNVERIFIED, AuthStatus.REJECTED));
+        int affected = userMapper.submitVerification(userId);
         if (affected != 1) {
             throw new BusinessException(ErrorCode.CONFLICT,
                     ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "实名认证申请已提交");
@@ -174,7 +169,7 @@ public class UserServiceImpl implements UserService {
         update.setStudentId(user.getStudentId());
         update.setRealName(user.getRealName());
         try {
-            userMapper.update(update, Wrappers.<User>lambdaUpdate().eq(User::getId, userId));
+            userMapper.updateIdentity(userId, update);
         } catch (DuplicateKeyException ex) {
             throw new BusinessException(ErrorCode.CONFLICT,
                     ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "该学号已被其他用户认证");
@@ -188,7 +183,7 @@ public class UserServiceImpl implements UserService {
         user.markAuthRejected();
         User update = new User();
         update.setAuthStatus(user.getAuthStatus());
-        userMapper.update(update, Wrappers.<User>lambdaUpdate().eq(User::getId, userId));
+        userMapper.updateIdentity(userId, update);
     }
 
     @Override
@@ -203,8 +198,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public void lockCertifiedUser(Long userId) {
-        User user = userMapper.selectOne(Wrappers.<User>lambdaQuery()
-                .eq(User::getId, userId).last("FOR UPDATE"));
+        User user = userMapper.selectForUpdate(userId);
         if (user == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, ErrorReason.RESOURCE_NOT_FOUND);
         }
@@ -235,17 +229,10 @@ public class UserServiceImpl implements UserService {
             user.addPoints(delta);
         }
 
-        // 条件更新：余额带「旧值」条件防并发超扣；签到变动再带「旧签到日期」条件防当日重复签到。
-        var wrapper = Wrappers.<User>lambdaUpdate()
-                .eq(User::getId, userId)
-                .eq(User::getPointBalance, before);
         if (checkInDate != null) {
             user.setLastCheckInDate(checkInDate);
-            wrapper.and(w -> w.isNull(User::getLastCheckInDate)
-                    .or().ne(User::getLastCheckInDate, checkInDate));
         }
-
-        int affected = userMapper.update(user, wrapper);
+        int affected = userMapper.updatePointBalance(userId, before, user.getPointBalance(), checkInDate);
         if (affected == 0) {
             if (checkInDate != null) {
                 throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.ALREADY_CHECKED_IN_TODAY);

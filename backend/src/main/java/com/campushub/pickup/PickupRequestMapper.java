@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Mapper;
 import java.time.LocalDateTime;
 import java.util.List;
+
 @Mapper
 public interface PickupRequestMapper extends BaseMapper<PickupRequest> {
 
@@ -35,4 +36,41 @@ public interface PickupRequestMapper extends BaseMapper<PickupRequest> {
                 .orderByDesc(PickupRequest::getCreatedAt));
     }
 
+    default int acceptWaiting(PickupRequest pickup) {
+        return update(null, Wrappers.<PickupRequest>lambdaUpdate()
+                .eq(PickupRequest::getId, pickup.getId())
+                .eq(PickupRequest::getStatus, PickupStatus.WAITING_ACCEPT)
+                .set(PickupRequest::getStatus, PickupStatus.IN_PROGRESS)
+                .set(PickupRequest::getAcceptorId, pickup.getAcceptorId())
+                .set(PickupRequest::getAcceptedAt, pickup.getAcceptedAt())
+                .set(PickupRequest::getUpdatedAt, LocalDateTime.now()));
+    }
+
+    default int updateCompletionProof(PickupRequest pickup) {
+        return update(null, Wrappers.<PickupRequest>lambdaUpdate()
+                .eq(PickupRequest::getId, pickup.getId())
+                .eq(PickupRequest::getStatus, PickupStatus.IN_PROGRESS)
+                .set(PickupRequest::getCompletionProofFileId, pickup.getCompletionProofFileId())
+                .set(PickupRequest::getUpdatedAt, LocalDateTime.now()));
+    }
+
+    default int completeInProgress(PickupRequest pickup) {
+        return update(null, Wrappers.<PickupRequest>lambdaUpdate()
+                .eq(PickupRequest::getId, pickup.getId())
+                .eq(PickupRequest::getStatus, PickupStatus.IN_PROGRESS)
+                .set(PickupRequest::getStatus, PickupStatus.COMPLETED)
+                .set(PickupRequest::getCompletedAt, pickup.getCompletedAt())
+                .set(PickupRequest::getUpdatedAt, LocalDateTime.now()));
+    }
+
+    default int cancelWaiting(PickupRequest pickup) {
+        return update(null, Wrappers.<PickupRequest>lambdaUpdate()
+                .eq(PickupRequest::getId, pickup.getId())
+                .eq(PickupRequest::getStatus, PickupStatus.WAITING_ACCEPT)
+                .set(PickupRequest::getStatus, PickupStatus.CANCELLED)
+                .set(PickupRequest::getCancelReason, pickup.getCancelReason())
+                .set(PickupRequest::getCancelDetail, pickup.getCancelDetail())
+                .set(PickupRequest::getCancelledAt, pickup.getCancelledAt())
+                .set(PickupRequest::getUpdatedAt, LocalDateTime.now()));
+    }
 }

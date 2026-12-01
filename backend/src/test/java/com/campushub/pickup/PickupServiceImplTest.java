@@ -134,7 +134,7 @@ class PickupServiceImplTest {
         PickupRequest p = waitingAccept(10L, 1L);
         p.setAcceptDeadline(LocalDateTime.now().minusMinutes(1));
         when(pickupRequestMapper.selectById(10L)).thenReturn(p);
-        when(pickupRequestMapper.update(any(), any())).thenReturn(1);
+        when(pickupRequestMapper.cancelWaiting(any())).thenReturn(1);
 
         assertThatThrownBy(() -> pickupService.acceptPickup(10L, 2L))
                 .isInstanceOf(BusinessException.class)
@@ -152,7 +152,7 @@ class PickupServiceImplTest {
         p.setRewardAmount(BigDecimal.TEN);
         p.setAcceptDeadline(LocalDateTime.now().minusMinutes(1));
         when(pickupRequestMapper.selectById(10L)).thenReturn(p);
-        when(pickupRequestMapper.update(any(), any())).thenReturn(0);
+        when(pickupRequestMapper.cancelWaiting(any())).thenReturn(0);
 
         assertThatThrownBy(() -> pickupService.acceptPickup(10L, 2L))
                 .isInstanceOf(BusinessException.class)
@@ -166,7 +166,7 @@ class PickupServiceImplTest {
         PickupRequest pickup = waitingAccept(10L, 1L);
         LocalDateTime deadline = pickup.getAcceptDeadline();
         when(pickupRequestMapper.selectById(10L)).thenReturn(pickup);
-        when(pickupRequestMapper.update(any(), any())).thenReturn(1);
+        when(pickupRequestMapper.cancelWaiting(any())).thenReturn(1);
         try (var clock = mockStatic(LocalDateTime.class,
                 withSettings().mockMaker("mock-maker-inline").defaultAnswer(CALLS_REAL_METHODS))) {
             clock.when(LocalDateTime::now).thenReturn(deadline);
@@ -183,7 +183,7 @@ class PickupServiceImplTest {
     void accept_success_goesInProgress() {
         PickupRequest p = waitingAccept(10L, 1L);
         when(pickupRequestMapper.selectById(10L)).thenReturn(p);
-        when(pickupRequestMapper.update(any(), any())).thenReturn(1);
+        when(pickupRequestMapper.acceptWaiting(any())).thenReturn(1);
 
         PickupAcceptResult result = pickupService.acceptPickup(10L, 2L);
 
@@ -216,7 +216,7 @@ class PickupServiceImplTest {
         p.setRewardAmount(new BigDecimal("10"));
         p.setCompletionProofFileId(77L);
         when(pickupRequestMapper.selectById(10L)).thenReturn(p);
-        when(pickupRequestMapper.update(any(), any())).thenReturn(1);
+        when(pickupRequestMapper.completeInProgress(any())).thenReturn(1);
 
         var result = pickupService.confirmComplete(10L, 1L);
 
@@ -239,7 +239,7 @@ class PickupServiceImplTest {
         p.setRewardAmount(null);
         p.setCompletionProofFileId(77L);
         when(pickupRequestMapper.selectById(10L)).thenReturn(p);
-        when(pickupRequestMapper.update(any(), any())).thenReturn(1);
+        when(pickupRequestMapper.completeInProgress(any())).thenReturn(1);
 
         var result = pickupService.confirmComplete(10L, 1L);
 
@@ -271,7 +271,7 @@ class PickupServiceImplTest {
         p.setRewardType(RewardType.PAID);
         p.setRewardAmount(new BigDecimal("10"));
         when(pickupRequestMapper.selectById(10L)).thenReturn(p);
-        when(pickupRequestMapper.update(any(), any())).thenReturn(1);
+        when(pickupRequestMapper.cancelWaiting(any())).thenReturn(1);
 
         var result = pickupService.cancelPickup(10L, 1L, "改主意了");
 
@@ -285,7 +285,7 @@ class PickupServiceImplTest {
     void cancel_waitingAccept_unpaid_noPointOps() {
         PickupRequest p = waitingAccept(10L, 1L);
         when(pickupRequestMapper.selectById(10L)).thenReturn(p);
-        when(pickupRequestMapper.update(any(), any())).thenReturn(1);
+        when(pickupRequestMapper.cancelWaiting(any())).thenReturn(1);
 
         var result = pickupService.cancelPickup(10L, 1L, null);
 

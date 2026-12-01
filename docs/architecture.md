@@ -1,6 +1,6 @@
 # CampusHub 架构设计
 
-版本：3.2
+版本：3.3
 
 修订日期：2026-12-02
 
@@ -20,6 +20,8 @@ CampusHub 采用前后端分离、后端单体分层架构。[需求规格](srs.
 后端源码顶层按业务域组织为 `user`、`verification`、`pickup`、`point`、`evaluation`、`notification` 和 `file`。各模块内聚 Controller、服务、Mapper、实体和业务枚举；请求与响应类型较多时放入模块内的 `dto`，用户模块的多个服务实现统一放入 `impl`。全局配置位于 `config`，认证适配位于 `security`，公共响应、分页和错误类型位于 `common`。
 
 模块内部依赖方向为 Controller → Service → Mapper；跨模块通过公开服务接口协作，Mapper 由所属模块使用。接口按业务归属组织，URL 前缀与 Java 包结构独立；用户公开主页在 Controller 中按需组合用户资料与评价摘要。单元与 Web 层测试随业务模块组织，跨模块流程和契约检查集中在 `integration`。
+
+条件查询、分页和简单条件更新由 Mapper 接口的 `default` 方法封装 Wrapper，对服务暴露业务方法。余额更新和状态迁移在更新条件中校验旧值，发布前的用户行锁通过 Mapper 的 `FOR UPDATE` 查询取得；服务层检查影响行数、判定业务冲突并编排事务。更新仅写入当前操作负责的字段，避免覆盖其他操作已提交的数据。
 
 前端按页面、组件、API 封装和用户状态组织；显示与路由控制不替代后端授权。
 

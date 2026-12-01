@@ -19,5 +19,4 @@ public interface NotificationRecordMapper extends BaseMapper<NotificationRecord>
                 .eq(NotificationRecord::getReceiverId, userId)
                 .eq(NotificationRecord::getIsRead, false));
     }
-
 }

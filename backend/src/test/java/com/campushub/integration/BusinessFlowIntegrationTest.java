@@ -3,6 +3,12 @@ package com.campushub.integration;
 import com.campushub.common.BusinessException;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.ErrorCode;
+import com.campushub.common.PageQuery;
+import com.campushub.pickup.PickupStatus;
+import com.campushub.point.PointTransactionType;
+import com.campushub.verification.ReviewStatus;
+import com.campushub.notification.NotificationService;
+import com.campushub.user.UserMapper;
 import com.campushub.evaluation.dto.EvaluationCreateRequest;
 import com.campushub.pickup.dto.PickupCreateRequest;
 import com.campushub.verification.dto.AdminHandleRequest;
@@ -89,6 +95,8 @@ class BusinessFlowIntegrationTest {
     @Autowired SqlSessionTemplate sql;
     @Autowired AuthService auth;
     @Autowired UserService users;
+    @Autowired UserMapper userRows;
+    @Autowired NotificationService notices;
     @Autowired VerificationReviewService reviews;
     @Autowired PickupService pickups;
     @Autowired PointService points;
@@ -163,6 +171,20 @@ class BusinessFlowIntegrationTest {
         }
         assertThat(count("SELECT COUNT(*) FROM evaluations WHERE business_id = ?", pickup)).isEqualTo(2);
         assertThat(evaluations.queryUserRatingSummary(acceptor).getAcceptorRoleSummary().getPositiveCount()).isEqualTo(1);
+        assertThat(evaluations.queryUserEvaluations(acceptor, new PageQuery()).getTotal()).isEqualTo(1);
+        assertThat(evaluations.queryPickupEvaluations(pickup, publisher)).hasSize(2);
+        assertThat(evaluations.queryReceivedEvaluation(pickup, acceptor).getReviewer().getUserId()).isEqualTo(publisher);
+        assertThat(points.queryTransactions(acceptor, PointTransactionType.INCOME_COMPLETE, new PageQuery()).getList())
+                .singleElement().satisfies(item -> assertThat(item.getAmount()).isEqualTo(20));
+        assertThat(points.queryTransactions(publisher, PointTransactionType.INCOME_COMPLETE, new PageQuery()).getTotal()).isZero();
+        var noticePage = notices.queryMyNotices(acceptor, new PageQuery());
+        assertThat(noticePage.getTotal()).isEqualTo(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ?", acceptor));
+        for (var notice : noticePage.getList()) {
+            assertThat(count("SELECT receiver_id FROM notifications WHERE id = ?", notice.getNotificationId())).isEqualTo(acceptor);
+        }
+        long unread = notices.countUnread(acceptor);
+        notices.markRead(noticePage.getList().get(0).getNotificationId(), acceptor);
+        assertThat(notices.countUnread(acceptor)).isEqualTo(unread - 1);
         assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ? AND type = 'EVALUATION'", acceptor)).isEqualTo(1);
         mvc.perform(get("/users/" + publisher + "/profile"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.realName").doesNotExist())
@@ -316,6 +338,63 @@ class BusinessFlowIntegrationTest {
                 .andExpect(status().isForbidden());
         assertThat(state(pickup)).isEqualTo("WAITING_ACCEPT");
         assertThat(points.getBalance(publisher)).isEqualTo(80);
+    }
+
+    @Test void pickupQueriesFilterCampusDeadlineParticipantAndPage() {
+        long publisher = certified(), other = certified();
+        long first = publish(publisher, 10), second = publish(publisher, 10);
+        long expired = publish(publisher, 10), differentCampus = publish(other, 10);
+        jdbc.update("UPDATE pickup_requests SET created_at = ? WHERE id = ?", LocalDateTime.now().minusMinutes(2), first);
+        jdbc.update("UPDATE pickup_requests SET accept_deadline = ? WHERE id = ?", LocalDateTime.now().minusMinutes(1), expired);
+        jdbc.update("UPDATE pickup_requests SET campus = 'GULOU' WHERE id = ?", differentCampus);
+        PageQuery page = new PageQuery();
+        page.setPageSize(1);
+        var hall = pickups.queryHall("XIANLIN", RewardType.PAID, page);
+        assertThat(hall.getTotal()).isEqualTo(2);
+        assertThat(hall.getList()).singleElement().satisfies(item -> assertThat(item.getPickupId()).isEqualTo(second));
+        page.setPage(2);
+        assertThat(pickups.queryHall("XIANLIN", RewardType.PAID, page).getList())
+                .singleElement().satisfies(item -> assertThat(item.getPickupId()).isEqualTo(first));
+        assertThat(pickups.queryHall("XIANLIN", RewardType.UNPAID, page).getTotal()).isZero();
+        pickups.acceptPickup(first, other);
+        assertThat(pickups.queryMyPublished(publisher, PickupStatus.IN_PROGRESS, new PageQuery()).getList())
+                .singleElement().satisfies(item -> assertThat(item.getPickupId()).isEqualTo(first));
+        assertThat(pickups.queryMyAccepted(other, PickupStatus.IN_PROGRESS, new PageQuery()).getList())
+                .singleElement().satisfies(item -> assertThat(item.getPickupId()).isEqualTo(first));
+        assertThat(pickups.queryMyAccepted(publisher, null, new PageQuery()).getTotal()).isZero();
+    }
+
+    @Test void rejectedVerificationCanBeResubmittedAndQueriesFilterReviewStatus() {
+        long id = register(), review = submit(id);
+        var reject = new AdminHandleRequest();
+        reject.setResult(AdminHandleResult.REJECT);
+        reject.setReason("材料不清晰");
+        reviews.handleReview(admin, review, reject);
+        assertThat(users.getCurrentUser(id).getAuthStatus()).isEqualTo(AuthStatus.REJECTED);
+        long replacement = submit(id);
+        var pending = reviews.queryReviews(admin, ReviewStatus.PENDING, new PageQuery());
+        assertThat(pending.getList()).singleElement().satisfies(item -> assertThat(item.getId()).isEqualTo(replacement));
+        assertThat(reviews.queryReviews(admin, ReviewStatus.REJECTED, new PageQuery()).getList())
+                .singleElement().satisfies(item -> assertThat(item.getId()).isEqualTo(review));
+        reviews.handleReview(admin, replacement, approve());
+        assertThat(points.getBalance(id)).isEqualTo(100);
+        assertThat(reviews.queryReviews(admin, ReviewStatus.PENDING, new PageQuery()).getTotal()).isZero();
+    }
+
+    @Test void profileUpdatePreservesNewBalanceAndSupportsClearingOptionalFields() {
+        long id = certified();
+        users.updateProfile(id, null, null, "学院", "联系方式");
+        var earlierProfile = userRows.selectById(id);
+        points.checkIn(id);
+        earlierProfile.updateProfile("新昵称", earlierProfile.getAvatarFileId(), null, null);
+        assertThat(userRows.updateProfile(earlierProfile)).isEqualTo(1);
+        var current = users.getCurrentUser(id);
+        assertThat(current.getPointBalance()).isEqualTo(105);
+        assertThat(current.getAuthStatus()).isEqualTo(AuthStatus.APPROVED);
+        assertThat(current.getNickname()).isEqualTo("新昵称");
+        assertThat(current.getCollege()).isNull();
+        assertThat(current.getContact()).isNull();
+        assertThatThrownBy(() -> points.checkIn(id)).isInstanceOf(BusinessException.class);
     }
 
     private long register() {

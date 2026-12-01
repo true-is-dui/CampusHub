@@ -15,5 +15,4 @@ public interface PointTransactionMapper extends BaseMapper<PointTransaction> {
                 .eq(type != null, PointTransaction::getType, type)
                 .orderByDesc(PointTransaction::getCreatedAt));
     }
-
 }

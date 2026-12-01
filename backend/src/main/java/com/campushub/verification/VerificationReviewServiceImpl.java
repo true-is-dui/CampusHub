@@ -1,7 +1,6 @@
 package com.campushub.verification;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.campushub.common.BusinessException;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.ErrorCode;
@@ -147,9 +146,7 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
     }
 
     private void updatePendingReview(VerificationReview review) {
-        int affected = verificationReviewMapper.update(review, Wrappers.<VerificationReview>lambdaUpdate()
-                .eq(VerificationReview::getId, review.getId())
-                .eq(VerificationReview::getStatus, ReviewStatus.PENDING));
+        int affected = verificationReviewMapper.updatePendingReview(review);
         if (affected != 1) {
             throw new BusinessException(ErrorCode.CONFLICT,
                     ErrorReason.VERIFICATION_REVIEW_ALREADY_HANDLED);

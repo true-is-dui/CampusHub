@@ -152,6 +152,7 @@
                     <includes>
                         <include>com/campushub/**/*Controller*</include>
                         <include>com/campushub/**/*ServiceImpl*</include>
+                        <include>com/campushub/**/*Mapper*</include>
                         <include>com/campushub/**/*Task*</include>
                         <include>com/campushub/security/**</include>
                         <include>com/campushub/common/**</include>

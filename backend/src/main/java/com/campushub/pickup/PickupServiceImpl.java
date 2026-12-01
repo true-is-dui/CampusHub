@@ -1,6 +1,5 @@
 package com.campushub.pickup;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.BusinessException;
 import com.campushub.common.ErrorCode;
@@ -193,7 +192,7 @@ public class PickupServiceImpl implements PickupService {
         }
 
         pickup.markAccepted(currentUserId);
-        requireAffected(updateOnStatus(pickup, PickupStatus.WAITING_ACCEPT));
+        requireAffected(pickupRequestMapper.acceptWaiting(pickup));
         notificationService.createNotice(pickup.getPublisherId(), NotificationType.PICKUP,
                 "代取服务已被接单", "您发布的代取服务已被接单，接单方将尽快取件。",
                 BusinessType.PICKUP_REQUEST.name(), pickup.getId());
@@ -220,7 +219,7 @@ public class PickupServiceImpl implements PickupService {
                 proofImage, currentUserId, FileUsage.COMPLETION_PROOF,
                 FileBusinessType.PICKUP_REQUEST, pickupId);
         pickup.recordCompletionProof(proofFileId);
-        requireAffected(updateOnStatus(pickup, PickupStatus.IN_PROGRESS));
+        requireAffected(pickupRequestMapper.updateCompletionProof(pickup));
         notificationService.createNotice(pickup.getPublisherId(), NotificationType.PICKUP,
                 "完成凭证已上传", "接单方已上传完成凭证，请查看并确认完成。",
                 BusinessType.PICKUP_REQUEST.name(), pickup.getId());
@@ -255,7 +254,7 @@ public class PickupServiceImpl implements PickupService {
         }
 
         pickup.markCompleted();
-        requireAffected(updateOnStatus(pickup, PickupStatus.IN_PROGRESS));
+        requireAffected(pickupRequestMapper.completeInProgress(pickup));
 
         // 有报酬服务：把发布时扣减的报酬积分转入接单方账户（发布方扣减已在发布时记账）。
         if (pickup.isPaid()) {
@@ -364,7 +363,7 @@ public class PickupServiceImpl implements PickupService {
 
     private int cancelAndRefund(PickupRequest pickup, PickupCancelReason reason, String detail) {
         pickup.markCancelled(reason, detail);
-        int affected = updateOnStatus(pickup, PickupStatus.WAITING_ACCEPT);
+        int affected = pickupRequestMapper.cancelWaiting(pickup);
         if (affected == 1 && pickup.isPaid()) {
             pointService.refundForCancel(pickup.getPublisherId(),
                     toPoints(pickup.getRewardAmount()), pickup.getId());
@@ -377,13 +376,6 @@ public class PickupServiceImpl implements PickupService {
         private PickupExpiredException() {
             super(ErrorCode.CONFLICT, ErrorReason.ACCEPT_DEADLINE_EXPIRED);
         }
-    }
-
-    /** 条件更新：仅当库中状态仍为 expected 时落库，返回影响行数（0 表示并发改变）。 */
-    private int updateOnStatus(PickupRequest pickup, PickupStatus expected) {
-        return pickupRequestMapper.update(pickup, Wrappers.<PickupRequest>lambdaUpdate()
-                .eq(PickupRequest::getId, pickup.getId())
-                .eq(PickupRequest::getStatus, expected));
     }
 
     private void requireAffected(int affected) {

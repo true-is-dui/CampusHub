@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -44,7 +45,7 @@ class UserServiceImplTest {
         service.updateProfile(7L, "新昵称", file, "", "wx123");
 
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
-        verify(userMapper).updateById(captor.capture());
+        verify(userMapper).updateProfile(captor.capture());
         User updated = captor.getValue();
         assertThat(updated.getNickname()).isEqualTo("新昵称");
         assertThat(updated.getAvatarFileId()).isEqualTo(99L);
@@ -57,10 +58,10 @@ class UserServiceImplTest {
         User user = user(7L, AuthStatus.REJECTED);
         when(userMapper.selectById(any(Long.class))).thenReturn(user);
 
-        when(userMapper.update(any(), any())).thenReturn(1);
+        when(userMapper.submitVerification(any())).thenReturn(1);
         service.markVerificationSubmitted(7L);
 
-        verify(userMapper).update(any(User.class), any());
+        verify(userMapper).submitVerification(7L);
         assertThat(user.getAuthStatus()).isEqualTo(AuthStatus.REVIEWING);
     }
 
@@ -71,7 +72,7 @@ class UserServiceImplTest {
 
         assertThatThrownBy(() -> service.markVerificationSubmitted(7L))
                 .isInstanceOf(BusinessException.class);
-        verify(userMapper, org.mockito.Mockito.never()).updateById(any(User.class));
+        verify(userMapper, org.mockito.Mockito.never()).submitVerification(any());
     }
 
     @Test
@@ -82,7 +83,7 @@ class UserServiceImplTest {
 
         service.markVerificationApproved(7L, "20260001", "张三");
 
-        verify(userMapper).update(any(User.class), any());
+        verify(userMapper).updateIdentity(eq(7L), any(User.class));
         assertThat(user.getAuthStatus()).isEqualTo(AuthStatus.APPROVED);
         assertThat(user.getStudentId()).isEqualTo("20260001");
         assertThat(user.getRealName()).isEqualTo("张三");
@@ -96,7 +97,7 @@ class UserServiceImplTest {
 
         assertThatThrownBy(() -> service.markVerificationApproved(7L, "20260001", "张三"))
                 .isInstanceOf(BusinessException.class);
-        verify(userMapper, org.mockito.Mockito.never()).updateById(any(User.class));
+        verify(userMapper, org.mockito.Mockito.never()).updateIdentity(any(), any());
     }
 
     @Test
@@ -106,7 +107,7 @@ class UserServiceImplTest {
 
         service.markVerificationRejected(7L);
 
-        verify(userMapper).update(any(User.class), any());
+        verify(userMapper).updateIdentity(eq(7L), any(User.class));
         assertThat(user.getAuthStatus()).isEqualTo(AuthStatus.REJECTED);
     }
 
@@ -135,13 +136,13 @@ class UserServiceImplTest {
         User user = user(7L, AuthStatus.APPROVED);
         user.setPointBalance(40L);
         when(userMapper.selectById(any(Long.class))).thenReturn(user);
-        when(userMapper.update(any(), any())).thenReturn(1);
+        when(userMapper.updatePointBalance(any(), anyLong(), anyLong(), any())).thenReturn(1);
 
         long after = service.applyPointChange(7L, 10L, null);
 
         assertThat(after).isEqualTo(50L);
         assertThat(user.getPointBalance()).isEqualTo(50L);
-        verify(userMapper).update(eq(user), any());
+        verify(userMapper).updatePointBalance(7L, 40L, 50L, null);
     }
 
     @Test
@@ -155,7 +156,7 @@ class UserServiceImplTest {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.CONFLICT);
         // 余额不足在落库前拦截，不写库。
-        verify(userMapper, never()).update(any(), any());
+        verify(userMapper, never()).updatePointBalance(any(), anyLong(), anyLong(), any());
     }
 
     @Test
@@ -164,7 +165,7 @@ class UserServiceImplTest {
         user.setPointBalance(40L);
         when(userMapper.selectById(any(Long.class))).thenReturn(user);
         // 余额条件更新影响行数 0 → 并发冲突。
-        when(userMapper.update(any(), any())).thenReturn(0);
+        when(userMapper.updatePointBalance(any(), anyLong(), anyLong(), any())).thenReturn(0);
 
         assertThatThrownBy(() -> service.applyPointChange(7L, 10L, null))
                 .isInstanceOf(BusinessException.class)
@@ -178,7 +179,7 @@ class UserServiceImplTest {
         user.setPointBalance(10L);
         when(userMapper.selectById(any(Long.class))).thenReturn(user);
         // 带签到日期条件的更新影响行数 0 → 当日已签到。
-        when(userMapper.update(any(), any())).thenReturn(0);
+        when(userMapper.updatePointBalance(any(), anyLong(), anyLong(), any())).thenReturn(0);
 
         assertThatThrownBy(() -> service.applyPointChange(7L, 5L, LocalDate.now()))
                 .isInstanceOf(BusinessException.class)
@@ -191,7 +192,7 @@ class UserServiceImplTest {
         User user = user(7L, AuthStatus.APPROVED);
         user.setPointBalance(10L);
         when(userMapper.selectById(any(Long.class))).thenReturn(user);
-        when(userMapper.update(any(), any())).thenReturn(1);
+        when(userMapper.updatePointBalance(any(), anyLong(), anyLong(), any())).thenReturn(1);
 
         LocalDate today = LocalDate.now();
         long after = service.applyPointChange(7L, 5L, today);

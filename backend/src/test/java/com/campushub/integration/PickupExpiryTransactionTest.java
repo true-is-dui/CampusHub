@@ -1,6 +1,5 @@
 package com.campushub.integration;
 
-import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.campushub.common.BusinessException;
 import com.campushub.common.ErrorCode;
 import com.campushub.common.ErrorReason;
@@ -181,9 +180,8 @@ class PickupExpiryTransactionTest {
         doAnswer(invocation -> {
             updatesReady.countDown();
             assertThat(updatesReady.await(10, TimeUnit.SECONDS)).isTrue();
-            return realMapper.update(invocation.getArgument(0, PickupRequest.class),
-                    invocation.getArgument(1, Wrapper.class));
-        }).when(pickupMapper).update(any(PickupRequest.class), any(Wrapper.class));
+            return realMapper.cancelWaiting(invocation.getArgument(0, PickupRequest.class));
+        }).when(pickupMapper).cancelWaiting(any(PickupRequest.class));
         var executor = Executors.newFixedThreadPool(2);
         try {
             var first = executor.submit(this::rejectAccept);
@@ -321,9 +319,8 @@ class PickupExpiryTransactionTest {
         doAnswer(invocation -> {
             updatesReady.countDown();
             assertThat(updatesReady.await(10, TimeUnit.SECONDS)).isTrue();
-            return realMapper.update(invocation.getArgument(0, PickupRequest.class),
-                    invocation.getArgument(1, Wrapper.class));
-        }).when(pickupMapper).update(any(PickupRequest.class), any(Wrapper.class));
+            return realMapper.cancelWaiting(invocation.getArgument(0, PickupRequest.class));
+        }).when(pickupMapper).cancelWaiting(any(PickupRequest.class));
         var executor = Executors.newFixedThreadPool(3);
         try {
             var scan = executor.submit(() -> pickupService.cancelExpiredPickups());
