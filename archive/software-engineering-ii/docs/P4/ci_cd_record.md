@@ -1,6 +1,6 @@
 # P4 CI/CD 配置与运行记录
 
-> 本文保留课程验收时的配置与运行记录。2026-12-02 已移除 GitLab CI 配置；现行流水线以 [CI](../../.github/workflows/ci.yml)、[部署工作流](../../.github/workflows/deploy.yml) 和[变更过滤规则](../../.github/filters.yml)为准。
+> 本文保留课程验收时的配置与运行记录。2026-12-02 已移除 GitLab CI 配置；现行流水线以 [CI](../../../../.github/workflows/ci.yml)、[部署工作流](../../../../.github/workflows/deploy.yml) 和[变更过滤规则](../../../../.github/filters.yml)为准。
 
 ## 1. 说明
 

@@ -5,8 +5,6 @@ backend:
   - 'backend/mvnw*'
   - 'backend/Dockerfile*'
   - 'backend/.dockerignore'
-  - 'docs/P3/api_design.yaml'
-  - 'docs/P3/database_design.md'
   - 'deploy/**/mysql/init/**'
 
 frontend:
@@ -19,7 +17,6 @@ frontend:
   - 'frontend/*.conf'
   - 'frontend/.dockerignore'
   - 'frontend/.env.example'
-  - 'docs/P3/api_design.yaml'
 
 backend_image:
   - 'backend/src/main/**'

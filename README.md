@@ -1,3 +1,8 @@
-# SEC-II-2026 大作业交付物仓库
-## 各阶段交付物提交时间
-1. P0, P1最晚于2026年4月22日晚上23:59分提交
+# CampusHub
+
+校园快递代取服务。
+
+- [后端](backend/)
+- [前端](frontend/)
+- [部署配置](deploy/)
+- [软件工程 II 大作业归档](archive/software-engineering-ii/)
