@@ -149,13 +149,18 @@
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.12</version>
                 <configuration>
+                    <includes>
+                        <include>com/campushub/**/*Controller*</include>
+                        <include>com/campushub/**/*ServiceImpl*</include>
+                        <include>com/campushub/**/*Task*</include>
+                        <include>com/campushub/security/**</include>
+                        <include>com/campushub/common/**</include>
+                        <include>com/campushub/file/ImageValidator*</include>
+                        <include>com/campushub/user/StudentIdMasker*</include>
+                    </includes>
                     <excludes>
-                        <exclude>com/campushub/CampusHubApplication*</exclude>
-                        <exclude>com/campushub/config/**</exclude>
-                        <exclude>com/campushub/entity/**</exclude>
-                        <exclude>com/campushub/dto/**</exclude>
-                        <exclude>com/campushub/mapper/**</exclude>
                         <exclude>com/campushub/common/Page*</exclude>
+                        <exclude>com/campushub/common/BusinessType*</exclude>
                     </excludes>
                 </configuration>
                 <executions>

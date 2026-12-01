@@ -8,21 +8,21 @@ import com.campushub.common.GlobalExceptionHandler;
 import com.campushub.common.PageQuery;
 import com.campushub.config.MybatisPlusConfig;
 import com.campushub.config.SchedulingConfig;
-import com.campushub.task.PickupExpiryTask;
+import com.campushub.pickup.PickupExpiryTask;
 import com.campushub.config.TimeFieldFillHandler;
-import com.campushub.entity.PickupRequest;
-import com.campushub.entity.PointTransaction;
-import com.campushub.entity.enums.PickupCancelReason;
-import com.campushub.entity.enums.PickupStatus;
-import com.campushub.entity.enums.RewardType;
-import com.campushub.mapper.PickupRequestMapper;
-import com.campushub.mapper.PointTransactionMapper;
-import com.campushub.service.FileStorageService;
-import com.campushub.service.NotificationService;
-import com.campushub.service.PickupService;
-import com.campushub.service.impl.PickupServiceImpl;
-import com.campushub.service.impl.PointServiceImpl;
-import com.campushub.service.impl.UserServiceImpl;
+import com.campushub.pickup.PickupRequest;
+import com.campushub.point.PointTransaction;
+import com.campushub.pickup.PickupCancelReason;
+import com.campushub.pickup.PickupStatus;
+import com.campushub.pickup.RewardType;
+import com.campushub.pickup.PickupRequestMapper;
+import com.campushub.point.PointTransactionMapper;
+import com.campushub.file.FileStorageService;
+import com.campushub.notification.NotificationService;
+import com.campushub.pickup.PickupService;
+import com.campushub.pickup.PickupServiceImpl;
+import com.campushub.point.PointServiceImpl;
+import com.campushub.user.impl.UserServiceImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -77,7 +77,7 @@ class PickupExpiryTransactionTest {
 
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration
-    @MapperScan("com.campushub.mapper")
+    @MapperScan(basePackages = "com.campushub", annotationClass = org.apache.ibatis.annotations.Mapper.class)
     @Import({PickupServiceImpl.class, PointServiceImpl.class, UserServiceImpl.class,
             TimeFieldFillHandler.class, MybatisPlusConfig.class})
     static class Config {

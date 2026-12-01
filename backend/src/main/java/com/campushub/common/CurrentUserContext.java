@@ -1,7 +1,7 @@
 package com.campushub.common;
 
-import com.campushub.entity.enums.AuthStatus;
-import com.campushub.entity.enums.UserRole;
+import com.campushub.user.AuthStatus;
+import com.campushub.user.UserRole;
 import lombok.Getter;
 
 /**

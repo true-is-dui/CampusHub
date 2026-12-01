@@ -30,9 +30,6 @@ spring:
       max-request-size: 10MB
 
 mybatis-plus:
-  # 预留手写 XML 的位置；当前 MVP 主要用 BaseMapper，暂无 XML
-  mapper-locations: classpath*:/mapper/**/*.xml
-  type-aliases-package: com.campushub.entity
   configuration:
     map-underscore-to-camel-case: true
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
@@ -60,7 +57,7 @@ springdoc:
   api-docs:
     enabled: ${OPENAPI_ENABLED:false}
     version: OPENAPI_3_0
-  packages-to-scan: com.campushub.controller
+  packages-to-scan: com.campushub
   override-with-generic-response: false
   writer-with-order-by-keys: true
   default-support-form-data: true

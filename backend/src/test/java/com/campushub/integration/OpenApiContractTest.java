@@ -1,13 +1,13 @@
 package com.campushub.integration;
 
 import com.campushub.security.CurrentUser;
-import com.campushub.service.AuthService;
-import com.campushub.service.EvaluationService;
-import com.campushub.service.NotificationService;
-import com.campushub.service.PickupService;
-import com.campushub.service.PointService;
-import com.campushub.service.UserService;
-import com.campushub.service.VerificationReviewService;
+import com.campushub.user.AuthService;
+import com.campushub.evaluation.EvaluationService;
+import com.campushub.notification.NotificationService;
+import com.campushub.pickup.PickupService;
+import com.campushub.point.PointService;
+import com.campushub.user.UserService;
+import com.campushub.verification.VerificationReviewService;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.swagger.v3.core.util.Yaml;
 import org.junit.jupiter.api.Test;
@@ -66,7 +66,7 @@ class OpenApiContractTest {
         assertThat(spec.at("/components/securitySchemes/bearerAuth/scheme").asText()).isEqualTo("bearer");
         Set<String> mappedOperations = new HashSet<>();
         mappings.getHandlerMethods().forEach((mapping, handler) -> {
-            if (!handler.getBeanType().getPackageName().equals("com.campushub.controller")) return;
+            if (!handler.getBeanType().getPackageName().startsWith("com.campushub.")) return;
             boolean authenticated = Arrays.stream(handler.getMethodParameters())
                     .anyMatch(parameter -> parameter.hasParameterAnnotation(CurrentUser.class));
             for (String path : mapping.getPatternValues()) {

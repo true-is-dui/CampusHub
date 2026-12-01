@@ -2,19 +2,19 @@ package com.campushub.integration;
 
 import com.campushub.common.BusinessException;
 import com.campushub.common.ErrorCode;
-import com.campushub.dto.pickup.CompletionConfirmResult;
-import com.campushub.dto.pickup.PickupAcceptResult;
-import com.campushub.dto.pickup.PickupCreateResult;
-import com.campushub.dto.user.LoginSession;
-import com.campushub.dto.user.UserMeResponse;
-import com.campushub.entity.enums.AuthStatus;
-import com.campushub.entity.enums.PickupStatus;
-import com.campushub.entity.enums.UserRole;
+import com.campushub.pickup.dto.CompletionConfirmResult;
+import com.campushub.pickup.dto.PickupAcceptResult;
+import com.campushub.pickup.dto.PickupCreateResult;
+import com.campushub.user.dto.LoginSession;
+import com.campushub.user.dto.UserMeResponse;
+import com.campushub.user.AuthStatus;
+import com.campushub.pickup.PickupStatus;
+import com.campushub.user.UserRole;
 import com.campushub.security.JwtUtil;
-import com.campushub.service.AuthService;
-import com.campushub.service.PickupService;
-import com.campushub.service.UserService;
-import com.campushub.service.VerificationReviewService;
+import com.campushub.user.AuthService;
+import com.campushub.pickup.PickupService;
+import com.campushub.user.UserService;
+import com.campushub.verification.VerificationReviewService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -64,11 +64,11 @@ class CoreFlowIntegrationTest {
     @MockitoBean
     private PickupService pickupService;
     @MockitoBean
-    private com.campushub.service.NotificationService notificationService;
+    private com.campushub.notification.NotificationService notificationService;
     @MockitoBean
-    private com.campushub.service.EvaluationService evaluationService;
+    private com.campushub.evaluation.EvaluationService evaluationService;
     @MockitoBean
-    private com.campushub.service.PointService pointService;
+    private com.campushub.point.PointService pointService;
 
     @Test
     void normalFlow_registerLoginPublishAcceptUploadProofAndComplete() throws Exception {

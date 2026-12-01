@@ -2,8 +2,8 @@ package com.campushub.security;
 
 import com.campushub.common.CurrentUserContext;
 import com.campushub.config.JwtProperties;
-import com.campushub.entity.enums.AuthStatus;
-import com.campushub.entity.enums.UserRole;
+import com.campushub.user.AuthStatus;
+import com.campushub.user.UserRole;
 import io.jsonwebtoken.JwtException;
 import org.junit.jupiter.api.Test;
 

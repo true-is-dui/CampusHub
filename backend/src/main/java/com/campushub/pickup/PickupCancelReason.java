@@ -1,0 +1,13 @@
+package com.campushub.pickup;
+
+/**
+ * 代取请求取消原因，对应 pickup_requests.cancel_reason。
+ */
+public enum PickupCancelReason {
+    /** 发布方主动取消：仅允许待接单状态 */
+    USER_CANCELLED,
+    /** 接单截止超时取消：待接单服务超过接单截止时间无人接单 */
+    ACCEPT_DEADLINE_EXPIRED,
+    /** 系统取消：后端异常处理或人工修正使用，不作为常规业务入口 */
+    SYSTEM_CANCELLED
+}
