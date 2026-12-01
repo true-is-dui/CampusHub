@@ -1,0 +1,47 @@
+backend:
+  - 'backend/src/**'
+  - 'backend/pom.xml'
+  - 'backend/.mvn/**'
+  - 'backend/mvnw*'
+  - 'backend/Dockerfile*'
+  - 'backend/.dockerignore'
+  - 'docs/P3/api_design.yaml'
+  - 'docs/P3/database_design.md'
+  - 'deploy/**/mysql/init/**'
+
+frontend:
+  - 'frontend/src/**'
+  - 'frontend/public/**'
+  - 'frontend/package*.json'
+  - 'frontend/index.html'
+  - 'frontend/vite.config.*'
+  - 'frontend/Dockerfile*'
+  - 'frontend/*.conf'
+  - 'frontend/.dockerignore'
+  - 'frontend/.env.example'
+  - 'docs/P3/api_design.yaml'
+
+backend_image:
+  - 'backend/src/main/**'
+  - 'backend/pom.xml'
+  - 'backend/.mvn/**'
+  - 'backend/mvnw*'
+  - 'backend/Dockerfile-prod'
+  - 'backend/.dockerignore'
+
+frontend_image:
+  - 'frontend/src/**'
+  - 'frontend/public/**'
+  - 'frontend/package*.json'
+  - 'frontend/index.html'
+  - 'frontend/vite.config.*'
+  - 'frontend/Dockerfile-prod'
+  - 'frontend/dist-nginx.conf'
+  - 'frontend/.dockerignore'
+  - 'frontend/.env.example'
+
+config:
+  - '.github/**'
+  - 'backend/Dockerfile*'
+  - 'frontend/Dockerfile*'
+  - 'deploy/**'
