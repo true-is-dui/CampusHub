@@ -1,0 +1,52 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { useUserStore } from '../src/store/user'
+import { getMe } from '../src/api/user'
+import router from '../src/router'
+
+vi.mock('../src/api/user', () => ({ getMe: vi.fn(), getUserAvatar: vi.fn() }))
+
+describe('route authorization', () => {
+  beforeEach(async () => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    await router.push('/hall')
+  })
+
+  it('preserves the intended location when an anonymous user opens a protected page', async () => {
+    await router.push('/publish?campus=XIANLIN')
+    expect(router.currentRoute.value.path).toBe('/hall')
+    expect(router.currentRoute.value.query).toEqual({ auth: 'login', redirect: '/publish?campus=XIANLIN' })
+  })
+
+  it('redirects to login when the saved session is rejected during navigation', async () => {
+    useUserStore().setToken('expired')
+    getMe.mockRejectedValue(new Error('Unauthorized'))
+    await router.push('/publish')
+    expect(router.currentRoute.value.path).toBe('/hall')
+    expect(router.currentRoute.value.query.auth).toBe('login')
+  })
+
+  it('loads the current user before entering a protected page', async () => {
+    useUserStore().setToken('valid')
+    getMe.mockResolvedValue({ userId: 1, role: 'USER' })
+    await router.push('/publish')
+    expect(router.currentRoute.value.path).toBe('/publish')
+    expect(getMe).toHaveBeenCalledOnce()
+  })
+
+  it('denies the administrator page to a normal user', async () => {
+    const store = useUserStore()
+    store.setToken('valid')
+    store.userInfo = { userId: 1, role: 'USER' }
+    await router.push('/admin/verification')
+    expect(router.currentRoute.value.path).toBe('/hall')
+  })
+
+  it('allows an administrator to open reviews', async () => {
+    useUserStore().setToken('admin')
+    getMe.mockResolvedValue({ userId: 1, role: 'ADMIN' })
+    await router.push('/admin/verification')
+    expect(router.currentRoute.value.path).toBe('/admin/verification')
+  })
+})

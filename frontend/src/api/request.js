@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { showErrorMessage } from '../utils/message'
 import router from '../router'
+import { useUserStore } from '../store/user'
 
 const request = axios.create({
   baseURL: '/api/v1',
@@ -14,6 +15,15 @@ function goAuthDialog() {
     path: '/hall',
     query: redirect ? { auth: 'login', redirect } : { auth: 'login' }
   })
+}
+
+function expireSession(config) {
+  const sentToken = config.headers?.Authorization
+  const currentToken = localStorage.getItem('token')
+  if (currentToken && sentToken === `Bearer ${currentToken}`) {
+    useUserStore().clearToken()
+    goAuthDialog()
+  }
 }
 
 // 请求拦截器：携带 Token
@@ -35,7 +45,7 @@ request.interceptors.request.use(config => {
 function buildErrorInfo(code, reason, defaultMsg) {
   const info = { message: defaultMsg, shouldLogout: false }
 
-  if (code === 40101) {
+  if (code === 40101 || code === 401) {
     if (reason === 'INVALID_CREDENTIALS') {
       info.message = '用户名或密码错误'
       info.shouldLogout = false
@@ -85,7 +95,10 @@ request.interceptors.response.use(
       }
       // 业务码非 0，直接交给错误处理分支（抛出包含业务码的对象）
       return Promise.reject({ ...res, config: response.config })
-    },
+    }
+)
+request.interceptors.response.use(
+    undefined,
     error => {
       const errorConfig = error.config || error.response?.config || {}
       const silentError = Boolean(errorConfig.silentError)
@@ -111,8 +124,7 @@ request.interceptors.response.use(
         } else {
           // 其他业务错误：根据 shouldLogout 决定是否清除 token 并跳转
           if (shouldLogout) {
-            localStorage.removeItem('token')
-            goAuthDialog()
+            expireSession(errorConfig)
           }
           showErrorMessage(displayMsg)
         }
@@ -133,7 +145,7 @@ request.interceptors.response.use(
           const reason = parsed?.errors?.reason
           const message = parsed?.message || '请求失败'
           if (!shouldSilence(reason)) {
-            handleHttpError(code, reason, message)
+            handleHttpError(code, reason, message, errorConfig)
           }
           return Promise.reject(error)
         })
@@ -143,7 +155,7 @@ request.interceptors.response.use(
       const reason = res?.errors?.reason
       const message = res?.message || '请求失败'
       if (!shouldSilence(reason)) {
-        handleHttpError(code, reason, message)
+        handleHttpError(code, reason, message, errorConfig)
       }
       return Promise.reject(error)
     }
@@ -155,15 +167,14 @@ request.interceptors.response.use(
  * @param {string|null} reason 结构化错误原因
  * @param {string} message 错误提示信息
  */
-function handleHttpError(code, reason, message) {
+function handleHttpError(code, reason, message, config) {
   const { message: displayMsg, shouldLogout } = buildErrorInfo(code, reason, message)
 
   if (code === 40001 || code === 400) {
     showErrorMessage(displayMsg)
   } else if (code === 40101 || code === 401) {
     if (shouldLogout) {
-      localStorage.removeItem('token')
-      goAuthDialog()
+      expireSession(config)
     }
     showErrorMessage(displayMsg)
   } else if (code === 40301 || code === 403) {

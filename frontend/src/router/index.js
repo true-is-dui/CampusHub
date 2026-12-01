@@ -57,6 +57,9 @@ router.beforeEach(async (to, from, next) => {
       return next({ path: '/hall', query: { auth: 'login', redirect: to.fullPath } })
     }
   }
+  if (to.meta.auth && !store.isLoggedIn) {
+    return next({ path: '/hall', query: { auth: 'login', redirect: to.fullPath } })
+  }
   // 需要管理员权限但不是管理员
   if (to.meta.admin && !store.isAdmin) {
     return next('/')

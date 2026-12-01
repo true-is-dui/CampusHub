@@ -10,6 +10,8 @@ backend:
   - 'deploy/**/mysql/init/**'
 
 frontend:
+  - 'frontend/tests/**'
+  - 'frontend/vitest.config.*'
   - 'frontend/src/**'
   - 'frontend/public/**'
   - 'frontend/package*.json'

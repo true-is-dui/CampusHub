@@ -1,0 +1,103 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import request from '../src/api/request'
+import { useUserStore } from '../src/store/user'
+import { showErrorMessage } from '../src/utils/message'
+import router from '../src/router'
+
+vi.mock('../src/router', () => ({ default: {
+  currentRoute: { value: { fullPath: '/publish' } }, push: vi.fn()
+} }))
+vi.mock('../src/utils/message', () => ({ showErrorMessage: vi.fn() }))
+
+function response(config, data, status = 200) {
+  return { config, data, status, statusText: '', headers: {} }
+}
+function expired(config, data = { code: 40101, errors: { reason: 'TOKEN_MISSING_OR_EXPIRED' } }) {
+  return { config, response: response(config, data, 401) }
+}
+
+describe('API response handling', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+  })
+
+  it('sends the current bearer token and unwraps a successful response', async () => {
+    useUserStore().setToken('session')
+    const data = await request.get('/users/me', { adapter: async config => {
+      expect(config.headers.Authorization).toBe('Bearer session')
+      return response(config, { code: 0, data: { userId: 1 } })
+    } })
+    expect(data).toEqual({ userId: 1 })
+  })
+
+  it('returns image bytes without applying the JSON envelope contract', async () => {
+    const blob = new Blob(['image'])
+    expect(await request.get('/image', { responseType: 'blob',
+      adapter: async config => response(config, blob) })).toBe(blob)
+  })
+
+  it('handles an error envelope even when the HTTP response is successful', async () => {
+    await expect(request.get('/sample', { adapter: async config => response(config,
+      { code: 40001, message: 'Invalid input', errors: { campus: 'Invalid campus' } })
+    })).rejects.toMatchObject({ code: 40001 })
+    expect(showErrorMessage).toHaveBeenCalledWith('campus: Invalid campus')
+  })
+
+  it('clears both persisted and reactive state for an expired current session', async () => {
+    const store = useUserStore()
+    store.setToken('expired')
+    store.userInfo = { userId: 1, role: 'ADMIN' }
+    await expect(request.get('/users/me', { adapter: async config => { throw expired(config) } })).rejects.toBeDefined()
+    expect(localStorage.getItem('token')).toBeNull()
+    expect(store.isLoggedIn).toBe(false)
+    expect(store.userInfo).toBeNull()
+    expect(router.push).toHaveBeenCalledWith({ path: '/hall', query: { auth: 'login', redirect: '/publish' } })
+  })
+
+  it('does not clear a new login after an old request returns unauthorized', async () => {
+    const store = useUserStore()
+    store.setToken('old')
+    let rejectOld, started
+    const dispatched = new Promise(resolve => { started = resolve })
+    const result = request.get('/users/me', { adapter: config => new Promise((resolve, reject) => {
+      rejectOld = () => reject(expired(config))
+      started()
+    }) }).catch(error => error)
+    await dispatched
+    store.setToken('new')
+    store.userInfo = { userId: 2 }
+    rejectOld()
+    await result
+    expect(localStorage.getItem('token')).toBe('new')
+    expect(store.token).toBe('new')
+    expect(store.userInfo.userId).toBe(2)
+    expect(router.push).not.toHaveBeenCalled()
+  })
+
+  it('keeps the session when login credentials are rejected', async () => {
+    const store = useUserStore()
+    store.setToken('current')
+    await expect(request.post('/auth/login', {}, { adapter: async config => {
+      throw expired(config, { code: 40101, errors: { reason: 'INVALID_CREDENTIALS' } })
+    } })).rejects.toBeDefined()
+    expect(store.token).toBe('current')
+    expect(router.push).not.toHaveBeenCalled()
+    expect(showErrorMessage).toHaveBeenCalledWith('用户名或密码错误')
+  })
+
+  it('parses a blob error and respects a silent image request', async () => {
+    await expect(request.get('/image', { responseType: 'blob', silentError: true, adapter: async config => {
+      throw { config, response: response(config, new Blob([JSON.stringify({ code: 40401, message: 'Missing' })]), 404) }
+    } })).rejects.toMatchObject({ parsedResponse: { code: 40401 } })
+    expect(showErrorMessage).not.toHaveBeenCalled()
+  })
+
+  it('does not clear the session after a network failure', async () => {
+    useUserStore().setToken('current')
+    await expect(request.get('/sample', { adapter: async () => { throw new Error('Network error') } })).rejects.toThrow('Network error')
+    expect(useUserStore().token).toBe('current')
+    expect(showErrorMessage).toHaveBeenCalledOnce()
+  })
+})

@@ -255,12 +255,12 @@ function setMode(value) {
 }
 
 async function handleLogin() {
-  const valid = await loginFormRef.value.validate().catch(() => false)
-  if (!valid) return
-
+  if (loginLoading.value) return
   loginLoading.value = true
   try {
-    const res = await login(loginForm)
+    const valid = await loginFormRef.value.validate().catch(() => false)
+    if (!valid) return
+    const res = await login({ username: loginForm.username, password: loginForm.password })
     userStore.setToken(res.token)
     const user = await userStore.fetchUserInfo()
     if (!user) return
@@ -277,11 +277,11 @@ async function handleLogin() {
 }
 
 async function handleRegister() {
-  const valid = await registerFormRef.value.validate().catch(() => false)
-  if (!valid) return
-
+  if (registerLoading.value) return
   registerLoading.value = true
   try {
+    const valid = await registerFormRef.value.validate().catch(() => false)
+    if (!valid) return
     await register({ username: registerForm.username, password: registerForm.password })
     ElMessage.success('注册成功，请登录')
     resetRegisterForm()

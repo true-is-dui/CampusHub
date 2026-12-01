@@ -396,38 +396,38 @@ function onFileRemove() {
 
 async function handleSubmit(event) {
   event?.currentTarget?.blur?.()
-  const [basicValid, credentialValid] = await Promise.all([
-    formRef.value.validate().catch(() => false),
-    credentialFormRef.value.validate().catch(() => false)
-  ])
-  if (!basicValid || !credentialValid) return
-  if (form.rewardType === 'PAID' && (!form.rewardAmount || form.rewardAmount < 1 || form.rewardAmount > 200)) {
-    showErrorMessage('报酬金额为1-200积分')
-    return
-  }
-  if (!form.acceptDeadline || new Date(form.acceptDeadline) <= new Date()) {
-    showErrorMessage('请选择晚于当前时间的接单截止时间')
-    return
-  }
-  if (!credentialFile.value) {
-    showErrorMessage('请上传取件凭证图片')
-    return
-  }
-
-  const fd = new FormData()
-  fd.append('campus', form.campus)
-  fd.append('pickupLocation', form.pickupLocation)
-  fd.append('deliveryLocation', form.deliveryLocation)
-  fd.append('itemDescription', form.itemDescription)
-  fd.append('rewardType', form.rewardType)
-  fd.append('acceptDeadline', form.acceptDeadline)
-  if (form.rewardType === 'PAID') {
-    fd.append('rewardAmount', String(form.rewardAmount))
-  }
-  fd.append('pickupCredential', credentialFile.value)
-
+  if (loading.value) return
   loading.value = true
   try {
+    const [basicValid, credentialValid] = await Promise.all([
+      formRef.value.validate().catch(() => false),
+      credentialFormRef.value.validate().catch(() => false)
+    ])
+    if (!basicValid || !credentialValid) return
+    if (form.rewardType === 'PAID' && (!form.rewardAmount || form.rewardAmount < 1 || form.rewardAmount > 200)) {
+      showErrorMessage('报酬金额为1-200积分')
+      return
+    }
+    if (!form.acceptDeadline || new Date(form.acceptDeadline) <= new Date()) {
+      showErrorMessage('请选择晚于当前时间的接单截止时间')
+      return
+    }
+    if (!credentialFile.value) {
+      showErrorMessage('请上传取件凭证图片')
+      return
+    }
+
+    const fd = new FormData()
+    fd.append('campus', form.campus)
+    fd.append('pickupLocation', form.pickupLocation)
+    fd.append('deliveryLocation', form.deliveryLocation)
+    fd.append('itemDescription', form.itemDescription)
+    fd.append('rewardType', form.rewardType)
+    fd.append('acceptDeadline', form.acceptDeadline)
+    if (form.rewardType === 'PAID') {
+      fd.append('rewardAmount', String(form.rewardAmount))
+    }
+    fd.append('pickupCredential', credentialFile.value)
     const res = await createPickup(fd)
     createdId.value = res?.pickupId
     showSuccessMessage('发布成功')

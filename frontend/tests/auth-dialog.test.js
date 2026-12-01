@@ -1,0 +1,106 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import ElementPlus from 'element-plus'
+import AuthDialog from '../src/views/auth/AuthDialog.vue'
+import { login, register } from '../src/api/auth'
+import { getMe } from '../src/api/user'
+import { useUserStore } from '../src/store/user'
+
+const { push } = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
+vi.mock('../src/api/auth', () => ({ login: vi.fn(), register: vi.fn() }))
+vi.mock('../src/api/user', () => ({ getMe: vi.fn(), getUserAvatar: vi.fn() }))
+
+describe('authentication dialog', () => {
+  let wrapper
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+  })
+  async function open(mode = 'login') {
+    wrapper = mount(AuthDialog, {
+      attachTo: document.body,
+      props: { modelValue: true, initialMode: mode, redirectTo: '/publish' },
+      global: { plugins: [ElementPlus], stubs: { teleport: true } }
+    })
+    await flushPromises()
+  }
+  async function fill(values) {
+    const inputs = wrapper.findAll('input')
+    for (let i = 0; i < values.length; i++) await inputs[i].setValue(values[i])
+  }
+  async function submit() {
+    await wrapper.get('.submit-button').trigger('click')
+    await flushPromises()
+  }
+
+  it('shows required field errors without sending an empty login', async () => {
+    await open()
+    await submit()
+    expect(login).not.toHaveBeenCalled()
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain('请输入用户名')
+      expect(wrapper.text()).toContain('请输入密码')
+    })
+  })
+
+  it('stores a successful login and returns to the intended page', async () => {
+    login.mockResolvedValue({ token: 'session' })
+    getMe.mockResolvedValue({ userId: 1, role: 'USER' })
+    await open()
+    await fill(['student1', 'Password123'])
+    await submit()
+    expect(login).toHaveBeenCalledOnce()
+    expect(useUserStore().token).toBe('session')
+    expect(push).toHaveBeenCalledWith('/publish')
+    expect(wrapper.emitted('success')).toHaveLength(1)
+  })
+
+  it('keeps the dialog open and allows retry after a rejected login', async () => {
+    login.mockRejectedValueOnce(new Error('Invalid credentials'))
+    await open()
+    await fill(['student1', 'Password123'])
+    await submit()
+    expect(wrapper.emitted('success')).toBeUndefined()
+    expect(push).not.toHaveBeenCalled()
+    expect(wrapper.get('.submit-button').classes()).not.toContain('is-loading')
+    login.mockResolvedValueOnce({ token: 'retry' })
+    getMe.mockResolvedValue({ userId: 1 })
+    await submit()
+    expect(wrapper.emitted('success')).toHaveLength(1)
+  })
+
+  it('blocks duplicate login submissions while the request is pending', async () => {
+    let resolve
+    login.mockReturnValue(new Promise(done => { resolve = done }))
+    getMe.mockResolvedValue({ userId: 1 })
+    await open()
+    await fill(['student1', 'Password123'])
+    await submit()
+    await wrapper.findAll('input')[1].trigger('keyup', { key: 'Enter' })
+    await flushPromises()
+    expect(login).toHaveBeenCalledOnce()
+    resolve({ token: 'session' })
+    await flushPromises()
+  })
+
+  it('rejects mismatching confirmation and sends only registration contract fields', async () => {
+    register.mockResolvedValue({})
+    await open('register')
+    await fill(['student1', 'Password123', 'Password456'])
+    await submit()
+    expect(register).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(wrapper.text()).toContain('两次输入的密码不一致'))
+    await fill(['student1', 'Password123', 'Password123'])
+    await submit()
+    expect(register).toHaveBeenCalledWith({ username: 'student1', password: 'Password123' })
+    expect(wrapper.findAll('input')).toHaveLength(2)
+    expect(localStorage.getItem('token')).toBeNull()
+    expect(push).not.toHaveBeenCalled()
+  })
+})
