@@ -40,7 +40,15 @@
 
 ## 验证
 
-后端在 `backend/` 中运行：
+从仓库根目录创建临时 MySQL 并执行全部后端验证：
+
+```sh
+bash backend/test-mysql.sh
+```
+
+脚本使用正式 Schema 初始化一次性测试库，分配临时端口，退出时删除容器；不读取私有数据库配置。CI 使用同一入口。可以追加 Maven 参数，例如 `bash backend/test-mysql.sh -Dtest=PickupExpiryTransactionTest -Djacoco.skip=true`。
+
+不需要数据库的快速验证，在 `backend/` 中运行：
 
 ```sh
 ./mvnw verify

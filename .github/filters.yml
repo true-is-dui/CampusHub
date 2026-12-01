@@ -1,4 +1,5 @@
 backend:
+  - 'backend/test-mysql.sh'
   - 'backend/src/**'
   - 'backend/pom.xml'
   - 'backend/.mvn/**'
@@ -39,6 +40,7 @@ frontend_image:
   - 'frontend/.env.example'
 
 config:
+  - 'backend/test-mysql.sh'
   - '.github/**'
   - 'backend/Dockerfile*'
   - 'frontend/Dockerfile*'
