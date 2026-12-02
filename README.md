@@ -37,7 +37,7 @@
    npm run dev
    ```
 
-通过 Vite 输出的本地地址打开页面，开发代理将 `/api` 请求转发到后端。端口、数据库连接和文件目录的默认值分别以 [Vite 配置](frontend/vite.config.js)、[后端配置](backend/src/main/resources/application.yaml)及各环境模板为准。私有配置与上传内容已纳入 Git 忽略规则。
+通过 Vite 输出的本地地址打开页面，开发代理将 `/api` 请求转发到后端。端口、数据库连接和文件目录的默认值分别以 [Vite 配置](frontend/vite.config.ts)、[后端配置](backend/src/main/resources/application.yaml)及各环境模板为准。私有配置与上传内容已纳入 Git 忽略规则。
 
 ## 验证
 
@@ -62,11 +62,12 @@ bash backend/test-mysql.sh
 前端在 `frontend/` 中运行：
 
 ```sh
+npm run types:check
 npm test
 npm run build
 ```
 
-Vitest 使用 happy-dom 和 Vue Test Utils 验证会话切换、路由授权、请求错误处理、登录注册表单和代取发布交互；网络边界使用模拟响应，表单校验与组件使用实际实现。浏览器完整业务验收仍按需求规格中的验收条件执行。
+`types:check` 检查生成类型与 OpenAPI 一致；`build` 先执行 `vue-tsc` 严格类型检查，再构建静态资源。日常开发可单独运行 `npm run typecheck`。Vitest 使用 happy-dom 和 Vue Test Utils 验证会话切换、路由授权、请求错误处理、上传序列化、登录注册表单和代取发布交互；网络边界使用模拟响应，表单校验与组件使用实际实现。浏览器完整业务验收仍按需求规格中的验收条件执行。
 
 ## 接口契约维护
 
@@ -77,7 +78,16 @@ Vitest 使用 happy-dom 和 Vue Test Utils 验证会话切换、路由授权、�
 cp target/openapi.yaml ../docs/openapi.yaml
 ```
 
-导出在测试 Web 上下文中进行，不需要数据库或线上服务。测试校验路由覆盖、鉴权声明、分页、上传字段、图片响应及 Schema 引用；正常 `verify` 还会比较生成结果与已提交契约。生成文件随对应代码一起提交，不手工编辑。
+导出在测试 Web 上下文中进行，不需要数据库或线上服务。测试校验路由覆盖、鉴权声明、分页、上传字段、图片响应、公共数据类型及 Schema 引用；正常 `verify` 还会比较生成结果与已提交契约。
+
+导出后在 `frontend/` 中同步生成 TypeScript 类型：
+
+```sh
+npm run types:generate
+npm run typecheck
+```
+
+OpenAPI 3.1 定义与 `frontend/src/api/schema.d.ts` 随对应代码一起提交。接口参数、响应和枚举类型由生成文件派生；上传 API 将类型明确的表单对象转换为 `FormData`。两份生成文件均通过命令维护。
 
 需要查看运行中的定义时，可在本地启用 `OPENAPI_ENABLED=true`，通过 API 基址下的 `/v3/api-docs.yaml` 获取；运行时默认关闭文档端点。
 

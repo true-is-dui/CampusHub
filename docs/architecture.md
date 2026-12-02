@@ -10,14 +10,14 @@ CampusHub 采用前后端分离、后端单体分层架构，本文定义模块�
 
 | 层次 | 技术与职责 |
 | --- | --- |
-| 浏览器 | Vue 3、JavaScript、Vue Router、Pinia、Element Plus；页面、路由、会话及交互反馈 |
+| 浏览器 | Vue 3、TypeScript、Vue Router、Pinia、Element Plus；页面、路由、会话及交互反馈 |
 | 请求客户端 | Axios；统一 API 基址、Bearer 令牌与错误处理 |
 | 后端 | Java 17、Spring Boot 3.5、Spring MVC；请求绑定、认证、业务编排 |
 | 持久化 | MyBatis-Plus、MySQL 8.0 / InnoDB；查询、约束与本地事务 |
 | 图片 | 本地文件系统保存内容，MySQL 保存元数据和业务引用 |
 | 交付 | GitHub Actions、GHCR、Docker Compose；按变更范围检查和部署 |
 
-后端源码顶层按业务域组织为 `user`、`verification`、`pickup`、`point`、`evaluation`、`notification` 和 `file`。各模块内聚 Controller、服务、Mapper、实体、DTO 和业务枚举；全局配置位于 `config`，认证适配位于 `security`，公共响应、分页和错误类型位于 `common`。
+后端源码顶层按业务域组织为 `user`、`verification`、`pickup`、`point`、`evaluation`、`notification` 和 `file`。各模块内聚 Controller、服务、Mapper、实体、DTO 和业务枚举；全局配置位于 `config`，认证适配位于 `security`。`common.error` 定义错误码和业务异常，`common.web` 负责响应结构、异常适配及请求编号，分页类型位于 `common`。
 
 模块内部依赖方向为 Controller → Service → Mapper；跨模块通过公开服务接口协作，Mapper 由所属模块使用。接口按业务归属组织，URL 前缀与 Java 包结构独立；用户公开主页在 Controller 中按需组合用户资料与评价摘要。
 
@@ -121,7 +121,9 @@ Spring 定时调度默认每 30 秒调用代取服务，一轮按截止时间和
 
 JWT 使用 Bearer 请求头。拦截器校验令牌并恢复当前用户，业务服务判断管理员身份、实时认证状态和资源参与关系。注册、登录、头像，以及大厅、详情和公开信誉等读接口允许匿名访问；其他操作要求登录。密码使用 BCrypt 哈希。
 
-具体接口由 Controller、DTO 与校验注解声明并导出 OpenAPI 定义。格式校验使用 Jakarta Validation，跨字段规则在请求模型中声明，权限与状态判断留在业务服务；全局异常处理器统一生成错误响应。
+具体接口由 Controller、DTO 与校验注解声明并导出 OpenAPI 3.1 定义，前端据此生成请求、响应和枚举类型。格式校验使用 Jakarta Validation，跨字段规则在请求模型中声明并关联字段，权限与状态判断留在业务服务；全局异常处理器把业务错误码和框架异常转换为公共错误响应。错误码使用 `HttpStatus` 表达 HTTP 状态。
+
+请求过滤器生成请求编号，通过 `X-Request-Id`、JSON 响应体及日志上下文关联同一次请求。业务编号以字符串传输，计数和积分保持整数，可空字段显式保留 `null`。前端请求层提取成功数据、解析 JSON 与图片请求的错误，并按错误码处理会话失效和提示；页面使用生成类型消费业务数据。
 
 ## 6. 部署架构与交付边界
 

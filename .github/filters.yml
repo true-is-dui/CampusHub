@@ -10,6 +10,8 @@ backend:
   - 'deploy/**/mysql/init/**'
 
 frontend:
+  - 'docs/openapi.yaml'
+  - 'frontend/tsconfig*.json'
   - 'frontend/tests/**'
   - 'frontend/vitest.config.*'
   - 'frontend/src/**'
@@ -31,6 +33,7 @@ backend_image:
   - 'backend/.dockerignore'
 
 frontend_image:
+  - 'frontend/tsconfig*.json'
   - 'frontend/src/**'
   - 'frontend/public/**'
   - 'frontend/package*.json'
