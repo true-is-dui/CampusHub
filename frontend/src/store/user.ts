@@ -1,3 +1,5 @@
+import type { Schema } from '../api/types'
+import { ApiError } from '../api/error'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { getMe, getUserAvatar } from '../api/user'
@@ -5,10 +7,10 @@ import { getPointBalance, getPointTransactions, checkIn as submitCheckIn } from 
 
 export const useUserStore = defineStore('user', () => {
   const token = ref(localStorage.getItem('token') || '')
-  const userInfo = ref(null)
+  const userInfo = ref<Schema<'UserMeResponse'> | null>(null)
   const avatarUrl = ref('')  // 全局头像 Object URL
   const checkedIn = ref(false)
-  const checkInReward = ref(null)
+  const checkInReward = ref<number | null>(null)
   const checkInStatusLoaded = ref(false)
   const checkInLoading = ref(false)
   let pointRequest = 0
@@ -19,7 +21,7 @@ export const useUserStore = defineStore('user', () => {
   const isAdmin = computed(() => userInfo.value?.role === 'ADMIN')
   const isApproved = computed(() => userInfo.value?.authStatus === 'APPROVED')
 
-  function setToken(t) {
+  function setToken(t: string) {
     sessionVersion++
     pointRequest++
     checkedIn.value = false
@@ -99,7 +101,7 @@ export const useUserStore = defineStore('user', () => {
       return result
     } catch (error) {
       if (session !== sessionVersion) return null
-      if (error?.code === 'ALREADY_CHECKED_IN_TODAY') {
+      if (error instanceof ApiError && error.code === 'ALREADY_CHECKED_IN_TODAY') {
         checkedIn.value = true
         checkInStatusLoaded.value = true
       }
@@ -127,7 +129,7 @@ export const useUserStore = defineStore('user', () => {
   }
 
   // 直接设置头像（用于上传后立即更新，避免再次请求后端）
-  function updateAvatarUrl(url) {
+  function updateAvatarUrl(url: string) {
     avatarRequest++
     if (avatarUrl.value) {
       URL.revokeObjectURL(avatarUrl.value)

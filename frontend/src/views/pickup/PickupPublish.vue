@@ -191,23 +191,30 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { Campus, FormBody } from '@/api/types'
+import type { FormInstance, FormRules, FormItemRule, UploadInstance, UploadFile, UploadUserFile } from 'element-plus'
 import { ref, reactive, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { createPickup } from '@/api/pickup'
 import { showErrorMessage, showSuccessMessage } from '@/utils/message'
 
 const router = useRouter()
-const formRef = ref(null)
-const credentialFormRef = ref(null)
-const uploadRef = ref(null)
+const formRef = ref<FormInstance>()
+const credentialFormRef = ref<FormInstance>()
+const uploadRef = ref<UploadInstance>()
 const loading = ref(false)
-const createdId = ref(null)
-const credentialFile = ref(null)
+const createdId = ref<string | null>(null)
+const credentialFile = ref<File | null>(null)
 // 用于控制上传按钮显示的文件列表
-const credentialFileList = ref([])
+const credentialFileList = ref<UploadUserFile[]>([])
 
-const form = reactive({
+type PublishForm = Omit<FormBody<'publish', 'pickupCredential'>, 'campus' | 'rewardAmount' | 'pickupCredential'> & {
+  campus: Campus | ''
+  rewardAmount: number
+  pickupCredential: File | null
+}
+const form = reactive<PublishForm>({
   campus: '',
   pickupLocation: '',
   deliveryLocation: '',
@@ -218,7 +225,7 @@ const form = reactive({
   pickupCredential: null
 })
 const deadlineDate = ref(new Date())
-const deadlineTime = reactive({
+const deadlineTime = reactive<{ hour: number | undefined; minute: number | undefined; second: number | undefined }>({
   hour: 18,
   minute: 0,
   second: 0
@@ -228,7 +235,7 @@ const deadlinePreview = computed(() => {
   return form.acceptDeadline.replace('T', ' ').slice(0, 16)
 })
 
-const validateRewardAmount = (rule, value, callback) => {
+const validateRewardAmount: NonNullable<FormItemRule['validator']> = (_rule, value, callback) => {
   if (form.rewardType === 'PAID' && (!value || value < 1 || value > 200)) {
     callback(new Error('报酬金额为1-200积分'))
   } else {
@@ -236,7 +243,7 @@ const validateRewardAmount = (rule, value, callback) => {
   }
 }
 
-const validateCredential = (rule, value, callback) => {
+const validateCredential: NonNullable<FormItemRule['validator']> = (_rule, _value, callback) => {
   if (!credentialFile.value) {
     callback(new Error('请上传取件凭证图片'))
   } else {
@@ -244,7 +251,7 @@ const validateCredential = (rule, value, callback) => {
   }
 }
 
-const validateDeadline = (rule, value, callback) => {
+const validateDeadline: NonNullable<FormItemRule['validator']> = (_rule, value, callback) => {
   if (!value) {
     callback(new Error('请选择接单截止时间'))
   } else if (new Date(value) <= new Date()) {
@@ -254,7 +261,7 @@ const validateDeadline = (rule, value, callback) => {
   }
 }
 
-const rules = {
+const rules: FormRules = {
   campus: [{ required: true, message: '请选择校区', trigger: 'change' }],
   pickupLocation: [
     { required: true, message: '请输入取件地点', trigger: 'blur' },
@@ -280,17 +287,17 @@ const rules = {
   ]
 }
 
-function padDatePart(value) {
+function padDatePart(value: number) {
   return String(value).padStart(2, '0')
 }
 
-function buildDeadline(date) {
+function buildDeadline(date: Date) {
   const deadline = new Date(date)
   deadline.setHours(Number(deadlineTime.hour), Number(deadlineTime.minute), Number(deadlineTime.second), 0)
   return deadline
 }
 
-function formatDeadline(date) {
+function formatDeadline(date: Date) {
   const year = date.getFullYear()
   const month = padDatePart(date.getMonth() + 1)
   const day = padDatePart(date.getDate())
@@ -300,13 +307,13 @@ function formatDeadline(date) {
   return `${year}-${month}-${day}T${hour}:${minute}:${second}`
 }
 
-function isSameDate(a, b) {
+function isSameDate(a: Date, b: Date) {
   return a.getFullYear() === b.getFullYear()
       && a.getMonth() === b.getMonth()
       && a.getDate() === b.getDate()
 }
 
-function isBeforeToday(date) {
+function isBeforeToday(date: Date) {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const target = new Date(date)
@@ -335,16 +342,16 @@ function syncDeadlineField() {
   }
 }
 
-function setDeadlineDate(value) {
+function setDeadlineDate(value: Date) {
   deadlineDate.value = isBeforeToday(value) ? new Date() : new Date(value)
   syncDeadlineField()
 }
 
-function onDeadlineDateChange(value) {
+function onDeadlineDateChange(value: Date) {
   setDeadlineDate(value)
 }
 
-function shiftDeadlineMonth(offset) {
+function shiftDeadlineMonth(offset: number) {
   const current = deadlineDate.value
   setDeadlineDate(new Date(current.getFullYear(), current.getMonth() + offset, 1))
 }
@@ -360,7 +367,7 @@ function initDeadline() {
 
 initDeadline()
 
-function beforeUpload(file) {
+function beforeUpload(file: File) {
   if (file.size > 5 * 1024 * 1024) {
     showErrorMessage('取件凭证图片不能超过5MB')
     return false
@@ -368,7 +375,7 @@ function beforeUpload(file) {
   return true
 }
 
-function onFileChange(file) {
+function onFileChange(file: UploadFile) {
   // 二次校验文件大小（处理某些绕过 beforeUpload 的场景）
   if (file.raw && file.raw.size > 5 * 1024 * 1024) {
     showErrorMessage('取件凭证图片不能超过5MB')
@@ -380,7 +387,7 @@ function onFileChange(file) {
     credentialFormRef.value?.validateField('pickupCredential')
     return
   }
-  credentialFile.value = file.raw
+  credentialFile.value = file.raw ?? null
   form.pickupCredential = file.raw || null
   // 更新文件列表，控制按钮显隐（只保留当前文件）
   credentialFileList.value = [file]
@@ -394,14 +401,14 @@ function onFileRemove() {
   credentialFormRef.value?.validateField('pickupCredential')
 }
 
-async function handleSubmit(event) {
-  event?.currentTarget?.blur?.()
+async function handleSubmit(event?: Event) {
+  if (event?.currentTarget instanceof HTMLElement) event.currentTarget.blur()
   if (loading.value) return
   loading.value = true
   try {
     const [basicValid, credentialValid] = await Promise.all([
-      formRef.value.validate().catch(() => false),
-      credentialFormRef.value.validate().catch(() => false)
+      formRef.value?.validate().catch(() => false),
+      credentialFormRef.value?.validate().catch(() => false)
     ])
     if (!basicValid || !credentialValid) return
     if (form.rewardType === 'PAID' && (!form.rewardAmount || form.rewardAmount < 1 || form.rewardAmount > 200)) {
@@ -417,18 +424,18 @@ async function handleSubmit(event) {
       return
     }
 
-    const fd = new FormData()
-    fd.append('campus', form.campus)
-    fd.append('pickupLocation', form.pickupLocation)
-    fd.append('deliveryLocation', form.deliveryLocation)
-    fd.append('itemDescription', form.itemDescription)
-    fd.append('rewardType', form.rewardType)
-    fd.append('acceptDeadline', form.acceptDeadline)
-    if (form.rewardType === 'PAID') {
-      fd.append('rewardAmount', String(form.rewardAmount))
+    if (!form.campus) return
+    const data: FormBody<'publish', 'pickupCredential'> = {
+      campus: form.campus,
+      pickupLocation: form.pickupLocation,
+      deliveryLocation: form.deliveryLocation,
+      itemDescription: form.itemDescription,
+      rewardType: form.rewardType,
+      acceptDeadline: form.acceptDeadline,
+      pickupCredential: credentialFile.value
     }
-    fd.append('pickupCredential', credentialFile.value)
-    const res = await createPickup(fd)
+    if (form.rewardType === 'PAID') data.rewardAmount = form.rewardAmount
+    const res = await createPickup(data)
     createdId.value = res?.pickupId
     showSuccessMessage('发布成功')
     goDetail()

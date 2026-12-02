@@ -15,15 +15,12 @@
   </span>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { RatingLevel } from '@/api/types'
+
 import { computed } from 'vue'
 
-const props = defineProps({
-  level: {
-    type: String,
-    default: ''
-  }
-})
+const props = defineProps<{ level: RatingLevel }>()
 
 const label = computed(() => {
   const map = { GOOD: '好评', NEUTRAL: '中评', BAD: '差评' }

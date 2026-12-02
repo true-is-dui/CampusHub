@@ -1,3 +1,4 @@
+import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
@@ -11,7 +12,7 @@ vi.mock('../src/api/pickup', () => ({ createPickup: vi.fn() }))
 vi.mock('../src/utils/message', () => ({ showErrorMessage: vi.fn(), showSuccessMessage: vi.fn() }))
 
 describe('pickup publication', () => {
-  let wrapper
+  let wrapper: VueWrapper
   beforeEach(() => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:credential')
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
@@ -50,32 +51,32 @@ describe('pickup publication', () => {
   })
 
   it('sends the unpaid multipart contract and opens the created pickup', async () => {
-    createPickup.mockResolvedValue({ pickupId: 42 })
+    vi.mocked(createPickup).mockResolvedValue({ pickupId: '42', status: 'WAITING_ACCEPT' })
     await fill()
     await submit()
     expect(createPickup).toHaveBeenCalledOnce()
-    const data = createPickup.mock.calls[0][0]
-    expect(data).toBeInstanceOf(FormData)
-    expect(Object.fromEntries([...data].filter(([key]) => !['pickupCredential', 'acceptDeadline'].includes(key))))
-      .toEqual({ campus: 'XIANLIN', pickupLocation: '校园驿站', deliveryLocation: '宿舍楼', itemDescription: '书籍', rewardType: 'UNPAID' })
-    expect(data.get('pickupCredential').name).toBe('pickup.png')
-    expect(data.has('rewardAmount')).toBe(false)
-    expect(data.get('acceptDeadline')).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/)
-    expect(new Date(data.get('acceptDeadline')).getTime()).toBeGreaterThan(Date.now())
+    const data = vi.mocked(createPickup).mock.calls[0]![0]
+    expect(data).toMatchObject({ campus: 'XIANLIN', pickupLocation: '校园驿站',
+      deliveryLocation: '宿舍楼', itemDescription: '书籍', rewardType: 'UNPAID' })
+    expect(data.pickupCredential).toBeInstanceOf(File)
+    expect((data.pickupCredential as File).name).toBe('pickup.png')
+    expect(data).not.toHaveProperty('rewardAmount')
+    expect(data.acceptDeadline).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/)
+    expect(new Date(data.acceptDeadline).getTime()).toBeGreaterThan(Date.now())
     expect(push).toHaveBeenCalledWith('/pickup/42')
   })
 
   it('includes integer points only for a paid pickup', async () => {
-    createPickup.mockResolvedValue({ pickupId: 43 })
+    vi.mocked(createPickup).mockResolvedValue({ pickupId: '43', status: 'WAITING_ACCEPT' })
     await fill()
     await wrapper.get('input[type="radio"][value="PAID"]').setValue(true)
     await submit()
-    expect(createPickup.mock.calls[0][0].get('rewardType')).toBe('PAID')
-    expect(createPickup.mock.calls[0][0].get('rewardAmount')).toBe('5')
+    expect(vi.mocked(createPickup).mock.calls[0]![0].rewardType).toBe('PAID')
+    expect(vi.mocked(createPickup).mock.calls[0]![0].rewardAmount).toBe(5)
   })
 
   it('keeps the form available for retry after a publication failure', async () => {
-    createPickup.mockRejectedValueOnce(new Error('Insufficient points')).mockResolvedValueOnce({ pickupId: 44 })
+    vi.mocked(createPickup).mockRejectedValueOnce(new Error('Insufficient points')).mockResolvedValueOnce({ pickupId: '44', status: 'WAITING_ACCEPT' })
     await fill()
     await submit()
     expect(push).not.toHaveBeenCalled()
@@ -86,7 +87,7 @@ describe('pickup publication', () => {
   })
 
   it('submits only once when clicked twice during asynchronous validation', async () => {
-    createPickup.mockResolvedValue({ pickupId: 45 })
+    vi.mocked(createPickup).mockResolvedValue({ pickupId: '45', status: 'WAITING_ACCEPT' })
     await fill()
     const button = wrapper.get('.publish-submit-button')
     await Promise.all([button.trigger('click'), button.trigger('click')])

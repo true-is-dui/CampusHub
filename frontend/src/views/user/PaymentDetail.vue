@@ -151,7 +151,10 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { Schema, Query } from '@/api/types'
+
+import { ApiError } from '@/api/error'
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { getPointTransactions } from '@/api/points'
@@ -159,8 +162,8 @@ import { storeToRefs } from 'pinia'
 import { useUserStore } from '@/store/user'
 
 const loading = ref(false)
-const typeFilter = ref('')
-const list = ref([])
+const typeFilter = ref<Schema<'PointTransactionItem'>['type'] | ''>('')
+const list = ref<Schema<'PointTransactionItem'>[]>([])
 const checkInFlipping = ref(false)
 const POINT_STATUS_UPDATED_EVENT = 'campushub:point-status-updated'
 const LAST_BALANCE_STORAGE_PREFIX = 'campushub:last-point-balance'
@@ -189,7 +192,7 @@ function balanceStorageKey() {
   return userId ? `${LAST_BALANCE_STORAGE_PREFIX}:${userId}` : LAST_BALANCE_STORAGE_PREFIX
 }
 
-function normalizeBalance(value, fallback = 0) {
+function normalizeBalance(value: unknown, fallback = 0) {
   const numeric = Number(value)
   if (!Number.isFinite(numeric) || numeric < 0) return fallback
   return Math.trunc(numeric)
@@ -203,7 +206,7 @@ function readStoredBalance() {
   }
 }
 
-function saveStoredBalance(balance) {
+function saveStoredBalance(balance: number) {
   try {
     localStorage.setItem(balanceStorageKey(), String(balance))
   } catch {
@@ -222,7 +225,7 @@ const balanceFontSize = computed(() => {
   return Math.max(22, Math.min(36, Math.floor(118 / (digitCount * 0.58))))
 })
 
-function updatePointBalance(nextBalance) {
+function updatePointBalance(nextBalance: number | undefined) {
   const normalized = normalizeBalance(nextBalance, pointBalance.value)
   pointBalance.value = normalized
   displayedBalance.value = normalized
@@ -233,21 +236,21 @@ watch(() => userStore.userInfo?.pointBalance, balance => {
   if (userStore.userInfo?.userId === balanceOwnerId) updatePointBalance(balance)
 }, { immediate: true })
 
-function getBalanceDigitStyle(digit, index) {
+function getBalanceDigitStyle(digit: number, index: number) {
   return {
     transform: `translateY(-${digit}em)`,
     transitionDelay: `${index * 35}ms`
   }
 }
 
-function formatTime(dateStr) {
+function formatTime(dateStr: string | null | undefined) {
   if (!dateStr) return ''
   const d = new Date(dateStr)
-  const pad = (n) => String(n).padStart(2, '0')
+  const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 
-function normalizePointAmount(amount) {
+function normalizePointAmount(amount: number | null) {
   if (amount == null) return null
   const n = Number(amount)
   if (Number.isNaN(n)) return null
@@ -258,11 +261,11 @@ function checkInRewardText(points = checkInPoints.value) {
   return points == null ? '签到领取积分' : `积分+${points}`
 }
 
-function getTypeLabel(type) {
+function getTypeLabel(type: Schema<'PointTransactionItem'>['type']) {
   return typeLabelMap[type] || type
 }
 
-function getTypeTag(type) {
+function getTypeTag(type: Schema<'PointTransactionItem'>['type']) {
   if (type === 'SPEND_PUBLISH') return 'danger'
   if (type === 'REFUND_CANCEL') return 'warning'
   return 'success'
@@ -289,7 +292,7 @@ async function loadBalance() {
 async function loadList() {
   loading.value = true
   try {
-    const params = {
+    const params: Query<'pointTransactions'> = {
       page: pagination.page,
       pageSize: pagination.pageSize
     }
@@ -315,8 +318,8 @@ function emitPointStatusUpdated() {
   }))
 }
 
-function handlePointStatusUpdated(event) {
-  if (event.detail?.source === 'points') return
+function handlePointStatusUpdated(event: Event) {
+  if ((event as CustomEvent<{ source: string }>).detail?.source === 'points') return
   loadBalance()
   loadList()
 }
@@ -344,7 +347,7 @@ async function handleCheckIn() {
       customClass: 'checkin-success-dialog'
     })
   } catch (err) {
-    if (err?.code === 'ALREADY_CHECKED_IN_TODAY') {
+    if (err instanceof ApiError && err.code === 'ALREADY_CHECKED_IN_TODAY') {
       emitPointStatusUpdated()
     }
   }

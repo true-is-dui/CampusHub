@@ -6,11 +6,12 @@
       </template>
     </el-page-header>
 
-    <UserPublicProfilePanel :user-id="route.params.id" />
+    <UserPublicProfilePanel :user-id="route.params.id as string" />
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+
 import { useRoute } from 'vue-router'
 import UserPublicProfilePanel from './UserPublicProfilePanel.vue'
 

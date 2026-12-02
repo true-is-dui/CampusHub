@@ -1,30 +1,12 @@
-import axios from 'axios'
+import axios, { AxiosError, type AxiosRequestConfig } from 'axios'
 import { showErrorMessage } from '../utils/message'
 import router from '../router'
 import { useUserStore } from '../store/user'
-
-export class ApiError extends Error {
-  constructor(body, status, config) {
-    super(body.message)
-    this.name = 'ApiError'
-    this.code = body.code
-    this.errors = body.errors
-    this.requestId = body.requestId
-    this.status = status
-    this.config = config
-  }
-}
-
-export function errorMessage(error) {
-  if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
-    return error.errors.map(item => item.field ? `${item.field}: ${item.message}` : item.message).join('；')
-  }
-  return error instanceof Error ? error.message : '请求失败'
-}
+import { ApiError, errorMessage, type ErrorBody } from './error'
 
 const request = axios.create({ baseURL: '/api/v1', timeout: 10000 })
 
-function expireSession(config) {
+function expireSession(config: AxiosRequestConfig) {
   const sentToken = config.headers?.Authorization
   const currentToken = localStorage.getItem('token')
   if (currentToken && sentToken === `Bearer ${currentToken}`) {
@@ -41,9 +23,16 @@ request.interceptors.request.use(config => {
   return config
 })
 
-function isErrorBody(body) {
-  return body && typeof body.code === 'string' && body.code !== 'SUCCESS'
-    && typeof body.message === 'string' && Array.isArray(body.errors) && typeof body.requestId === 'string'
+function isErrorBody(body: unknown): body is ErrorBody {
+  return typeof body === 'object' && body !== null
+    && 'code' in body && typeof body.code === 'string' && body.code !== 'SUCCESS'
+    && 'message' in body && typeof body.message === 'string'
+    && 'errors' in body && Array.isArray(body.errors)
+    && body.errors.every((item: unknown) => typeof item === 'object' && item !== null
+      && 'field' in item && (item.field === null || typeof item.field === 'string')
+      && 'message' in item && typeof item.message === 'string')
+    && 'requestId' in body && typeof body.requestId === 'string'
+    && 'data' in body && body.data === null
 }
 
 request.interceptors.response.use(response => {
@@ -51,22 +40,20 @@ request.interceptors.response.use(response => {
   const body = response.data
   if (response.status >= 200 && response.status < 300 && body?.code === 'SUCCESS') return body.data
   if (isErrorBody(body)) throw new ApiError(body, response.status, response.config)
-  const error = new Error('服务器响应格式不符合接口约定')
-  error.config = response.config
-  throw error
+  throw new AxiosError('服务器响应格式不符合接口约定', 'ERR_BAD_RESPONSE', response.config, response.request, response)
 })
 
-request.interceptors.response.use(undefined, async failure => {
+request.interceptors.response.use(undefined, async (failure: AxiosError<unknown> | ApiError) => {
   if (axios.isCancel(failure)) throw failure
-  const config = failure.config || failure.response?.config || {}
-  let body = failure.response?.data
+  const config = failure.config || {}
+  let body: unknown = failure instanceof ApiError ? undefined : failure.response?.data
   if (body instanceof Blob) {
     try { body = JSON.parse(await body.text()) } catch { body = undefined }
   }
   const error = failure instanceof ApiError ? failure
-    : isErrorBody(body) ? new ApiError(body, failure.response.status, config) : failure
+    : isErrorBody(body) ? new ApiError(body, failure.response?.status ?? 0, config) : failure
   if (error instanceof ApiError && error.code === 'AUTHENTICATION_REQUIRED') expireSession(config)
-  const silent = config.silentError || (error instanceof ApiError && config.silentCodes?.includes(error.code))
+  const silent = config.silentError || (error instanceof ApiError && config.silentCodes?.some(code => code === error.code))
   if (!silent) showErrorMessage(error instanceof ApiError ? errorMessage(error) : '请求失败，请检查网络或稍后重试')
   throw error
 })

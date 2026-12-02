@@ -120,7 +120,9 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { Schema, Query, Campus, PickupStatus, CancelReason, ParticipantRole } from '@/api/types'
+import type { TagProps } from 'element-plus'
 import { ref, reactive, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getMyPickups } from '@/api/pickup'
@@ -129,23 +131,25 @@ const route = useRoute()
 const router = useRouter()
 const loading = ref(false)
 
-const roleValues = ['PUBLISHER', 'ACCEPTOR']
-const statusValues = ['WAITING_ACCEPT', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']
+const roleValues: ParticipantRole[] = ['PUBLISHER', 'ACCEPTOR']
+function isRole(value: unknown): value is ParticipantRole { return roleValues.some(role => role === value) }
+const statusValues: PickupStatus[] = ['WAITING_ACCEPT', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']
+function isStatus(value: unknown): value is PickupStatus { return statusValues.some(status => status === value) }
 const pageSizeValues = [10, 20, 50]
 const myPickupsStateKey = 'campushub:my-pickups:return-state'
 const restoredState = readReturnState()
 
-const initialRole = roleValues.includes(route.query.role) ? route.query.role : restoredState?.role || ''
-const initialStatus = statusValues.includes(route.query.status) ? route.query.status : restoredState?.status || ''
+const initialRole = isRole(route.query.role) ? route.query.role : restoredState?.role || ''
+const initialStatus = isStatus(route.query.status) ? route.query.status : restoredState?.status || ''
 const initialPage = parsePositiveInt(route.query.page, restoredState?.page || 1)
 const initialPageSize = pageSizeValues.includes(Number(route.query.pageSize))
     ? Number(route.query.pageSize)
     : restoredState?.pageSize || 20
-const activeTab = ref(initialRole)
+const activeTab = ref<ParticipantRole | ''>(initialRole)
 const sidebarExpanded = ref(Boolean(initialRole))
 
-const statusFilter = ref(initialStatus)
-const list = ref([])
+const statusFilter = ref<PickupStatus | ''>(initialStatus)
+const list = ref<Schema<'PickupSummary'>[]>([])
 
 const pagination = reactive({
   page: initialPage,
@@ -159,7 +163,7 @@ const campusMap = {
   SUZHOU: '苏州校区',
   PUKOU: '浦口校区'
 }
-const campusLabel = (code) => campusMap[code] || code
+const campusLabel = (code: Campus) => campusMap[code] || code
 
 const statusMap = {
   WAITING_ACCEPT: '待接单',
@@ -168,7 +172,7 @@ const statusMap = {
   CANCELLED: '已取消'
 }
 
-const statusOptions = [
+const statusOptions: { label: string; value: PickupStatus | '' }[] = [
   { label: '全部', value: '' },
   { label: '待接单', value: 'WAITING_ACCEPT' },
   { label: '进行中', value: 'IN_PROGRESS' },
@@ -182,51 +186,52 @@ const cancelReasonMap = {
   SYSTEM_CANCELLED: '系统取消'
 }
 
-function getStatusLabel(status) {
+function getStatusLabel(status: PickupStatus) {
   return statusMap[status] || status
 }
 
-function cancelReasonLabel(reason) {
+function cancelReasonLabel(reason: CancelReason) {
   return cancelReasonMap[reason] || reason
 }
 
-function getTagType(status) {
-  const map = {
+function getTagType(status: PickupStatus) {
+  const map: Record<PickupStatus, TagProps['type']> = {
     WAITING_ACCEPT: 'info',
-    IN_PROGRESS: '',
+    IN_PROGRESS: 'primary',
     COMPLETED: 'success',
     CANCELLED: 'danger'
   }
   return map[status] || 'info'
 }
 
-function formatTime(dateStr) {
+function formatTime(dateStr: string | null | undefined) {
   if (!dateStr) return ''
   const d = new Date(dateStr)
   const now = new Date()
-  const diff = now - d
+  const diff = now.getTime() - d.getTime()
   if (diff < 60000) return '刚刚'
   if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
   if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-function parsePositiveInt(value, fallback) {
+function parsePositiveInt(value: unknown, fallback: number) {
   const parsed = Number(value)
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
 }
 
-function readReturnState() {
+function readReturnState(): { role: ParticipantRole | ''; status: PickupStatus | ''; page: number; pageSize: number } | null {
   try {
     const raw = sessionStorage.getItem(myPickupsStateKey)
     sessionStorage.removeItem(myPickupsStateKey)
     if (!raw) return null
-    const parsed = JSON.parse(raw)
+    const parsed: unknown = JSON.parse(raw)
+    if (typeof parsed !== 'object' || parsed === null) return null
     return {
-      role: roleValues.includes(parsed.role) ? parsed.role : '',
-      status: statusValues.includes(parsed.status) ? parsed.status : '',
-      page: parsePositiveInt(parsed.page, 1),
-      pageSize: pageSizeValues.includes(Number(parsed.pageSize)) ? Number(parsed.pageSize) : 20
+      role: 'role' in parsed && isRole(parsed.role) ? parsed.role : '',
+      status: 'status' in parsed && isStatus(parsed.status) ? parsed.status : '',
+      page: parsePositiveInt('page' in parsed ? parsed.page : undefined, 1),
+      pageSize: 'pageSize' in parsed && pageSizeValues.includes(Number(parsed.pageSize)) ? Number(parsed.pageSize) : 20
     }
   } catch {
     return null
@@ -252,7 +257,7 @@ function onFilterChange() {
   loadList()
 }
 
-function setRole(role) {
+function setRole(role: ParticipantRole) {
   if (activeTab.value === role && sidebarExpanded.value) return
   activeTab.value = role
   pagination.page = 1
@@ -262,7 +267,7 @@ function setRole(role) {
   loadList()
 }
 
-function setStatus(status) {
+function setStatus(status: PickupStatus | '') {
   if (statusFilter.value === status) return
   statusFilter.value = status
   onFilterChange()
@@ -281,7 +286,7 @@ async function loadList() {
   if (!activeTab.value) return
   loading.value = true
   try {
-    const params = {
+    const params: Query<'myPickups'> = {
       role: activeTab.value,
       page: pagination.page,
       pageSize: pagination.pageSize
@@ -299,7 +304,7 @@ async function loadList() {
   }
 }
 
-function goDetail(id) {
+function goDetail(id: string) {
   saveReturnState()
   router.push(`/pickup/${id}`)
 }

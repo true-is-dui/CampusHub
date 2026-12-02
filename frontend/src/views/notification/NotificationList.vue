@@ -52,7 +52,9 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { Schema } from '@/api/types'
+
 import { ref, reactive, onMounted, inject } from 'vue'
 import { useRouter } from 'vue-router'
 import { getNotifications, markRead } from '@/api/notification'
@@ -60,7 +62,7 @@ import { getNotifications, markRead } from '@/api/notification'
 const emit = defineEmits(['navigate'])
 const router = useRouter()
 const loading = ref(false)
-const notifications = ref([])
+const notifications = ref<Schema<'NotificationItem'>[]>([])
 
 const pagination = reactive({
   page: 1,
@@ -76,15 +78,15 @@ const typeLabelMap = {
   EVALUATION: '评价通知'
 }
 
-function getTypeLabel(type) {
+function getTypeLabel(type: Schema<'NotificationItem'>['type']) {
   return typeLabelMap[type] || type || '通知'
 }
 
-function formatTime(dateStr) {
+function formatTime(dateStr: string | null | undefined) {
   if (!dateStr) return ''
   const d = new Date(dateStr)
   const now = new Date()
-  const diff = now - d
+  const diff = now.getTime() - d.getTime()
   if (diff < 60000) return '刚刚'
   if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
   if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
@@ -108,9 +110,9 @@ async function loadNotifications() {
 }
 
 // 注入 Layout 提供的刷新未读数方法
-const refreshUnreadCount = inject('refreshUnreadCount', null)
+const refreshUnreadCount = inject<() => Promise<void> | void>('refreshUnreadCount')
 
-async function handleRead(item) {
+async function handleRead(item: Schema<'NotificationItem'>) {
   if (item.readStatus === 'UNREAD') {
     try {
       await markRead(item.notificationId)

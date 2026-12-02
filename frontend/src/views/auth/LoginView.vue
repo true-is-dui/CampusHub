@@ -2,6 +2,6 @@
   <AuthDialog initial-mode="login" />
 </template>
 
-<script setup>
+<script setup lang="ts">
 import AuthDialog from './AuthDialog.vue'
 </script>

@@ -2,7 +2,7 @@ import { ElMessage } from 'element-plus'
 
 const MESSAGE_OFFSET = 84
 
-export function showErrorMessage(message) {
+export function showErrorMessage(message: string) {
   ElMessage({
     message,
     type: 'error',
@@ -10,7 +10,7 @@ export function showErrorMessage(message) {
   })
 }
 
-export function showSuccessMessage(message) {
+export function showSuccessMessage(message: string) {
   ElMessage({
     message,
     type: 'success',

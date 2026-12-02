@@ -125,7 +125,8 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { FormInstance, FormRules, FormItemRule } from 'element-plus'
 import { nextTick, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -133,27 +134,18 @@ import { login, register } from '@/api/auth'
 import { useUserStore } from '@/store/user'
 import brandLogo from '@/assets/brand-logo.png'
 
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false
-  },
-  initialMode: {
-    type: String,
-    default: 'login'
-  },
-  redirectTo: {
-    type: String,
-    default: '/hall'
-  }
-})
-const emit = defineEmits(['update:modelValue', 'success'])
+const props = withDefaults(defineProps<{
+  modelValue?: boolean
+  initialMode?: 'login' | 'register'
+  redirectTo?: string
+}>(), { modelValue: false, initialMode: 'login', redirectTo: '/hall' })
+const emit = defineEmits<{ 'update:modelValue': [value: boolean]; success: [] }>()
 
 const router = useRouter()
 const userStore = useUserStore()
 const mode = ref(props.initialMode)
-const loginFormRef = ref(null)
-const registerFormRef = ref(null)
+const loginFormRef = ref<FormInstance>()
+const registerFormRef = ref<FormInstance>()
 const loginLoading = ref(false)
 const registerLoading = ref(false)
 
@@ -200,7 +192,7 @@ const passwordRules = [
   }
 ]
 
-const validateConfirmPassword = (rule, value, callback) => {
+const validateConfirmPassword: NonNullable<FormItemRule['validator']> = (_rule, value, callback) => {
   if (value !== registerForm.password) {
     callback(new Error('两次输入的密码不一致'))
   } else {
@@ -208,12 +200,12 @@ const validateConfirmPassword = (rule, value, callback) => {
   }
 }
 
-const loginRules = {
+const loginRules: FormRules = {
   username: usernameRules,
   password: passwordRules
 }
 
-const registerRules = {
+const registerRules: FormRules = {
   username: usernameRules,
   password: passwordRules,
   confirmPassword: [
@@ -244,7 +236,7 @@ function resetAuthForms() {
   resetRegisterForm()
 }
 
-function setMode(value) {
+function setMode(value: 'login' | 'register') {
   if (!['login', 'register'].includes(value)) return
   mode.value = value
   if (value === 'login') {
@@ -258,7 +250,7 @@ async function handleLogin() {
   if (loginLoading.value) return
   loginLoading.value = true
   try {
-    const valid = await loginFormRef.value.validate().catch(() => false)
+    const valid = await loginFormRef.value?.validate().catch(() => false)
     if (!valid) return
     const res = await login({ username: loginForm.username, password: loginForm.password })
     userStore.setToken(res.token)
@@ -280,7 +272,7 @@ async function handleRegister() {
   if (registerLoading.value) return
   registerLoading.value = true
   try {
-    const valid = await registerFormRef.value.validate().catch(() => false)
+    const valid = await registerFormRef.value?.validate().catch(() => false)
     if (!valid) return
     await register({ username: registerForm.username, password: registerForm.password })
     ElMessage.success('注册成功，请登录')

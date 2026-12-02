@@ -133,21 +133,23 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { Schema, Query } from '@/api/types'
+import type { FormInstance, FormRules, TagProps } from 'element-plus'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getVerificationReviews, handleReview, getReviewImage } from '@/api/admin'
 
 const loading = ref(false)
 const handling = ref(false)
-const statusFilter = ref('')
-const list = ref([])
+const statusFilter = ref<Schema<'VerificationReviewSummary'>['status'] | ''>('')
+const list = ref<Schema<'VerificationReviewSummary'>[]>([])
 const imageDialogVisible = ref(false)
 const imageLoading = ref(false)
 const rejectDialogVisible = ref(false)
-const currentReviewId = ref(null)
+const currentReviewId = ref<string | null>(null)
 const rejectForm = reactive({ reason: '' })
-const rejectFormRef = ref(null)
+const rejectFormRef = ref<FormInstance>()
 
 const previewImageUrl = ref('')
 
@@ -157,7 +159,7 @@ const pagination = reactive({
   total: 0
 })
 
-const rejectRules = {
+const rejectRules: FormRules = {
   reason: [
     { required: true, message: '请输入拒绝原因', trigger: 'blur' },
     { min: 1, max: 200, message: '拒绝原因为1-200个字符', trigger: 'blur' }
@@ -170,12 +172,12 @@ const statusLabelMap = {
   REJECTED: '已拒绝'
 }
 
-function getStatusLabel(status) {
+function getStatusLabel(status: Schema<'VerificationReviewSummary'>['status']) {
   return statusLabelMap[status] || status
 }
 
-function getStatusTagType(status) {
-  const map = {
+function getStatusTagType(status: Schema<'VerificationReviewSummary'>['status']) {
+  const map: Record<Schema<'VerificationReviewSummary'>['status'], TagProps['type']> = {
     PENDING: 'warning',
     APPROVED: 'success',
     REJECTED: 'danger'
@@ -183,13 +185,13 @@ function getStatusTagType(status) {
   return map[status] || 'info'
 }
 
-function formatTime(dateStr) {
+function formatTime(dateStr: string | null | undefined) {
   if (!dateStr) return ''
   const d = new Date(dateStr)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-async function showImage(row) {
+async function showImage(row: Schema<'VerificationReviewSummary'>) {
   currentReviewId.value = row.id
   imageDialogVisible.value = true
   imageLoading.value = true
@@ -233,7 +235,7 @@ function onPageSizeChange() {
 async function loadList() {
   loading.value = true
   try {
-    const params = {
+    const params: Query<'queryReviews'> = {
       page: pagination.page,
       pageSize: pagination.pageSize
     }
@@ -248,7 +250,7 @@ async function loadList() {
   }
 }
 
-async function handleApprove(row) {
+async function handleApprove(row: Schema<'VerificationReviewSummary'>) {
   try {
     await ElMessageBox.confirm(
         `确定通过用户「${row.username}（${row.realName}）」的实名认证吗？`,
@@ -268,7 +270,7 @@ async function handleApprove(row) {
   }
 }
 
-function showRejectDialog(row) {
+function showRejectDialog(row: Schema<'VerificationReviewSummary'>) {
   currentReviewId.value = row.id
   rejectForm.reason = ''
   rejectFormRef.value?.resetFields()
@@ -276,8 +278,8 @@ function showRejectDialog(row) {
 }
 
 async function handleReject() {
-  if (!rejectFormRef.value) return
-  const valid = await rejectFormRef.value.validate().catch(() => false)
+  if (!rejectFormRef.value || !currentReviewId.value) return
+  const valid = await rejectFormRef.value?.validate().catch(() => false)
   if (!valid) return
 
   handling.value = true

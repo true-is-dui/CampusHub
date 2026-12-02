@@ -168,7 +168,10 @@
   </el-container>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { Schema } from '@/api/types'
+import type { TagProps, MenuInstance } from 'element-plus'
+import { ApiError } from '@/api/error'
 import { ref, computed, nextTick, onMounted, onUnmounted, watch, provide } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
@@ -187,12 +190,12 @@ const unreadCount = ref(0)
 const userPopoverVisible = ref(false)
 const notificationDrawerVisible = ref(false)
 const authDialogVisible = ref(false)
-const authDialogMode = ref('login')
+const authDialogMode = ref<'login' | 'register'>('login')
 const authLoginSucceeded = ref(false)
 const { checkedIn, checkInStatusLoaded, checkInLoading } = storeToRefs(userStore)
-const navMenuRef = ref(null)
-let pollTimer = null
-let userPopoverTimer = null
+const navMenuRef = ref<MenuInstance>()
+let pollTimer: ReturnType<typeof setInterval> | null = null
+let userPopoverTimer: ReturnType<typeof setTimeout> | null = null
 const POINT_STATUS_UPDATED_EVENT = 'campushub:point-status-updated'
 const MY_PICKUPS_RETURN_STATE_KEY = 'campushub:my-pickups:return-state'
 
@@ -242,18 +245,18 @@ const authStatusLabel = computed(() => {
     APPROVED: '已认证',
     REJECTED: '认证失败'
   }
-  return map[userStore.userInfo?.authStatus] || '未知'
+  return userStore.userInfo ? map[userStore.userInfo.authStatus] : '未知'
 })
 
 const authTagType = computed(() => {
   if (userStore.userInfo?.role === 'ADMIN') return ''
-  const map = {
+  const map: Record<Schema<'UserMeResponse'>['authStatus'], TagProps['type']> = {
     UNVERIFIED: 'info',
     REVIEWING: 'warning',
-    APPROVED: '',
+    APPROVED: 'primary',
     REJECTED: 'danger'
   }
-  return map[userStore.userInfo?.authStatus] || 'info'
+  return userStore.userInfo ? map[userStore.userInfo.authStatus] : 'info'
 })
 
 function hasMyPickupsReturnState() {
@@ -268,7 +271,7 @@ function syncNavMenuActive(index = activeMenu.value) {
   nextTick(() => {
     navMenuRef.value?.updateActiveIndex(index)
     const focusedElement = document.activeElement
-    if (focusedElement?.closest?.('.nav-menu')) {
+    if (focusedElement instanceof HTMLElement && focusedElement.closest('.nav-menu')) {
       focusedElement.blur()
     }
   })
@@ -343,7 +346,7 @@ function closeNotificationDrawer() {
   notificationDrawerVisible.value = false
 }
 
-function openAuthDialog(mode) {
+function openAuthDialog(mode: 'login' | 'register') {
   authDialogMode.value = mode
   authLoginSucceeded.value = false
   if (route.path !== '/hall') {
@@ -373,7 +376,7 @@ function handlePublishClick() {
   router.push('/publish')
 }
 
-function formatCheckInReward(points) {
+function formatCheckInReward(points: number | null) {
   return points == null ? '积分已到账' : `积分+${points}`
 }
 
@@ -385,7 +388,7 @@ async function loadCheckInStatus() {
   }
 }
 
-function emitPointStatusUpdated(earnedPoints = null) {
+function emitPointStatusUpdated(earnedPoints: number | null = null) {
   window.dispatchEvent(new CustomEvent(POINT_STATUS_UPDATED_EVENT, {
     detail: {
       source: 'layout',
@@ -394,8 +397,8 @@ function emitPointStatusUpdated(earnedPoints = null) {
   }))
 }
 
-function handlePointStatusUpdated(event) {
-  if (event.detail?.source === 'layout') return
+function handlePointStatusUpdated(event: Event) {
+  if ((event as CustomEvent<{ source: string }>).detail?.source === 'layout') return
   loadCheckInStatus()
 }
 
@@ -411,7 +414,7 @@ async function handleCheckIn() {
       customClass: 'checkin-success-dialog'
     })
   } catch (err) {
-    if (err?.code === 'ALREADY_CHECKED_IN_TODAY') emitPointStatusUpdated()
+    if (err instanceof ApiError && err.code === 'ALREADY_CHECKED_IN_TODAY') emitPointStatusUpdated()
   }
 }
 

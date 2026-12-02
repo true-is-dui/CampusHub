@@ -80,25 +80,7 @@
         </el-form>
       </el-card>
 
-      <!-- 已有评价：展示对方的评价 -->
-      <el-card v-else-if="eligibility.evaluation" class="evaluation-card" shadow="never">
-        <div class="reviewee-info">
-          <div class="reviewee-identity">
-            <el-avatar :size="48" :src="avatarUrl" icon="UserFilled" />
-            <div class="reviewee-text">
-              <span class="reviewee-name">{{ eligibility.reviewee?.nickname || '匿名用户' }}</span>
-              <span class="reviewee-label">对您的评价</span>
-            </div>
-          </div>
-          <RatingTag :level="eligibility.evaluation.ratingLevel" size="large" class="eval-rating-tag" />
-        </div>
-        <div class="eval-display">
-          <p class="eval-content">{{ eligibility.evaluation.content }}</p>
-          <p class="eval-time">{{ formatTime(eligibility.evaluation.createdAt) }}</p>
-        </div>
-      </el-card>
-
-      <!-- 不可评价且无已有评价 -->
+      <!-- 不可评价 -->
       <el-card v-else class="evaluation-card" shadow="never">
         <el-result
             icon="info"
@@ -110,7 +92,9 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { Schema, JsonBody, ParticipantRole } from '@/api/types'
+
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -123,22 +107,22 @@ const route = useRoute()
 const router = useRouter()
 const loading = ref(true)
 const submitting = ref(false)
-const eligibility = ref(null)
-const receivedEvaluation = ref(null)
+const eligibility = ref<Schema<'EvaluationEligibility'> | null>(null)
+const receivedEvaluation = ref<Schema<'ReceivedEvaluationDetail'> | null>(null)
 const avatarUrl = ref('')
 
 const receivedMode = computed(() => route.query.mode === 'received')
 const pageTitle = computed(() => receivedMode.value ? '收到的评价' : '评价')
 
-const evalForm = reactive({
+const evalForm = reactive<JsonBody<'submitEvaluation'>>({
   ratingLevel: 'GOOD',
   content: ''
 })
 
-function formatTime(dateStr) {
+function formatTime(dateStr: string | null | undefined) {
   if (!dateStr) return ''
   const d = new Date(dateStr)
-  const pad = (n) => String(n).padStart(2, '0')
+  const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
@@ -146,18 +130,18 @@ function goPickupDetail() {
   router.push(`/pickup/${route.params.pickupId}`)
 }
 
-function roleLabel(role) {
+function roleLabel(role: ParticipantRole) {
   const map = { PUBLISHER: '发布者', ACCEPTOR: '接单者' }
   return map[role] || role
 }
 
-function getReviewerRole(revieweeRole) {
+function getReviewerRole(revieweeRole: ParticipantRole) {
   if (revieweeRole === 'PUBLISHER') return 'ACCEPTOR'
   if (revieweeRole === 'ACCEPTOR') return 'PUBLISHER'
   return revieweeRole
 }
 
-function rolePillClass(role) {
+function rolePillClass(role: ParticipantRole) {
   return role === 'PUBLISHER' ? 'role-pill--publisher' : 'role-pill--acceptor'
 }
 
@@ -166,10 +150,10 @@ const reasonMap = {
   NOT_COMPLETED: '代取服务尚未完成，完成后才能评价',
   NOT_PARTICIPANT: '您不是该代取服务的参与者，无法评价',
   ALREADY_EVALUATED: '您已经评价过该服务',
-  ACCOUNT_NOT_ALLOWED: '当前账号状态不允许评价'
+
 }
 const reasonLabel = computed(() => {
-  return reasonMap[eligibility.value?.reason] || eligibility.value?.reason || '无法评价'
+  return eligibility.value?.reason ? reasonMap[eligibility.value.reason] : '无法评价'
 })
 
 function revokeAvatar() {
@@ -179,7 +163,7 @@ function revokeAvatar() {
   }
 }
 
-async function loadAvatar(userId) {
+async function loadAvatar(userId: string | undefined) {
   revokeAvatar()
   if (!userId) return
   try {
@@ -191,7 +175,7 @@ async function loadAvatar(userId) {
 async function loadReceivedEvaluation() {
   loading.value = true
   try {
-    const res = await getReceivedEvaluation(route.params.pickupId)
+    const res = await getReceivedEvaluation((route.params.pickupId as string))
     receivedEvaluation.value = res
     await loadAvatar(res?.reviewer?.userId)
   } catch {
@@ -204,7 +188,7 @@ async function loadReceivedEvaluation() {
 async function loadEligibility() {
   loading.value = true
   try {
-    const pickupId = route.params.pickupId
+    const pickupId = route.params.pickupId as string
     const res = await getEvaluationEligibility(pickupId)
     eligibility.value = res
 
@@ -230,7 +214,7 @@ async function handleSubmit() {
 
   submitting.value = true
   try {
-    await submitEvaluation(route.params.pickupId, evalForm)
+    await submitEvaluation(route.params.pickupId as string, evalForm)
     ElMessage.success('评价成功')
     router.push(`/pickup/${route.params.pickupId}`)
   } catch {

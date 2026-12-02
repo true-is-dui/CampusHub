@@ -1,15 +1,12 @@
+import { user, deferred } from './fixtures'
+import type { Result } from '../src/api/types'
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useUserStore } from '../src/store/user'
 import { getMe, getUserAvatar } from '../src/api/user'
 
 vi.mock('../src/api/user', () => ({ getMe: vi.fn(), getUserAvatar: vi.fn() }))
-
-function deferred() {
-  let resolve, reject
-  const promise = new Promise((yes, no) => { resolve = yes; reject = no })
-  return { promise, resolve, reject }
-}
 
 describe('user session', () => {
   beforeEach(() => {
@@ -22,7 +19,7 @@ describe('user session', () => {
   it('restores the saved token and derives permissions from the loaded user', async () => {
     localStorage.setItem('token', 'saved')
     const store = useUserStore()
-    getMe.mockResolvedValue({ userId: 1, role: 'ADMIN', authStatus: 'APPROVED' })
+    vi.mocked(getMe).mockResolvedValue(user({ userId: '1', role: 'ADMIN', authStatus: 'APPROVED' }))
     await store.fetchUserInfo()
     expect(store.isLoggedIn).toBe(true)
     expect(store.isAdmin).toBe(true)
@@ -32,7 +29,7 @@ describe('user session', () => {
   it('clears an invalid current session', async () => {
     const store = useUserStore()
     store.setToken('expired')
-    getMe.mockRejectedValue(new Error('Unauthorized'))
+    vi.mocked(getMe).mockRejectedValue(new Error('Unauthorized'))
     expect(await store.fetchUserInfo()).toBeNull()
     expect(store.isLoggedIn).toBe(false)
     expect(localStorage.getItem('token')).toBeNull()
@@ -41,11 +38,11 @@ describe('user session', () => {
   it('does not restore user data when a request finishes after logout', async () => {
     const store = useUserStore()
     store.setToken('old')
-    const pending = deferred()
-    getMe.mockReturnValue(pending.promise)
+    const pending = deferred<Result<'getCurrentUser'>>()
+    vi.mocked(getMe).mockReturnValue(pending.promise)
     const request = store.fetchUserInfo()
     store.clearToken()
-    pending.resolve({ userId: 1, role: 'ADMIN' })
+    pending.resolve(user({ userId: '1', role: 'ADMIN' }))
     expect(await request).toBeNull()
     expect(store.userInfo).toBeNull()
     expect(store.isAdmin).toBe(false)
@@ -54,22 +51,22 @@ describe('user session', () => {
   it('does not overwrite a new account with the previous account response', async () => {
     const store = useUserStore()
     store.setToken('old')
-    const old = deferred()
-    getMe.mockReturnValueOnce(old.promise).mockResolvedValueOnce({ userId: 2 })
+    const old = deferred<Result<'getCurrentUser'>>()
+    vi.mocked(getMe).mockReturnValueOnce(old.promise).mockResolvedValueOnce(user({ userId: '2' }))
     const request = store.fetchUserInfo()
     store.setToken('new')
     await store.fetchUserInfo()
-    old.resolve({ userId: 1 })
+    old.resolve(user({ userId: '1' }))
     await request
-    expect(store.userInfo.userId).toBe(2)
+    expect(store.userInfo?.userId).toBe('2')
     expect(store.token).toBe('new')
   })
 
   it('does not clear a new login when the previous account request fails', async () => {
     const store = useUserStore()
     store.setToken('old')
-    const old = deferred()
-    getMe.mockReturnValue(old.promise)
+    const old = deferred<Result<'getCurrentUser'>>()
+    vi.mocked(getMe).mockReturnValue(old.promise)
     const request = store.fetchUserInfo()
     store.setToken('new')
     old.reject(new Error('Unauthorized'))
@@ -81,7 +78,7 @@ describe('user session', () => {
   it('clears old profile and releases its avatar when switching accounts', () => {
     const store = useUserStore()
     store.setToken('old')
-    store.userInfo = { userId: 1 }
+    store.userInfo = user({ userId: '1' })
     store.updateAvatarUrl('blob:old')
     store.setToken('new')
     expect(store.userInfo).toBeNull()
@@ -99,9 +96,9 @@ describe('user session', () => {
   it('ignores an avatar response from a logged out session', async () => {
     const store = useUserStore()
     store.setToken('old')
-    store.userInfo = { userId: 1 }
-    const pending = deferred()
-    getUserAvatar.mockReturnValue(pending.promise)
+    store.userInfo = user({ userId: '1' })
+    const pending = deferred<Blob>()
+    vi.mocked(getUserAvatar).mockReturnValue(pending.promise)
     const request = store.loadAvatar()
     store.clearToken()
     pending.resolve(new Blob(['avatar']))
@@ -113,9 +110,9 @@ describe('user session', () => {
   it('keeps an uploaded avatar when an earlier download finishes later', async () => {
     const store = useUserStore()
     store.setToken('session')
-    store.userInfo = { userId: 1 }
-    const pending = deferred()
-    getUserAvatar.mockReturnValue(pending.promise)
+    store.userInfo = user({ userId: '1' })
+    const pending = deferred<Blob>()
+    vi.mocked(getUserAvatar).mockReturnValue(pending.promise)
     const request = store.loadAvatar()
     store.updateAvatarUrl('blob:uploaded')
     pending.resolve(new Blob(['outdated']))
@@ -126,9 +123,9 @@ describe('user session', () => {
   it('releases the previous avatar when loading its replacement', async () => {
     const store = useUserStore()
     store.setToken('session')
-    store.userInfo = { userId: 1 }
+    store.userInfo = user({ userId: '1' })
     store.updateAvatarUrl('blob:old')
-    getUserAvatar.mockResolvedValue(new Blob(['new']))
+    vi.mocked(getUserAvatar).mockResolvedValue(new Blob(['new']))
     await store.loadAvatar()
     expect(store.avatarUrl).toBe('blob:avatar')
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:old')

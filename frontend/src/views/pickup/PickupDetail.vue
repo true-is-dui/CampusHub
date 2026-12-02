@@ -48,7 +48,6 @@
                     {{ formatDateTime(detail.acceptDeadline) }}<br>
                     自动取消
                   </span>
-                  <span v-if="detail.cancelledAt" class="timeline-time">{{ formatDateTime(detail.cancelledAt) }}</span>
                 </div>
               </div>
               <div class="timeline-item" :class="{ active: detail.createdAt }">
@@ -175,17 +174,17 @@
                       取消订单
                     </el-button>
                     <RatingTag
-                        v-if="getEvaluationByRevieweeRole('PUBLISHER')"
-                        :level="getEvaluationByRevieweeRole('PUBLISHER').ratingLevel"
+                        v-if="publisherEvaluation"
+                        :level="publisherEvaluation.ratingLevel"
                         size="large"
                         class="eval-rating-tag"
                     />
                   </div>
                 </div>
                 <div v-if="detail.status === 'COMPLETED'" class="participant-evaluation">
-                  <template v-if="getEvaluationByRevieweeRole('PUBLISHER')">
-                    <p class="eval-content">{{ getEvaluationByRevieweeRole('PUBLISHER').content || '未填写评价内容' }}</p>
-                    <p class="eval-time">{{ formatDateTime(getEvaluationByRevieweeRole('PUBLISHER').createdAt) }}</p>
+                  <template v-if="publisherEvaluation">
+                    <p class="eval-content">{{ publisherEvaluation.content || '未填写评价内容' }}</p>
+                    <p class="eval-time">{{ formatDateTime(publisherEvaluation.createdAt) }}</p>
                   </template>
                   <template v-else-if="shouldShowEvalFormForRole('PUBLISHER')">
                     <div class="eval-form-title">评价发布者</div>
@@ -254,17 +253,17 @@
                       接单
                     </el-button>
                     <RatingTag
-                        v-if="detail.acceptor && getEvaluationByRevieweeRole('ACCEPTOR')"
-                        :level="getEvaluationByRevieweeRole('ACCEPTOR').ratingLevel"
+                        v-if="detail.acceptor && acceptorEvaluation"
+                        :level="acceptorEvaluation.ratingLevel"
                         size="large"
                         class="eval-rating-tag"
                     />
                   </div>
                 </div>
                 <div v-if="detail.acceptor && detail.status === 'COMPLETED'" class="participant-evaluation">
-                  <template v-if="getEvaluationByRevieweeRole('ACCEPTOR')">
-                    <p class="eval-content">{{ getEvaluationByRevieweeRole('ACCEPTOR').content || '未填写评价内容' }}</p>
-                    <p class="eval-time">{{ formatDateTime(getEvaluationByRevieweeRole('ACCEPTOR').createdAt) }}</p>
+                  <template v-if="acceptorEvaluation">
+                    <p class="eval-content">{{ acceptorEvaluation.content || '未填写评价内容' }}</p>
+                    <p class="eval-time">{{ formatDateTime(acceptorEvaluation.createdAt) }}</p>
                   </template>
                   <template v-else-if="shouldShowEvalFormForRole('ACCEPTOR')">
                     <div class="eval-form-title">评价接单者</div>
@@ -357,7 +356,10 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { Schema, JsonBody, Campus, ParticipantRole } from '@/api/types'
+import type { UploadInstance, UploadFile, UploadUserFile } from 'element-plus'
+import { ApiError } from '@/api/error'
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -384,14 +386,14 @@ const userStore = useUserStore()
 const loading = ref(true)
 const actionLoading = ref(false)
 const evalLoading = ref(false)
-const detail = ref(null)
-const proofFile = ref(null)
-const proofFileList = ref([])
-const evaluations = ref([])
+const detail = ref<Schema<'PickupRequestDetail'> | null>(null)
+const proofFile = ref<File | null>(null)
+const proofFileList = ref<UploadUserFile[]>([])
+const evaluations = ref<Schema<'PickupEvaluationItem'>[]>([])
 const canEvaluate = ref(false)
-const evalForm = reactive({ ratingLevel: 'GOOD', content: '' })
+const evalForm = reactive<JsonBody<'submitEvaluation'>>({ ratingLevel: 'GOOD', content: '' })
 const expandedRouteStops = reactive({ delivery: false, pickup: false })
-const proofUploadRef = ref(null)
+const proofUploadRef = ref<UploadInstance>()
 
 const credentialUrl = ref('')
 const completionProofUrl = ref('')
@@ -407,14 +409,7 @@ const campusMap = {
   SUZHOU: '苏州校区',
   PUKOU: '浦口校区'
 }
-const campusLabel = (code) => campusMap[code] || code
-
-const cancelReasonMap = {
-  USER_CANCELLED: '用户取消',
-  ACCEPT_DEADLINE_EXPIRED: '接单截止超时',
-  SYSTEM_CANCELLED: '系统取消'
-}
-const cancelReasonLabel = (reason) => cancelReasonMap[reason] || reason
+const campusLabel = (code: Campus) => campusMap[code] || code
 
 const statusMap = {
   WAITING_ACCEPT: '待接单',
@@ -423,17 +418,8 @@ const statusMap = {
   CANCELLED: '已取消'
 }
 
-const statusTagType = computed(() => {
-  const map = {
-    WAITING_ACCEPT: 'info',
-    IN_PROGRESS: '',
-    COMPLETED: 'success',
-    CANCELLED: 'danger'
-  }
-  return map[detail.value?.status] || 'info'
-})
 
-const statusLabel = computed(() => statusMap[detail.value?.status] || detail.value?.status)
+const statusLabel = computed(() => detail.value ? statusMap[detail.value.status] : '')
 
 const isPublisher = computed(() => {
   return userStore.userInfo?.userId && detail.value && userStore.userInfo.userId === detail.value.publisher?.userId
@@ -454,11 +440,11 @@ const credentialEmptyText = computed(() => {
   return '接单后可查看取件凭证'
 })
 
-function goUserPublicProfile(userId) {
+function goUserPublicProfile(userId: string | undefined) {
   if (userId) router.push(`/user/${userId}`)
 }
 
-function toggleRouteStop(type) {
+function toggleRouteStop(type: keyof typeof expandedRouteStops) {
   const shouldExpand = !expandedRouteStops[type]
   expandedRouteStops.delivery = false
   expandedRouteStops.pickup = false
@@ -488,15 +474,14 @@ function getEvaluationTargetRole() {
   return null
 }
 
-function getEvaluationByRevieweeRole(role) {
-  return evaluations.value.find(item => item.revieweeRoleInBusiness === role) || null
-}
+const publisherEvaluation = computed(() => evaluations.value.find(item => item.revieweeRoleInBusiness === 'PUBLISHER'))
+const acceptorEvaluation = computed(() => evaluations.value.find(item => item.revieweeRoleInBusiness === 'ACCEPTOR'))
 
-function shouldShowEvalFormForRole(role) {
+function shouldShowEvalFormForRole(role: ParticipantRole) {
   return canEvaluate.value && getEvaluationTargetRole() === role
 }
 
-function getNoEvaluationText(role) {
+function getNoEvaluationText(role: ParticipantRole) {
   if (getCurrentUserRole() === role) {
     return '对方暂未评价'
   }
@@ -504,18 +489,18 @@ function getNoEvaluationText(role) {
 }
 
 // 格式化日期时间为 YYYY-MM-DD HH:mm
-function formatDateTime(dateStr) {
+function formatDateTime(dateStr: string | null | undefined) {
   if (!dateStr) return ''
   const d = new Date(dateStr)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-function revokeBlobURL(url) {
+function revokeBlobURL(url: string) {
   if (url) URL.revokeObjectURL(url)
 }
 
-function isMissingResourceError(error) {
-  return error?.code === 'RESOURCE_NOT_FOUND'
+function isMissingResourceError(error: unknown) {
+  return error instanceof ApiError && error.code === 'RESOURCE_NOT_FOUND'
 }
 
 async function loadDetail() {
@@ -538,7 +523,7 @@ async function loadDetail() {
     expandedRouteStops.pickup = false
     evaluations.value = []
 
-    const res = await getPickupDetail(route.params.id)
+    const res = await getPickupDetail((route.params.id as string))
     detail.value = res
 
     const currentUserId = userStore.userInfo?.userId
@@ -557,7 +542,7 @@ async function loadDetail() {
         }
         if (detail.value.status === 'IN_PROGRESS' || detail.value.status === 'COMPLETED') {
           try {
-            const proofConfig = detail.value.status === 'IN_PROGRESS'
+            const proofConfig: import('axios').AxiosRequestConfig = detail.value.status === 'IN_PROGRESS'
                 ? { silentCodes: ['COMPLETION_PROOF_NOT_AVAILABLE'] }
                 : {}
             const proofBlob = await getCompletionProof(detail.value.pickupId, proofConfig)
@@ -584,15 +569,15 @@ async function loadDetail() {
 
     if (detail.value.status === 'COMPLETED' && userStore.isLoggedIn) {
       try {
-        evaluations.value = await getPickupEvaluations(route.params.id)
+        evaluations.value = await getPickupEvaluations((route.params.id as string))
       } catch { /* ignore */ }
       try {
-        const evalRes = await getEvaluationEligibility(route.params.id)
+        const evalRes = await getEvaluationEligibility((route.params.id as string))
         canEvaluate.value = evalRes?.canEvaluate || false
       } catch { /* ignore */ }
     } else if (detail.value.status === 'COMPLETED') {
       try {
-        evaluations.value = await getPickupEvaluations(route.params.id)
+        evaluations.value = await getPickupEvaluations((route.params.id as string))
       } catch { /* ignore */ }
       canEvaluate.value = false
     } else {
@@ -609,7 +594,7 @@ async function handleAccept() {
   try {
     await ElMessageBox.confirm('确定要接单吗？', '确认接单', { type: 'info' })
     actionLoading.value = true
-    await acceptPickup(detail.value.pickupId)
+    await acceptPickup(route.params.id as string)
     ElMessage.success('接单成功')
     loadDetail()
   } catch (e) {
@@ -621,7 +606,7 @@ async function handleAccept() {
   }
 }
 
-function onProofChange(file) {
+function onProofChange(file: UploadFile) {
   if (file.raw && file.raw.size > 5 * 1024 * 1024) {
     ElMessage.error('完成凭证图片不能超过5MB')
     proofUploadRef.value?.clearFiles()
@@ -629,7 +614,7 @@ function onProofChange(file) {
     proofFileList.value = []
     return
   }
-  proofFile.value = file.raw
+  proofFile.value = file.raw ?? null
   proofFileList.value = [file]
 }
 
@@ -643,11 +628,9 @@ async function handleUploadProof() {
     ElMessage.warning('请选择完成凭证图片')
     return
   }
-  const fd = new FormData()
-  fd.append('proofImage', proofFile.value)
   actionLoading.value = true
   try {
-    await uploadCompletionProof(detail.value.pickupId, fd)
+    await uploadCompletionProof((route.params.id as string), { proofImage: proofFile.value })
     ElMessage.success('上传成功')
     proofFile.value = null
     proofFileList.value = []
@@ -667,7 +650,7 @@ async function handleConfirm() {
   try {
     await ElMessageBox.confirm('确认代取已完成？', '确认完成', { type: 'info' })
     actionLoading.value = true
-    await confirmComplete(detail.value.pickupId)
+    await confirmComplete(route.params.id as string)
     ElMessage.success('已确认完成')
     loadDetail()
   } catch (e) {
@@ -694,11 +677,11 @@ async function handleCancel() {
       }
     })
     actionLoading.value = true
-    await cancelPickup(detail.value.pickupId, { reason: reason?.trim() })
+    await cancelPickup(route.params.id as string, { reason: reason?.trim() })
     ElMessage.success('订单已取消')
     loadDetail()
   } catch (e) {
-    if (e !== 'cancel' && e?.action !== 'cancel') {
+    if (e !== 'cancel') {
       // error handled by interceptor
     }
   } finally {
@@ -717,7 +700,7 @@ async function submitEval() {
   }
   evalLoading.value = true
   try {
-    await submitEvaluation(route.params.id, evalForm)
+    await submitEvaluation(route.params.id as string, evalForm)
     ElMessage.success('评价成功')
     canEvaluate.value = false
     evalForm.ratingLevel = 'GOOD'

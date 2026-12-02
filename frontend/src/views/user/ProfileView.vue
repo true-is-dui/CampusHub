@@ -297,8 +297,10 @@
   </div>
 </template>
 
-<script setup>
-import { errorMessage } from '../../api/request'
+<script setup lang="ts">
+import type { Schema, FormBody } from '@/api/types'
+import type { FormInstance, FormRules, UploadInstance, UploadFile, UploadUserFile } from 'element-plus'
+import { errorMessage } from '../../api/error'
 import { ref, reactive, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -315,14 +317,14 @@ const avatarSaving = ref(false)
 const avatarPreviewVisible = ref(false)
 const verificationVisible = ref(false)
 const verificationSubmitting = ref(false)
-const editFormRef = ref(null)
-const avatarInputRef = ref(null)
-const verificationFormRef = ref(null)
-const verificationUploadRef = ref(null)
-const verificationImageFile = ref(null)
-const verificationFileList = ref([])
+const editFormRef = ref<FormInstance>()
+const avatarInputRef = ref<HTMLInputElement>()
+const verificationFormRef = ref<FormInstance>()
+const verificationUploadRef = ref<UploadInstance>()
+const verificationImageFile = ref<File | null>(null)
+const verificationFileList = ref<UploadUserFile[]>([])
 const pointBalance = ref(0)
-const ratingSummary = ref(null)
+const ratingSummary = ref<Schema<'RatingSummary'> | null>(null)
 
 const userInfo = computed(() => userStore.userInfo)
 const profilePerspective = computed(() => route.query.perspective === 'visitor' ? 'visitor' : 'self')
@@ -339,17 +341,17 @@ const pointsTips = [
   '给帮助你的同学赏点积分吧。'
 ]
 const identityGreetingTemplates = [
-  (name) => `${name}，今天也欢迎回到 CampusHub。`,
-  (name) => `${name}，愿你的校园互助一路顺手。`,
-  (name) => `${name}，看看今天有什么可以帮上忙的。`,
-  (name) => `${name}，你的个人资料已准备就绪。`
+  (name: string) => `${name}，今天也欢迎回到 CampusHub。`,
+  (name: string) => `${name}，愿你的校园互助一路顺手。`,
+  (name: string) => `${name}，看看今天有什么可以帮上忙的。`,
+  (name: string) => `${name}，你的个人资料已准备就绪。`
 ]
 const pointsTipIndex = ref(Math.floor(Math.random() * pointsTips.length))
 const identityGreetingIndex = ref(Math.floor(Math.random() * identityGreetingTemplates.length))
 const pointsTip = computed(() => pointsTips[pointsTipIndex.value])
 const identityGreeting = computed(() => {
   const name = userInfo.value?.nickname || userInfo.value?.username || '同学'
-  return identityGreetingTemplates[identityGreetingIndex.value](name)
+  return identityGreetingTemplates[identityGreetingIndex.value]!(name)
 })
 
 watch(profilePerspective, (value) => {
@@ -368,9 +370,9 @@ const authStatusMap = {
 
 const authStatusLabel = computed(() => {
   if (userInfo.value?.role === 'ADMIN') return '管理员'
-  return authStatusMap[userInfo.value?.authStatus] || '未知'
+  return userInfo.value ? authStatusMap[userInfo.value.authStatus] : '未知'
 })
-const canSubmitVerification = computed(() => ['UNVERIFIED', 'REJECTED'].includes(userInfo.value?.authStatus))
+const canSubmitVerification = computed(() => userInfo.value?.authStatus === 'UNVERIFIED' || userInfo.value?.authStatus === 'REJECTED')
 const canStartVerification = computed(() => canSubmitVerification.value)
 const isVerificationReviewing = computed(() => userInfo.value?.authStatus === 'REVIEWING')
 const authRealNameDisplay = computed(() => isVerificationReviewing.value ? '**' : (userInfo.value?.realName || '未认证'))
@@ -384,10 +386,10 @@ const authStatusClass = computed(() => {
     APPROVED: 'auth-status-pill--approved',
     REJECTED: 'auth-status-pill--unverified'
   }
-  return map[userInfo.value?.authStatus] || 'auth-status-pill--unverified'
+  return userInfo.value ? map[userInfo.value.authStatus] : 'auth-status-pill--unverified'
 })
 
-function formatRateNumber(rate) {
+function formatRateNumber(rate: number | null) {
   if (rate == null) return '暂无'
   return (rate * 100).toFixed(1)
 }
@@ -399,13 +401,13 @@ const editForm = reactive({
 })
 
 // 保存原始值（可能为 null），用于对比是否修改
-const original = reactive({
+const original = reactive<Pick<Schema<'UserMeResponse'>, 'nickname' | 'college' | 'contact'>>({
   nickname: '',
   college: null,
   contact: null
 })
 
-const editRules = {
+const editRules: FormRules = {
   nickname: [
     { min: 1, max: 20, message: '昵称长度为 1-20 字符', trigger: 'blur' }
   ],
@@ -417,13 +419,13 @@ const editRules = {
   ]
 }
 
-const verificationForm = reactive({
+const verificationForm = reactive<Omit<FormBody<'submitVerification', 'verificationImage'>, 'verificationImage'> & { verificationImage: File | null }>({
   realName: '',
   studentId: '',
   verificationImage: null
 })
 
-const verificationRules = {
+const verificationRules: FormRules = {
   realName: [
     { required: true, message: '请输入真实姓名', trigger: 'blur' },
     { min: 2, max: 20, message: '真实姓名长度为2-20个字符', trigger: 'blur' }
@@ -435,7 +437,7 @@ const verificationRules = {
   ],
   verificationImage: [
     {
-      validator: (rule, value, callback) => {
+      validator: (_rule, _value, callback) => {
         if (!verificationForm.verificationImage) {
           callback(new Error('请上传认证图片'))
         } else {
@@ -448,7 +450,8 @@ const verificationRules = {
 }
 
 function openProfileEditor() {
-  const cur = userInfo.value || {}
+  const cur = userInfo.value
+  if (!cur) return
   editForm.nickname = cur.nickname || ''
   editForm.college = cur.college || ''
   editForm.contact = cur.contact || ''
@@ -470,7 +473,7 @@ function handleEditClosed() {
 function openVerificationDialog() {
   if (!canStartVerification.value) return
   verificationForm.realName = userInfo.value?.realName || ''
-  verificationForm.studentId = userInfo.value?.studentId || ''
+  verificationForm.studentId = ''
   verificationForm.verificationImage = null
   verificationImageFile.value = null
   verificationFileList.value = []
@@ -492,7 +495,7 @@ function handleVerificationClosed() {
   verificationUploadRef.value?.clearFiles()
 }
 
-function handleAvatarCommand(command) {
+function handleAvatarCommand(command: 'view' | 'change') {
   if (command === 'view') {
     avatarPreviewVisible.value = true
     return
@@ -503,7 +506,7 @@ function handleAvatarCommand(command) {
   }
 }
 
-function validateAvatarFile(file) {
+function validateAvatarFile(file: File) {
   if (!['image/jpeg', 'image/png'].includes(file.type)) {
     ElMessage.error('头像仅支持 JPG/PNG 格式')
     return false
@@ -517,17 +520,17 @@ function validateAvatarFile(file) {
   return true
 }
 
-async function handleAvatarPicked(event) {
-  const file = event.target.files?.[0]
-  event.target.value = ''
+async function handleAvatarPicked(event: Event) {
+  const input = event.target
+  if (!(input instanceof HTMLInputElement)) return
+  const file = input.files?.[0]
+  input.value = ''
   if (!file || !validateAvatarFile(file)) return
 
-  const fd = new FormData()
-  fd.append('avatar', file)
 
   avatarSaving.value = true
   try {
-    await updateProfile(fd)
+    await updateProfile({ avatar: file })
     await userStore.fetchUserInfo()
     userStore.updateAvatarUrl(URL.createObjectURL(file))
     ElMessage.success('头像已更新')
@@ -538,7 +541,7 @@ async function handleAvatarPicked(event) {
   }
 }
 
-function validateVerificationFile(file) {
+function validateVerificationFile(file: File) {
   if (!['image/jpeg', 'image/png'].includes(file.type)) {
     ElMessage.error('认证图片仅支持 JPG/PNG 格式')
     return false
@@ -552,7 +555,7 @@ function validateVerificationFile(file) {
   return true
 }
 
-function handleVerificationFileChange(file) {
+function handleVerificationFileChange(file: UploadFile) {
   if (!file.raw || !validateVerificationFile(file.raw)) {
     verificationImageFile.value = null
     verificationForm.verificationImage = null
@@ -576,16 +579,16 @@ function handleVerificationFileRemove() {
 
 async function handleVerificationSubmit() {
   const valid = await verificationFormRef.value?.validate().catch(() => false)
-  if (!valid) return
+  if (!valid || !verificationForm.verificationImage) return
 
-  const fd = new FormData()
-  fd.append('realName', verificationForm.realName)
-  fd.append('studentId', verificationForm.studentId)
-  fd.append('verificationImage', verificationForm.verificationImage)
+  const data: FormBody<'submitVerification', 'verificationImage'> = {
+    realName: verificationForm.realName, studentId: verificationForm.studentId,
+    verificationImage: verificationForm.verificationImage
+  }
 
   verificationSubmitting.value = true
   try {
-    await submitVerification(fd)
+    await submitVerification(data)
     await userStore.fetchUserInfo()
     ElMessage.success('认证提交成功，请等待审核')
     verificationVisible.value = false
@@ -596,16 +599,14 @@ async function handleVerificationSubmit() {
   }
 }
 
-function isValueChanged(field) {
+function isValueChanged(field: keyof typeof editForm) {
   const current = editForm[field]
   const prev = original[field]
-  const normalize = (v) => (v === null || v === '' ? '' : v)
+  const normalize = (v: string | null) => (v === null || v === '' ? '' : v)
   return normalize(current) !== normalize(prev)
 }
 
-
-
-function showProfileSaveError(error) {
+function showProfileSaveError(error: unknown) {
   ElMessage.error(errorMessage(error))
 }
 
@@ -630,7 +631,7 @@ async function loadRatingSummary() {
 }
 
 async function handleSave() {
-  const valid = await editFormRef.value.validate().catch(() => false)
+  const valid = await editFormRef.value?.validate().catch(() => false)
   if (!valid) return
 
   // 额外校验：昵称部分更新时不能清空（API 昵称 minLength=1）
@@ -639,24 +640,24 @@ async function handleSave() {
     return
   }
 
-  const fd = new FormData()
+  const data: FormBody<'updateProfile', 'avatar'> = {}
   let hasChange = false
 
   // 昵称修改检查
   if (isValueChanged('nickname')) {
-    fd.append('nickname', editForm.nickname)
+    data.nickname = editForm.nickname
     hasChange = true
   }
 
   // 学院修改检查
   if (isValueChanged('college')) {
-    fd.append('college', editForm.college || '')
+    data.college = editForm.college || ''
     hasChange = true
   }
 
   // 联系方式修改检查
   if (isValueChanged('contact')) {
-    fd.append('contact', editForm.contact || '')
+    data.contact = editForm.contact || ''
     hasChange = true
   }
 
@@ -667,7 +668,7 @@ async function handleSave() {
 
   saving.value = true
   try {
-    await updateProfile(fd, { silentError: true })
+    await updateProfile(data, { silentError: true })
     await userStore.fetchUserInfo()
 
     ElMessage.success('保存成功')

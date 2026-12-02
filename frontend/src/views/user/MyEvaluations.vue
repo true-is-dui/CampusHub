@@ -79,7 +79,9 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { Schema } from '@/api/types'
+
 import { computed, onMounted, ref } from 'vue'
 import { getUserEvaluations, getUserProfile } from '@/api/user'
 import { useUserStore } from '@/store/user'
@@ -88,8 +90,8 @@ import RatingTag from '@/components/RatingTag.vue'
 const userStore = useUserStore()
 const loading = ref(false)
 const evalLoading = ref(false)
-const ratingSummary = ref(null)
-const evaluations = ref([])
+const ratingSummary = ref<Schema<'RatingSummary'> | null>(null)
+const evaluations = ref<Schema<'EvaluationHistorySummary'>[]>([])
 const evalPage = ref(1)
 const evalPageSize = 20
 const evalTotal = ref(0)
@@ -106,15 +108,15 @@ function currentUserId() {
   return userStore.userInfo?.userId
 }
 
-function formatRateNumber(rate) {
+function formatRateNumber(rate: number | null) {
   if (rate == null) return '暂无'
   return (rate * 100).toFixed(1)
 }
 
-function formatTime(dateStr) {
+function formatTime(dateStr: string | null | undefined) {
   if (!dateStr) return ''
   const d = new Date(dateStr)
-  const pad = (n) => String(n).padStart(2, '0')
+  const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 

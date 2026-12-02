@@ -95,18 +95,20 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { Schema, Query, Campus, RewardType } from '@/api/types'
+
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { getPickupList } from '@/api/pickup'
 
 const router = useRouter()
 const loading = ref(false)
-const list = ref([])
-const loadMoreSentinel = ref(null)
+const list = ref<Schema<'PickupRequestSummary'>[]>([])
+const loadMoreSentinel = ref<HTMLElement>()
 const showBackTop = ref(false)
 
-const filters = reactive({
+const filters = reactive<{ campus: Campus | ''; rewardType: RewardType | '' }>({
   campus: '',
   rewardType: ''
 })
@@ -114,7 +116,7 @@ const filters = reactive({
 const page = ref(1)
 const pageSize = 20
 const hasMore = ref(true)
-let loadMoreObserver = null
+let loadMoreObserver: IntersectionObserver | null = null
 let listRequest = 0
 const backTopVisibleOffset = () => Math.max(900, window.innerHeight * 1.25)
 
@@ -124,13 +126,13 @@ const campusMap = {
   SUZHOU: '苏州校区',
   PUKOU: '浦口校区'
 }
-const campusLabel = (code) => campusMap[code] || code
+const campusLabel = (code: Campus) => campusMap[code] || code
 
-function formatTime(dateStr) {
+function formatTime(dateStr: string | null | undefined) {
   if (!dateStr) return ''
   const d = new Date(dateStr)
   const now = new Date()
-  const diff = now - d
+  const diff = now.getTime() - d.getTime()
   // 未来时间（如接单截止时间）显示完整日期
   if (diff < 0) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
@@ -156,7 +158,7 @@ async function loadList(append = false) {
   let loaded = false
   const scrollYBeforeAppend = append && typeof window !== 'undefined' ? window.scrollY : null
   try {
-    const params = {
+    const params: Query<'hall'> = {
       page: requestedPage,
       pageSize
     }
@@ -221,11 +223,11 @@ function setupAutoLoadMore() {
   loadMoreObserver.observe(loadMoreSentinel.value)
 }
 
-function goDetail(id) {
+function goDetail(id: string) {
   router.push(`/pickup/${id}`)
 }
 
-function goUserProfile(userId) {
+function goUserProfile(userId: string) {
   if (userId) {
     router.push(`/user/${userId}`)
   }

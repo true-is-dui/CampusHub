@@ -1,7 +1,8 @@
+import type { RouteRecordRaw } from 'vue-router'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '../store/user'
 
-const routes = [
+const routes: RouteRecordRaw[] = [
   { path: '/login', redirect: to => ({ path: '/hall', query: { ...to.query, auth: 'login' } }) },
   { path: '/register', redirect: to => ({ path: '/hall', query: { ...to.query, auth: 'register' } }) },
   {
@@ -43,7 +44,7 @@ const router = createRouter({
   routes
 })
 
-router.beforeEach(async (to, from, next) => {
+router.beforeEach(async (to, _from, next) => {
   const store = useUserStore()
   // 需要登录但未登录
   if (to.meta.auth && !store.isLoggedIn) {
