@@ -6,6 +6,7 @@
 
 - [需求规格](docs/srs.md)：业务范围、角色权限、状态流转与验收条件。
 - [架构设计](docs/architecture.md)：模块协作、数据归属、事务边界与部署拓扑。
+- [公共契约设计](docs/contract.md)：请求响应规则、错误语义、数据表示与客户端类型生成。
 - [OpenAPI 契约](docs/openapi.yaml)：由后端代码生成的具体接口定义。
 - [软件工程 II 大作业归档](archive/software-engineering-ii/)：课程要求、历史文档与附件。
 
