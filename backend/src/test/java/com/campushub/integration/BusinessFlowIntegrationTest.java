@@ -30,6 +30,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import com.campushub.file.FileUsage;
+import com.campushub.file.FileBusinessType;
+import com.campushub.file.StoredFileMapper;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import java.nio.file.Files;
+import java.util.Set;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
 import org.mybatis.spring.SqlSessionTemplate;
@@ -89,6 +98,8 @@ class BusinessFlowIntegrationTest {
     @DynamicPropertySource static void files(DynamicPropertyRegistry properties) {
         properties.add("file.storage.root", uploads::toString);
     }
+    @Autowired PlatformTransactionManager transactionManager;
+    @Autowired StoredFileMapper storedFiles;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
@@ -191,14 +202,69 @@ class BusinessFlowIntegrationTest {
                 .andExpect(jsonPath("$.data.studentId").doesNotExist());
     }
 
-    @Test void insufficientBalanceRollsBackPickupFileMetadataAndLedger() {
+    @Test void insufficientBalanceRollsBackPickupFileMetadataAndLedger() throws Exception {
         long publisher = certified();
         long filesBefore = count("SELECT COUNT(*) FROM stored_files WHERE uploader_id = ?", publisher);
+        Set<Path> diskBefore = uploadedFiles();
         assertThatThrownBy(() -> publish(publisher, 200)).isInstanceOf(BusinessException.class);
         assertThat(points.getBalance(publisher)).isEqualTo(100);
         assertThat(count("SELECT COUNT(*) FROM pickup_requests WHERE publisher_id = ?", publisher)).isZero();
         assertThat(count("SELECT COUNT(*) FROM stored_files WHERE uploader_id = ?", publisher)).isEqualTo(filesBefore);
         assertThat(ledgerCount(publisher, "SPEND_PUBLISH")).isZero();
+        assertThat(uploadedFiles()).isEqualTo(diskBefore);
+    }
+
+    @ParameterizedTest
+    @EnumSource(FileUsage.class)
+    void uploadsFollowOuterTransactionOutcome(FileUsage usage) throws Exception {
+        long owner = certified();
+        Runnable upload = switch (usage) {
+            case AVATAR -> {
+                users.updateProfile(owner, null, image("avatar"), null, null);
+                yield () -> users.updateProfile(owner, null, image("avatar"), null, null);
+            }
+            case VERIFICATION_MATERIAL -> {
+                long applicant = register();
+                yield () -> submit(applicant);
+            }
+            case PICKUP_CREDENTIAL -> () -> publish(owner, 20);
+            case COMPLETION_PROOF -> {
+                long acceptor = certified();
+                long pickup = inProgress(owner, acceptor);
+                yield () -> pickups.uploadCompletionProof(pickup, acceptor, image("proofImage"));
+            }
+        };
+        Set<Path> diskBefore = uploadedFiles();
+        long metadataBefore = count("SELECT COUNT(*) FROM stored_files");
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+
+        assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
+            upload.run();
+            throw new IllegalStateException("rollback after upload");
+        })).isInstanceOf(IllegalStateException.class).hasMessage("rollback after upload");
+
+        assertThat(uploadedFiles()).isEqualTo(diskBefore);
+        assertThat(count("SELECT COUNT(*) FROM stored_files")).isEqualTo(metadataBefore);
+
+        transaction.executeWithoutResult(status -> upload.run());
+
+        assertThat(uploadedFiles()).containsAll(diskBefore).hasSize(diskBefore.size() + 1);
+        assertThat(count("SELECT COUNT(*) FROM stored_files")).isEqualTo(metadataBefore + 1);
+        long fileId = jdbc.queryForObject("SELECT MAX(id) FROM stored_files", Long.class);
+        var saved = storedFiles.selectById(fileId);
+        assertThat(saved.getFileUsage()).isEqualTo(usage);
+        FileBusinessType expectedType = switch (usage) {
+            case AVATAR -> FileBusinessType.USER_AVATAR;
+            case VERIFICATION_MATERIAL -> FileBusinessType.VERIFICATION_REVIEW;
+            case PICKUP_CREDENTIAL, COMPLETION_PROOF -> FileBusinessType.PICKUP_REQUEST;
+        };
+        assertThat(saved.getBusinessType()).isEqualTo(expectedType);
+    }
+
+    private Set<Path> uploadedFiles() throws Exception {
+        try (var paths = Files.walk(uploads)) {
+            return paths.filter(Files::isRegularFile).collect(Collectors.toSet());
+        }
     }
 
     @Test void publicationLedgerFailureRollsBackBalanceAndPickup() {

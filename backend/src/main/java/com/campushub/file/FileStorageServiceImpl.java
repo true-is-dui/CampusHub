@@ -5,8 +5,11 @@ import com.campushub.common.ErrorCode;
 import com.campushub.common.ErrorReason;
 import com.campushub.config.FileStorageProperties;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -23,13 +26,14 @@ import java.util.UUID;
  * 本地文件存储实现。
  *
  * <p>实现顺序为：图片校验（{@link ImageValidator}）-> 保存磁盘文件 -> 写入 stored_files
- * 元数据。如果元数据插入失败，会尝试删除刚保存的磁盘文件，降低孤立文件风险。
+ * 元数据。元数据插入失败或外层事务回滚时，删除本次新建的磁盘文件。
  *
  * <p>本类只负责存储编排与路径/哈希等技术细节；「是否合法图片」的判断委托给
  * {@link ImageValidator}，保持职责单一。
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class FileStorageServiceImpl implements FileStorageService {
 
     private final StoredFileMapper storedFileMapper;
@@ -45,6 +49,16 @@ public class FileStorageServiceImpl implements FileStorageService {
 
         byte[] bytes = readBytes(file);
         writeFile(target, bytes);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status == STATUS_ROLLED_BACK) {
+                        deleteQuietly(target);
+                    }
+                }
+            });
+        }
 
         StoredFile storedFile = new StoredFile();
         storedFile.setUploaderId(uploaderId);
@@ -132,6 +146,7 @@ public class FileStorageServiceImpl implements FileStorageService {
             Files.createDirectories(target.getParent());
             Files.write(target, bytes);
         } catch (IOException ex) {
+            deleteQuietly(target);
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "保存上传文件失败");
         }
     }
@@ -148,8 +163,8 @@ public class FileStorageServiceImpl implements FileStorageService {
     private void deleteQuietly(Path path) {
         try {
             Files.deleteIfExists(path);
-        } catch (IOException ignored) {
-            // 元数据落库失败后的清理兜底，删除失败不覆盖原异常。
+        } catch (IOException ex) {
+            log.warn("删除未提交的上传文件失败: {}", path, ex);
         }
     }
 }

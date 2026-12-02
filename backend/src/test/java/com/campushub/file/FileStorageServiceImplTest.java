@@ -51,6 +51,21 @@ class FileStorageServiceImplTest {
     }
 
     @Test
+    void uploadImage_removesFileWhenMetadataInsertFails() throws Exception {
+        StoredFileMapper mapper = mock(StoredFileMapper.class);
+        when(mapper.insert(any(StoredFile.class))).thenThrow(new IllegalStateException("insert failed"));
+        FileStorageServiceImpl service = newService(mapper);
+        MockMultipartFile file = new MockMultipartFile(
+                "avatar", "me.png", "image/png", new byte[]{1, 2, 3});
+
+        assertThatThrownBy(() -> service.uploadImage(file, 7L, FileUsage.AVATAR, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        try (var files = Files.walk(tempDir)) {
+            assertThat(files.filter(Files::isRegularFile)).isEmpty();
+        }
+    }
+
+    @Test
     void uploadImage_rejectsUnsupportedMimeAndExtension() {
         FileStorageServiceImpl service = newService(mock(StoredFileMapper.class));
         MockMultipartFile file = new MockMultipartFile(
