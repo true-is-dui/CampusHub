@@ -143,6 +143,11 @@ public class GlobalExceptionHandler {
      * 统一对外字段名，避免把仅用于实现的辅助校验属性名暴露到 API 错误结构里。
      */
     private String normalizeFieldName(String fieldName) {
-        return "rewardAmountConsistent".equals(fieldName) ? "rewardAmount" : fieldName;
+        return switch (fieldName) {
+            case "rewardAmountConsistent" -> "rewardAmount";
+            case "contentConsistentForBad" -> "content";
+            case "reasonValidForReject" -> "reason";
+            default -> fieldName;
+        };
     }
 }

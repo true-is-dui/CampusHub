@@ -188,17 +188,22 @@ class UserFileAndVerificationWebTest {
                 .andExpect(jsonPath("$.code").value(40001));
     }
 
-    @Test
-    void adminHandleRejectWithoutReason_rejectedWith40001() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"result\":\"REJECT\"}", "{\"result\":\"REJECT\",\"reason\":\"   \"}"})
+    void adminHandleRejectWithoutReason_locatesReasonField(String body) throws Exception {
         when(jwtUtil.parse("ADMIN"))
                 .thenReturn(new CurrentUserContext(99L, UserRole.ADMIN, AuthStatus.APPROVED));
 
         mockMvc.perform(post("/admin/verification-reviews/1/handle")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"result\":\"REJECT\"}")
+                        .content(body)
                         .header("Authorization", "Bearer ADMIN"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(40001));
+                .andExpect(jsonPath("$.code").value(40001))
+                .andExpect(jsonPath("$.errors.reason").value("驳回时必须填写驳回原因"))
+                .andExpect(jsonPath("$.errors.reasonValidForReject").doesNotExist());
+
+        verifyNoInteractions(verificationReviewService);
     }
 
     @Test
