@@ -26,4 +26,8 @@ public class UpdateProfileRequest {
 
     @Size(max = 100, message = "联系方式不能超过 100 个字符")
     private String contact;
+
+    public void setNickname(String nickname) {
+        this.nickname = nickname == null ? null : nickname.strip();
+    }
 }

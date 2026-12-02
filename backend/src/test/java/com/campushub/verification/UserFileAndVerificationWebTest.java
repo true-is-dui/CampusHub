@@ -13,6 +13,8 @@ import com.campushub.security.JwtUtil;
 import com.campushub.file.StoredFileContent;
 import com.campushub.user.UserService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.core.io.ByteArrayResource;
@@ -27,6 +29,8 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -73,6 +77,59 @@ class UserFileAndVerificationWebTest {
         mockMvc.perform(request)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   ", "\t\r\n", "\u3000"})
+    void updateProfile_rejectsBlankNicknameBeforeSaving(String nickname) throws Exception {
+        when(jwtUtil.parse("VALID"))
+                .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
+
+        mockMvc.perform(multipart("/users/me/profile")
+                        .param("nickname", nickname)
+                        .header("Authorization", "Bearer VALID")
+                        .with(request -> {
+                            request.setMethod("PUT");
+                            return request;
+                        }))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.nickname").isNotEmpty());
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void updateProfile_normalizesNicknameBeforeValidation() throws Exception {
+        when(jwtUtil.parse("VALID"))
+                .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
+
+        mockMvc.perform(multipart("/users/me/profile")
+                        .param("nickname", "  小明  ")
+                        .header("Authorization", "Bearer VALID")
+                        .with(request -> {
+                            request.setMethod("PUT");
+                            return request;
+                        }))
+                .andExpect(status().isOk());
+
+        verify(userService).updateProfile(7L, "小明", null, null, null);
+    }
+
+    @Test
+    void updateProfile_allowsOmittingNickname() throws Exception {
+        when(jwtUtil.parse("VALID"))
+                .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
+
+        mockMvc.perform(multipart("/users/me/profile")
+                        .param("college", "软件学院")
+                        .header("Authorization", "Bearer VALID")
+                        .with(request -> {
+                            request.setMethod("PUT");
+                            return request;
+                        }))
+                .andExpect(status().isOk());
+
+        verify(userService).updateProfile(7L, null, null, "软件学院", null);
     }
 
     @Test
