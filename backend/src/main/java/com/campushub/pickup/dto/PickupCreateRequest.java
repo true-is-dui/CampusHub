@@ -5,7 +5,6 @@ import org.springdoc.core.annotations.ParameterObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import com.campushub.pickup.RewardType;
-import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -20,18 +19,16 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 发布代取服务的 multipart 表单文本字段，对应 {@code api_design.yaml} 的
- * {@code PickupCreateRequest}（取件凭证图片 {@code pickupCredential} 不在此 DTO，
+ * 发布代取服务的 multipart 表单文本字段（取件凭证图片 {@code pickupCredential} 不在此 DTO，
  * 由 Controller 以独立 {@code @RequestPart} 接收）。
  *
- * <p>格式校验全部声明式（第四批准则：格式归 DTO）：必填、长度、校区枚举、金额范围、
- * 接单截止时间须晚于当前。跨字段约束「PAID 必填金额且 UNPAID 必须为空」用
- * {@link AssertTrue} 表达，DTO 内即可判定，无需下沉 Service。
+ * <p>报酬类型与积分的联合规则由 {@link ValidPickupReward} 校验，错误关联到 {@code rewardAmount}。
  *
  * <p>用 {@code @Data} 生成 getter/setter，供 Spring MVC 按 multipart 字段名绑定。
  */
 @Data
 @ParameterObject
+@ValidPickupReward
 public class PickupCreateRequest {
 
     /** 校区，用于大厅筛选。取值对齐契约内联枚举。 */
@@ -59,7 +56,7 @@ public class PickupCreateRequest {
     @NotNull(message = "报酬类型不能为空")
     private RewardType rewardType;
 
-    /** 有报酬金额，范围 1-200；无报酬必须为空（见 {@link #isRewardAmountConsistent()}）。 */
+    /** 有报酬积分，范围 1-200；无报酬时为空。 */
     @DecimalMin(value = "1", message = "报酬积分不能低于 1")
     @DecimalMax(value = "200", message = "报酬积分不能高于 200")
     @Digits(integer = 3, fraction = 0, message = "报酬积分必须为整数")
@@ -71,19 +68,4 @@ public class PickupCreateRequest {
     @Future(message = "接单截止时间必须晚于当前时间")
     @Schema(description = "晚于当前时间的本地日期时间，不带时区偏移")
     private LocalDateTime acceptDeadline;
-
-    /**
-     * 跨字段约束：PAID 时金额必填，UNPAID 时金额必须为空。
-     * 校验失败时 errors 以字段名 {@code rewardAmount} 为 key（契约参数校验用字段名作 key）。
-     */
-    @AssertTrue(message = "有报酬服务必须填写金额，无报酬服务不能填写金额")
-    @Schema(hidden = true)
-    public boolean isRewardAmountConsistent() {
-        if (rewardType == null) {
-            return true; // 交给 @NotNull 报错，避免重复提示
-        }
-        return rewardType == RewardType.PAID
-                ? rewardAmount != null
-                : rewardAmount == null;
-    }
 }

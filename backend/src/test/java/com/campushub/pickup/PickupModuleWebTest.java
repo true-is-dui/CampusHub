@@ -13,6 +13,7 @@ import com.campushub.user.UserRole;
 import com.campushub.security.JwtUtil;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -109,22 +110,37 @@ class PickupModuleWebTest {
                 .andExpect(jsonPath("$.data.cancelReason").value("USER_CANCELLED"));
     }
 
-    @Test
-    void publish_paidWithoutReward_locatesRewardAmountField() throws Exception {
-        mockMvc.perform(multipart("/pickup-requests")
+    @ParameterizedTest
+    @CsvSource({
+            "PAID,,400,rewardAmount",
+            "PAID,20,200,",
+            "UNPAID,,200,",
+            "UNPAID,20,400,rewardAmount",
+            ",,400,rewardType",
+            "PAID,0,400,rewardAmount",
+            "PAID,20.5,400,rewardAmount"
+    })
+    void publish_validatesRewardFields(String rewardType, String rewardAmount,
+                                      int expectedStatus, String errorField) throws Exception {
+        var request = multipart("/pickup-requests")
                         .file(new MockMultipartFile("pickupCredential", "pickup.png", "image/png", new byte[]{1}))
                         .param("campus", "XIANLIN")
                         .param("pickupLocation", "快递站")
                         .param("deliveryLocation", "宿舍楼")
                         .param("itemDescription", "包裹")
-                        .param("rewardType", "PAID")
                         .param("acceptDeadline", LocalDateTime.now().plusHours(1).toString())
-                        .header("Authorization", "Bearer VALID"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.rewardAmount").isNotEmpty())
-                .andExpect(jsonPath("$.errors.rewardAmountConsistent").doesNotExist());
+                        .header("Authorization", "Bearer VALID");
+        if (rewardType != null) request.param("rewardType", rewardType);
+        if (rewardAmount != null) request.param("rewardAmount", rewardAmount);
 
-        verifyNoInteractions(pickupService);
+        var result = mockMvc.perform(request).andExpect(status().is(expectedStatus));
+        if (errorField != null) {
+            result.andExpect(jsonPath("$.errors." + errorField).isNotEmpty())
+                    .andExpect(jsonPath("$.errors.rewardAmountConsistent").doesNotExist());
+            verifyNoInteractions(pickupService);
+        } else {
+            result.andExpect(jsonPath("$.code").value(0));
+        }
     }
 
     // ---------------- 评价接口 ----------------
@@ -142,7 +158,6 @@ class PickupModuleWebTest {
     @ParameterizedTest
     @ValueSource(strings = {"{\"ratingLevel\":\"BAD\"}", "{\"ratingLevel\":\"BAD\",\"content\":\"   \"}"})
     void submitEvaluation_badWithoutContent_locatesContentField(String body) throws Exception {
-        // BAD 缺 content 由 DTO @AssertTrue 拦截，参数校验 400，不进 service
         mockMvc.perform(post("/pickup-requests/5/evaluations")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content(body)
@@ -151,6 +166,34 @@ class PickupModuleWebTest {
                 .andExpect(jsonPath("$.code").value(40001))
                 .andExpect(jsonPath("$.errors.content").value("差评必须填写评价内容"))
                 .andExpect(jsonPath("$.errors.contentConsistentForBad").doesNotExist());
+
+        verifyNoInteractions(evaluationService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{\"ratingLevel\":\"GOOD\"}",
+            "{\"ratingLevel\":\"NEUTRAL\"}",
+            "{\"ratingLevel\":\"BAD\",\"content\":\"包裹送错了\"}"
+    })
+    void submitEvaluation_acceptsValidContent(String body) throws Exception {
+        mockMvc.perform(post("/pickup-requests/5/evaluations")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .header("Authorization", "Bearer VALID"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+    }
+
+    @Test
+    void submitEvaluation_missingRating_locatesRatingLevelField() throws Exception {
+        mockMvc.perform(post("/pickup-requests/5/evaluations")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{}")
+                        .header("Authorization", "Bearer VALID"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.ratingLevel").value("评分等级不能为空"))
+                .andExpect(jsonPath("$.errors.content").doesNotExist());
 
         verifyNoInteractions(evaluationService);
     }

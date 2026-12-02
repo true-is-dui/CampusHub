@@ -104,6 +104,10 @@ class OpenApiContractTest {
         assertThat(upload.path("properties").has("campus")).isTrue();
         assertThat(upload.path("required").toString()).contains("pickupCredential", "campus", "acceptDeadline");
         assertThat(upload.path("properties").has("rewardAmountConsistent")).isFalse();
+        assertThat(spec.at("/components/schemas/EvaluationCreateRequest/properties")
+                .has("contentConsistentForBad")).isFalse();
+        assertThat(spec.at("/components/schemas/AdminHandleRequest/properties")
+                .has("reasonValidForReject")).isFalse();
         assertThat(spec.path("paths").path("/pickup-requests").path("post")
                 .at("/requestBody/required").asBoolean()).isTrue();
         JsonNode verification = spec.path("paths").path("/users/me/verification").path("post")

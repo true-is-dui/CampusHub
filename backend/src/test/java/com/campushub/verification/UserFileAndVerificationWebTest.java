@@ -186,7 +186,11 @@ class UserFileAndVerificationWebTest {
                         .content("{}")
                         .header("Authorization", "Bearer ADMIN"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(40001));
+                .andExpect(jsonPath("$.code").value(40001))
+                .andExpect(jsonPath("$.errors.result").value("审核结果不能为空"))
+                .andExpect(jsonPath("$.errors.reason").doesNotExist());
+
+        verifyNoInteractions(verificationReviewService);
     }
 
     @ParameterizedTest
@@ -221,14 +225,15 @@ class UserFileAndVerificationWebTest {
                 .andExpect(content().bytes(new byte[]{4, 5, 6}));
     }
 
-    @Test
-    void adminHandleApprove_returnsOk() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"result\":\"APPROVE\"}", "{\"result\":\"REJECT\",\"reason\":\"材料不清晰\"}"})
+    void adminHandle_acceptsValidReason(String body) throws Exception {
         when(jwtUtil.parse("ADMIN"))
                 .thenReturn(new CurrentUserContext(99L, UserRole.ADMIN, AuthStatus.APPROVED));
 
         mockMvc.perform(post("/admin/verification-reviews/1/handle")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"result\":\"APPROVE\"}")
+                        .content(body)
                         .header("Authorization", "Bearer ADMIN"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0));

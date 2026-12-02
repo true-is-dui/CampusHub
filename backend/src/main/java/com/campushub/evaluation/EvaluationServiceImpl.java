@@ -250,7 +250,7 @@ public class EvaluationServiceImpl implements EvaluationService {
         return null;
     }
 
-    /** content 归一化：trim 后空串转 null（BAD 必填已由 DTO @AssertTrue 拦截）。 */
+    /** content 归一化：trim 后空串转 null，差评内容由请求校验保证。 */
     private String normalizeContent(String content) {
         if (content == null) {
             return null;
