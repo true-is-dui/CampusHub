@@ -115,6 +115,7 @@ const page = ref(1)
 const pageSize = 20
 const hasMore = ref(true)
 let loadMoreObserver = null
+let listRequest = 0
 const backTopVisibleOffset = () => Math.max(900, window.innerHeight * 1.25)
 
 const campusMap = {
@@ -148,22 +149,26 @@ function onFilterChange() {
 }
 
 async function loadList(append = false) {
-  if (loading.value) return
+  if (append && loading.value) return
+  const request = ++listRequest
+  const requestedPage = append ? page.value + 1 : 1
   loading.value = true
   let loaded = false
   const scrollYBeforeAppend = append && typeof window !== 'undefined' ? window.scrollY : null
   try {
     const params = {
-      page: page.value,
+      page: requestedPage,
       pageSize
     }
     if (filters.campus) params.campus = filters.campus
     if (filters.rewardType) params.rewardType = filters.rewardType
     const res = await getPickupList(params)
+    if (request !== listRequest) return
     const fetched = res?.list || []
     if (append) {
       list.value.push(...fetched)
       await nextTick()
+      if (request !== listRequest) return
       if (scrollYBeforeAppend !== null && Math.abs(window.scrollY - scrollYBeforeAppend) > 1) {
         window.scrollTo({
           top: scrollYBeforeAppend,
@@ -173,21 +178,21 @@ async function loadList(append = false) {
     } else {
       list.value = fetched
     }
+    page.value = requestedPage
     hasMore.value = fetched.length >= pageSize
     loaded = true
   } catch {
     // error handled by interceptor
   } finally {
-    loading.value = false
-    if (loaded && !append) {
-      await maybeLoadMoreWhenVisible()
+    if (request === listRequest) {
+      loading.value = false
+      if (loaded && !append) await maybeLoadMoreWhenVisible()
     }
   }
 }
 
 function loadMore() {
   if (loading.value || !hasMore.value) return
-  page.value++
   loadList(true)
 }
 
@@ -245,6 +250,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  listRequest++
   if (loadMoreObserver) {
     loadMoreObserver.disconnect()
     loadMoreObserver = null
