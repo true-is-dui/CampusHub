@@ -13,6 +13,8 @@ import com.campushub.security.JwtUtil;
 import com.campushub.pickup.PickupService;
 import com.campushub.verification.VerificationReviewService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
@@ -110,7 +112,8 @@ class UserModuleWebTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.userId").value(7))
-                .andExpect(jsonPath("$.data.studentIdMasked").value("20******34"));
+                .andExpect(jsonPath("$.data.studentIdMasked").value("20******34"))
+                .andExpect(jsonPath("$.data.authStatus").value("APPROVED"));
     }
 
     @Test
@@ -159,6 +162,24 @@ class UserModuleWebTest {
                 .andExpect(jsonPath("$.data.nickname").value("小明"))
                 // 默认 includeRating=false，评价摘要为 null
                 .andExpect(jsonPath("$.data.ratingSummary").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true,true", "true,false", "false,true", "false,false"})
+    void publicProfile_exposesVerificationResultWithoutReviewState(boolean verified, boolean includeRating)
+            throws Exception {
+        when(userService.getPublicProfile(5L)).thenReturn(
+                UserPublicProfile.builder().nickname("alice").verified(verified).build());
+        when(evaluationService.queryUserRatingSummary(5L)).thenReturn(
+                com.campushub.evaluation.dto.RatingSummary.builder().userId(5L).build());
+
+        mockMvc.perform(get("/users/5/profile").param("includeRating", Boolean.toString(includeRating)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.verified").isBoolean())
+                .andExpect(jsonPath("$.data.verified").value(verified))
+                .andExpect(jsonPath("$.data.authStatus").doesNotExist())
+                .andExpect(jsonPath("$.data.studentId").doesNotExist())
+                .andExpect(jsonPath("$.data.realName").doesNotExist());
     }
 
     @Test

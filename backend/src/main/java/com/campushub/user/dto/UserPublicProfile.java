@@ -1,6 +1,7 @@
 package com.campushub.user.dto;
 
 import com.campushub.evaluation.dto.RatingSummary;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -17,6 +18,8 @@ import lombok.Getter;
 public class UserPublicProfile {
 
     private final String nickname;
+    @Schema(description = "是否已通过实名认证", requiredMode = Schema.RequiredMode.REQUIRED)
+    private final boolean verified;
     /** 学院，选填；未填写为 null。 */
     private final String college;
     /** 公开联系方式，选填；未填写为 null。 */

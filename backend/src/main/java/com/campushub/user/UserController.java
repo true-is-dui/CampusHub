@@ -93,6 +93,7 @@ public class UserController {
             RatingSummary ratingSummary = evaluationService.queryUserRatingSummary(userId);
             profile = UserPublicProfile.builder()
                     .nickname(profile.getNickname())
+                    .verified(profile.isVerified())
                     .college(profile.getCollege())
                     .contact(profile.getContact())
                     .ratingSummary(ratingSummary)

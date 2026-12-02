@@ -11,6 +11,8 @@ import com.campushub.user.UserRole;
 import com.campushub.user.UserMapper;
 import com.campushub.file.FileStorageService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -31,6 +33,15 @@ class UserServiceImplTest {
     private final UserMapper userMapper = mock(UserMapper.class);
     private final FileStorageService fileStorageService = mock(FileStorageService.class);
     private final UserServiceImpl service = new UserServiceImpl(userMapper, fileStorageService);
+
+    @ParameterizedTest
+    @EnumSource(AuthStatus.class)
+    void publicProfile_reportsOnlyApprovedUsersAsVerified(AuthStatus status) {
+        when(userMapper.selectById(7L)).thenReturn(user(7L, status));
+
+        assertThat(service.getPublicProfile(7L).isVerified()).isEqualTo(status == AuthStatus.APPROVED);
+        assertThat(service.getCurrentUser(7L).getAuthStatus()).isEqualTo(status);
+    }
 
     @Test
     void updateProfile_partiallyUpdatesFieldsAndAvatar() {

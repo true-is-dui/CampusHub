@@ -3130,6 +3130,11 @@ components:
           type: string
         ratingSummary:
           $ref: "#/components/schemas/RatingSummary"
+        verified:
+          type: boolean
+          description: 是否已通过实名认证
+      required:
+      - verified
     UserSummary:
       type: object
       properties:

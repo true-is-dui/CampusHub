@@ -113,15 +113,8 @@ const props = defineProps({
   userId: {
     type: [Number, String],
     required: true
-  },
-  authStatus: {
-    type: String,
-    default: ''
-  },
-  role: {
-    type: String,
-    default: ''
   }
+
 })
 
 const loading = ref(true)
@@ -142,28 +135,10 @@ const emptyRoleSummary = {
 const publisherSummary = computed(() => ratingSummary.value?.publisherRoleSummary || emptyRoleSummary)
 const acceptorSummary = computed(() => ratingSummary.value?.acceptorRoleSummary || emptyRoleSummary)
 
-const isAdmin = computed(() => props.role === 'ADMIN' || user.value?.role === 'ADMIN')
-const displayAuthStatus = computed(() => props.authStatus || user.value?.authStatus || 'APPROVED')
-const authStatusLabel = computed(() => {
-  if (isAdmin.value) return '管理员'
-  const map = {
-    UNVERIFIED: '未认证',
-    REVIEWING: '审核中',
-    APPROVED: '已认证',
-    REJECTED: '认证失败'
-  }
-  return map[displayAuthStatus.value] || '已认证'
-})
-const authStatusClass = computed(() => {
-  if (isAdmin.value) return 'auth-status-pill--approved'
-  const map = {
-    UNVERIFIED: 'auth-status-pill--unverified',
-    REVIEWING: 'auth-status-pill--reviewing',
-    APPROVED: 'auth-status-pill--approved',
-    REJECTED: 'auth-status-pill--unverified'
-  }
-  return map[displayAuthStatus.value] || 'auth-status-pill--approved'
-})
+const authStatusLabel = computed(() => user.value?.verified ? '已认证' : '未认证')
+const authStatusClass = computed(() => user.value?.verified
+  ? 'auth-status-pill--approved'
+  : 'auth-status-pill--unverified')
 
 function formatRateNumber(rate) {
   if (rate == null) return '暂无'

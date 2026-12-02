@@ -10,8 +10,6 @@
       <UserPublicProfilePanel
           v-if="userInfo?.userId"
           :user-id="userInfo.userId"
-          :auth-status="userInfo.authStatus"
-          :role="userInfo.role"
       />
     </template>
 

@@ -101,6 +101,7 @@ public class UserServiceImpl implements UserService {
         User user = requireUser(userId);
         // 只暴露公开资料；ratingSummary 由 Controller 按 includeRating 决定是否经评价服务填充。
         return UserPublicProfile.builder()
+                .verified(user.getAuthStatus() == AuthStatus.APPROVED)
                 .nickname(user.getNickname())
                 .college(user.getCollege())
                 .contact(user.getContact())

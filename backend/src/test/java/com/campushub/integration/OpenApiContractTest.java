@@ -120,6 +120,12 @@ class OpenApiContractTest {
         assertThat(spec.path("paths").path("/users/{userId}/avatar").path("get")
                 .at("/responses/200/content/image~1png/schema/format").asText()).isEqualTo("binary");
 
+        JsonNode publicProfile = spec.at("/components/schemas/UserPublicProfile");
+        assertThat(publicProfile.at("/properties/verified/type").asText()).isEqualTo("boolean");
+        assertThat(publicProfile.path("required").toString()).contains("verified");
+        assertThat(publicProfile.path("properties").has("authStatus")).isFalse();
+        assertThat(spec.at("/components/schemas/UserMeResponse/properties/authStatus").isMissingNode()).isFalse();
+
         if (Boolean.parseBoolean(System.getProperty("openapi.check", "true"))) {
             assertThat(yaml).as("Regenerate docs/openapi.yaml using the README command")
                     .isEqualTo(Files.readString(Path.of("../docs/openapi.yaml")));
