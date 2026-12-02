@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.error.ErrorCode;
-import com.campushub.common.error.ErrorReason;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import com.campushub.verification.dto.AdminHandleRequest;
@@ -56,13 +55,11 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
         // 已有待审核申请则拒绝重复提交（review 记录归本模块）
         Long pendingCount = verificationReviewMapper.countPending(userId);
         if (pendingCount != null && pendingCount > 0) {
-            throw new BusinessException(ErrorCode.CONFLICT,
-                    ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "已有待审核的实名认证申请");
+            throw new BusinessException(ErrorCode.VERIFICATION_SUBMISSION_NOT_ALLOWED);
         }
         // 学号唯一性预检（用户表查询经 UserService）
         if (userService.isStudentIdCertified(normalizedStudentId, userId)) {
-            throw new BusinessException(ErrorCode.CONFLICT,
-                    ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "该学号已被认证");
+            throw new BusinessException(ErrorCode.STUDENT_ID_ALREADY_VERIFIED);
         }
 
         // 先占用用户认证状态，再插入引用用户的材料与审核记录。
@@ -105,8 +102,7 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
         requireAdmin(admin);
         VerificationReview review = requireReview(reviewId);
         if (!review.isPending()) {
-            throw new BusinessException(ErrorCode.CONFLICT,
-                    ErrorReason.VERIFICATION_REVIEW_ALREADY_HANDLED);
+            throw new BusinessException(ErrorCode.VERIFICATION_REVIEW_ALREADY_HANDLED);
         }
         if (request.getResult() == AdminHandleResult.APPROVE) {
             approve(review, admin.getCurrentUserId());
@@ -148,22 +144,20 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
     private void updatePendingReview(VerificationReview review) {
         int affected = verificationReviewMapper.updatePendingReview(review);
         if (affected != 1) {
-            throw new BusinessException(ErrorCode.CONFLICT,
-                    ErrorReason.VERIFICATION_REVIEW_ALREADY_HANDLED);
+            throw new BusinessException(ErrorCode.VERIFICATION_REVIEW_ALREADY_HANDLED);
         }
     }
 
     private void requireAdmin(CurrentUserContext admin) {
         if (admin == null || !admin.isAdmin()) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, ErrorReason.ADMIN_REQUIRED);
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
     }
 
     private VerificationReview requireReview(Long reviewId) {
         VerificationReview review = verificationReviewMapper.selectById(reviewId);
         if (review == null) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, ErrorReason.RESOURCE_NOT_FOUND,
-                    "审核记录不存在");
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "审核记录不存在");
         }
         return review;
     }

@@ -99,7 +99,7 @@ export const useUserStore = defineStore('user', () => {
       return result
     } catch (error) {
       if (session !== sessionVersion) return null
-      if (error?.errors?.reason === 'ALREADY_CHECKED_IN_TODAY') {
+      if (error?.code === 'ALREADY_CHECKED_IN_TODAY') {
         checkedIn.value = true
         checkInStatusLoaded.value = true
       }

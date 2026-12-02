@@ -77,7 +77,7 @@ class AuthServiceImplTest {
         assertThatThrownBy(() -> authService.register("alice", "Passw0rd"))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.CONFLICT);
+                .isEqualTo(ErrorCode.USERNAME_ALREADY_EXISTS);
         // 预检命中即拒绝，不应再尝试插入
         verify(userMapper, never()).insert(any(User.class));
         // 注册失败不发欢迎通知
@@ -111,7 +111,7 @@ class AuthServiceImplTest {
         assertThatThrownBy(() -> authService.login("alice", "wrongpass"))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.UNAUTHENTICATED);
+                .isEqualTo(ErrorCode.INVALID_CREDENTIALS);
         verify(jwtUtil, never()).generateToken(any(), any(), any());
     }
 
@@ -122,7 +122,7 @@ class AuthServiceImplTest {
         assertThatThrownBy(() -> authService.login("ghost", "Passw0rd"))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.UNAUTHENTICATED);
+                .isEqualTo(ErrorCode.INVALID_CREDENTIALS);
         // 用户不存在时不应调用密码比对（短路），也不签发令牌
         verify(passwordEncoder, never()).matches(anyString(), anyString());
         verify(jwtUtil, never()).generateToken(any(), any(), any());

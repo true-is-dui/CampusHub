@@ -171,7 +171,7 @@ class EvaluationServiceImplTest {
 
         assertThatThrownBy(() -> evaluationService.submitEvaluation(5L, 99L, req))
                 .isInstanceOf(BusinessException.class)
-                .extracting("errorCode").isEqualTo(ErrorCode.FORBIDDEN);
+                .extracting("errorCode").isEqualTo(ErrorCode.ACCESS_DENIED);
         verify(evaluationMapper, never()).insert(any(Evaluation.class));
     }
 
@@ -187,7 +187,7 @@ class EvaluationServiceImplTest {
 
         assertThatThrownBy(() -> evaluationService.submitEvaluation(5L, 7L, req))
                 .isInstanceOf(BusinessException.class)
-                .extracting("errorCode").isEqualTo(ErrorCode.CONFLICT);
+                .extracting("errorCode").isEqualTo(ErrorCode.PICKUP_NOT_COMPLETED);
         verify(evaluationMapper, never()).insert(any(Evaluation.class));
     }
 
@@ -201,7 +201,7 @@ class EvaluationServiceImplTest {
 
         assertThatThrownBy(() -> evaluationService.submitEvaluation(5L, 7L, req))
                 .isInstanceOf(BusinessException.class)
-                .extracting("errorCode").isEqualTo(ErrorCode.CONFLICT);
+                .extracting("errorCode").isEqualTo(ErrorCode.ALREADY_EVALUATED);
         verify(evaluationMapper, never()).insert(any(Evaluation.class));
     }
 
@@ -218,7 +218,7 @@ class EvaluationServiceImplTest {
 
         assertThatThrownBy(() -> evaluationService.submitEvaluation(5L, 7L, req))
                 .isInstanceOf(BusinessException.class)
-                .extracting("errorCode").isEqualTo(ErrorCode.CONFLICT);
+                .extracting("errorCode").isEqualTo(ErrorCode.ALREADY_EVALUATED);
         verify(notificationService, never()).createNotice(any(), any(), any(), any(), any(), any());
     }
 
@@ -290,7 +290,7 @@ class EvaluationServiceImplTest {
 
         assertThatThrownBy(() -> evaluationService.queryReceivedEvaluation(5L, 7L))
                 .isInstanceOf(BusinessException.class)
-                .extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
+                .extracting("errorCode").isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
     }
 
     @Test
@@ -335,7 +335,7 @@ class EvaluationServiceImplTest {
         // 当前用户既非发布方(7) 也非接单方(8)，不得查看含评价者身份与全文的双方互评。
         assertThatThrownBy(() -> evaluationService.queryPickupEvaluations(5L, 99L))
                 .isInstanceOf(BusinessException.class)
-                .extracting("errorCode").isEqualTo(ErrorCode.FORBIDDEN);
+                .extracting("errorCode").isEqualTo(ErrorCode.ACCESS_DENIED);
     }
 
     private Evaluation eval(PickupParticipantRole role, RatingLevel level) {

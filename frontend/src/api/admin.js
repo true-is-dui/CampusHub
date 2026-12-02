@@ -9,5 +9,5 @@ export const handleReview = (reviewId, data) =>
 export const getReviewImage = (reviewId) =>
     request.get(`/admin/verification-reviews/${reviewId}/image`, {
         responseType: 'blob',
-        silentReasons: ['RESOURCE_NOT_FOUND']
+        silentCodes: ['RESOURCE_NOT_FOUND']
     })

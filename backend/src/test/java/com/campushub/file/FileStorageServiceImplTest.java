@@ -66,14 +66,18 @@ class FileStorageServiceImplTest {
     }
 
     @Test
-    void uploadImage_rejectsUnsupportedMimeAndExtension() {
-        FileStorageServiceImpl service = newService(mock(StoredFileMapper.class));
-        MockMultipartFile file = new MockMultipartFile(
-                "avatar", "me.gif", "image/gif", new byte[]{1, 2, 3});
-
-        assertThatThrownBy(() -> service.uploadImage(file, 7L, FileUsage.AVATAR, null, null))
-                .isInstanceOf(BusinessException.class);
+    void imageConstraint_rejectsUnsupportedMimeAndExtension() {
+        try (var factory = jakarta.validation.Validation.buildDefaultValidatorFactory()) {
+            var file = new MockMultipartFile("avatar", "me.gif", "image/gif", new byte[]{1, 2, 3});
+            assertThat(factory.getValidator().validate(new ImageInput(file))).singleElement()
+                    .satisfies(error -> {
+                        assertThat(error.getPropertyPath().toString()).isEqualTo("avatar");
+                        assertThat(error.getMessage()).isEqualTo("仅支持 JPG 或 PNG 图片");
+                    });
+        }
     }
+
+    record ImageInput(@ValidImage org.springframework.web.multipart.MultipartFile avatar) {}
 
     @Test
     void loadFile_returnsResource() {
@@ -101,6 +105,6 @@ class FileStorageServiceImplTest {
     private FileStorageServiceImpl newService(StoredFileMapper mapper) {
         FileStorageProperties properties = new FileStorageProperties();
         properties.setRoot(tempDir.toString());
-        return new FileStorageServiceImpl(mapper, properties, new ImageValidator());
+        return new FileStorageServiceImpl(mapper, properties);
     }
 }

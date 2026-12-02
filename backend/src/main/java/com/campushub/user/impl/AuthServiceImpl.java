@@ -2,7 +2,6 @@ package com.campushub.user.impl;
 
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
-import com.campushub.common.error.ErrorReason;
 import com.campushub.user.dto.LoginSession;
 import com.campushub.user.User;
 import com.campushub.user.AuthStatus;
@@ -47,8 +46,7 @@ public class AuthServiceImpl implements AuthService {
         // 预检：用户名是否已被占用
         Long existing = userMapper.countByUsername(username);
         if (existing != null && existing > 0) {
-            throw new BusinessException(ErrorCode.CONFLICT,
-                    ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "用户名已被占用");
+            throw new BusinessException(ErrorCode.USERNAME_ALREADY_EXISTS);
         }
 
         User user = new User();
@@ -63,8 +61,7 @@ public class AuthServiceImpl implements AuthService {
             userMapper.insert(user);
         } catch (DuplicateKeyException e) {
             // 并发兜底：预检与插入之间另一个请求抢先插入了同名用户
-            throw new BusinessException(ErrorCode.CONFLICT,
-                    ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "用户名已被占用");
+            throw new BusinessException(ErrorCode.USERNAME_ALREADY_EXISTS);
         }
 
         // 注册成功欢迎通知（引导完成实名认证）；insert 后主键已回填。
@@ -77,7 +74,7 @@ public class AuthServiceImpl implements AuthService {
         User user = userMapper.selectByUsername(username);
         // 用户不存在与密码错误返回一致的错误，避免账号枚举
         if (user == null || !passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
-            throw new BusinessException(ErrorCode.UNAUTHENTICATED, ErrorReason.INVALID_CREDENTIALS);
+            throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
         String token = jwtUtil.generateToken(user.getId(), user.getRole(), user.getAuthStatus());
         return new LoginSession(token);

@@ -1,6 +1,8 @@
 package com.campushub.point;
 
 import com.campushub.common.web.ApiResponse;
+import com.campushub.common.web.RequestIdFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
@@ -28,17 +30,17 @@ public class PointController {
     @GetMapping("/me/point-balance")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询积分余额")
-    public ApiResponse<PointBalanceResponse> pointBalance(@CurrentUser CurrentUserContext me) {
+    public ApiResponse<PointBalanceResponse> pointBalance(@CurrentUser CurrentUserContext me, HttpServletRequest httpRequest) {
         long balance = pointService.getBalance(me.getCurrentUserId());
-        return ApiResponse.ok(new PointBalanceResponse(balance));
+        return ApiResponse.ok(new PointBalanceResponse(balance), RequestIdFilter.requestId(httpRequest));
     }
 
     /** 每日签到领取积分（每日一次，重复签到返回 409）。委托 {@link PointService}。 */
     @PostMapping("/me/check-in")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "每日签到")
-    public ApiResponse<CheckInResult> checkIn(@CurrentUser CurrentUserContext me) {
-        return ApiResponse.ok(pointService.checkIn(me.getCurrentUserId()));
+    public ApiResponse<CheckInResult> checkIn(@CurrentUser CurrentUserContext me, HttpServletRequest httpRequest) {
+        return ApiResponse.ok(pointService.checkIn(me.getCurrentUserId()), RequestIdFilter.requestId(httpRequest));
     }
 
     /**
@@ -51,7 +53,7 @@ public class PointController {
     public ApiResponse<PageResult<PointTransactionItem>> pointTransactions(
             @CurrentUser CurrentUserContext me,
             @RequestParam(required = false) PointTransactionType type,
-            @Valid PageQuery pageQuery) {
-        return ApiResponse.ok(pointService.queryTransactions(me.getCurrentUserId(), type, pageQuery));
+            @Valid PageQuery pageQuery, HttpServletRequest httpRequest) {
+        return ApiResponse.ok(pointService.queryTransactions(me.getCurrentUserId(), type, pageQuery), RequestIdFilter.requestId(httpRequest));
     }
 }

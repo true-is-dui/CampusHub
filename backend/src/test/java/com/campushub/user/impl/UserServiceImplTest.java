@@ -2,7 +2,6 @@ package com.campushub.user.impl;
 
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
-import com.campushub.common.error.ErrorReason;
 import com.campushub.user.User;
 import com.campushub.user.AuthStatus;
 import com.campushub.file.FileBusinessType;
@@ -165,7 +164,7 @@ class UserServiceImplTest {
         assertThatThrownBy(() -> service.applyPointChange(7L, -10L, null))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.CONFLICT);
+                .isEqualTo(ErrorCode.INSUFFICIENT_POINTS);
         // 余额不足在落库前拦截，不写库。
         verify(userMapper, never()).updatePointBalance(any(), anyLong(), anyLong(), any());
     }
@@ -181,7 +180,7 @@ class UserServiceImplTest {
         assertThatThrownBy(() -> service.applyPointChange(7L, 10L, null))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.CONFLICT);
+                .isEqualTo(ErrorCode.POINT_BALANCE_CONFLICT);
     }
 
     @Test
@@ -194,8 +193,8 @@ class UserServiceImplTest {
 
         assertThatThrownBy(() -> service.applyPointChange(7L, 5L, LocalDate.now()))
                 .isInstanceOf(BusinessException.class)
-                .extracting(e -> ((BusinessException) e).getErrors())
-                .isEqualTo(java.util.Map.of("reason", ErrorReason.ALREADY_CHECKED_IN_TODAY.name()));
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.ALREADY_CHECKED_IN_TODAY);
     }
 
     @Test

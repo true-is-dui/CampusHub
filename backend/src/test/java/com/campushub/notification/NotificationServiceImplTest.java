@@ -105,7 +105,7 @@ class NotificationServiceImplTest {
 
         assertThatThrownBy(() -> notificationService.markRead(1L, 7L))
                 .isInstanceOf(BusinessException.class)
-                .extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
+                .extracting("errorCode").isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
     }
 
     @Test
@@ -115,7 +115,7 @@ class NotificationServiceImplTest {
         // 通知接收者是 7L，另一个用户 8L 无权操作。
         assertThatThrownBy(() -> notificationService.markRead(1L, 8L))
                 .isInstanceOf(BusinessException.class)
-                .extracting("errorCode").isEqualTo(ErrorCode.FORBIDDEN);
+                .extracting("errorCode").isEqualTo(ErrorCode.ACCESS_DENIED);
         verify(notificationRecordMapper, never()).updateById(any(NotificationRecord.class));
     }
 

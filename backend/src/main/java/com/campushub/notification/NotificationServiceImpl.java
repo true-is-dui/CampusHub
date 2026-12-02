@@ -5,7 +5,6 @@ import com.campushub.common.BusinessType;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
-import com.campushub.common.error.ErrorReason;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import lombok.RequiredArgsConstructor;
@@ -71,10 +70,10 @@ public class NotificationServiceImpl implements NotificationService {
     public void markRead(Long notificationId, Long userId) {
         NotificationRecord record = notificationRecordMapper.selectById(notificationId);
         if (record == null) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, ErrorReason.RESOURCE_NOT_FOUND, "通知不存在");
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "通知不存在");
         }
         if (!record.getReceiverId().equals(userId)) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, ErrorReason.NOT_NOTIFICATION_RECEIVER);
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
         // 已读则幂等返回，不再写库。
         if (Boolean.TRUE.equals(record.getIsRead())) {

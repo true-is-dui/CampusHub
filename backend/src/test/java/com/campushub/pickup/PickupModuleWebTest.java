@@ -65,7 +65,7 @@ class PickupModuleWebTest {
 
         mockMvc.perform(get("/pickup-requests"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.list").isArray());
     }
 
@@ -75,14 +75,14 @@ class PickupModuleWebTest {
 
         mockMvc.perform(get("/pickup-requests/5"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0));
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
     }
 
     @Test
     void accept_requiresAuth_401WithoutToken() throws Exception {
         mockMvc.perform(post("/pickup-requests/5/accept"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(40101));
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
     }
 
     @Test
@@ -90,7 +90,7 @@ class PickupModuleWebTest {
         // 受保护图片接口：路径多一段，不在可选鉴权放行范围内
         mockMvc.perform(get("/pickup-requests/5/credential"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(40101));
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
     }
 
     @Test
@@ -135,11 +135,11 @@ class PickupModuleWebTest {
 
         var result = mockMvc.perform(request).andExpect(status().is(expectedStatus));
         if (errorField != null) {
-            result.andExpect(jsonPath("$.errors." + errorField).isNotEmpty())
-                    .andExpect(jsonPath("$.errors.rewardAmountConsistent").doesNotExist());
+            result.andExpect(jsonPath("$.errors[?(@.field == '" + errorField + "')].message").isNotEmpty())
+                    .andExpect(jsonPath("$.errors[?(@.field == 'rewardAmountConsistent')].message").doesNotExist());
             verifyNoInteractions(pickupService);
         } else {
-            result.andExpect(jsonPath("$.code").value(0));
+            result.andExpect(jsonPath("$.code").value("SUCCESS"));
         }
     }
 
@@ -152,7 +152,7 @@ class PickupModuleWebTest {
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"ratingLevel\":\"GOOD\"}"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(40101));
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
     }
 
     @ParameterizedTest
@@ -163,9 +163,9 @@ class PickupModuleWebTest {
                         .content(body)
                         .header("Authorization", "Bearer VALID"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(40001))
-                .andExpect(jsonPath("$.errors.content").value("差评必须填写评价内容"))
-                .andExpect(jsonPath("$.errors.contentConsistentForBad").doesNotExist());
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[?(@.field == 'content')].message").value(org.hamcrest.Matchers.hasItem("差评必须填写评价内容")))
+                .andExpect(jsonPath("$.errors[?(@.field == 'contentConsistentForBad')].message").doesNotExist());
 
         verifyNoInteractions(evaluationService);
     }
@@ -182,7 +182,7 @@ class PickupModuleWebTest {
                         .content(body)
                         .header("Authorization", "Bearer VALID"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0));
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
     }
 
     @Test
@@ -192,8 +192,8 @@ class PickupModuleWebTest {
                         .content("{}")
                         .header("Authorization", "Bearer VALID"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.ratingLevel").value("评分等级不能为空"))
-                .andExpect(jsonPath("$.errors.content").doesNotExist());
+                .andExpect(jsonPath("$.errors[?(@.field == 'ratingLevel')].message").value(org.hamcrest.Matchers.hasItem("评分等级不能为空")))
+                .andExpect(jsonPath("$.errors[?(@.field == 'content')].message").doesNotExist());
 
         verifyNoInteractions(evaluationService);
     }
@@ -202,14 +202,14 @@ class PickupModuleWebTest {
     void evaluationEligibility_requiresAuth_401WithoutToken() throws Exception {
         mockMvc.perform(get("/pickup-requests/5/evaluation-eligibility"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(40101));
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
     }
 
     @Test
     void pickupEvaluations_requiresAuth_401WithoutToken() throws Exception {
         mockMvc.perform(get("/pickup-requests/5/evaluations"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(40101));
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
     }
 
     @Test
@@ -228,7 +228,7 @@ class PickupModuleWebTest {
         mockMvc.perform(get("/pickup-requests/5/evaluations")
                         .header("Authorization", "Bearer VALID"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(jsonPath("$.data[0].evaluationId").value(12))
                 .andExpect(jsonPath("$.data[0].reviewer.nickname").value("发布侠"))
                 .andExpect(jsonPath("$.data[0].reviewee.nickname").value("接单侠"))
@@ -249,7 +249,7 @@ class PickupModuleWebTest {
         mockMvc.perform(get("/pickup-requests/5/received-evaluation")
                         .header("Authorization", "Bearer VALID"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.evaluationId").value(12))
                 .andExpect(jsonPath("$.data.reviewer.userId").value(8))
                 .andExpect(jsonPath("$.data.ratingLevel").value("GOOD"))

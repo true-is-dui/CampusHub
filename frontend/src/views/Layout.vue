@@ -411,7 +411,7 @@ async function handleCheckIn() {
       customClass: 'checkin-success-dialog'
     })
   } catch (err) {
-    if (err?.errors?.reason === 'ALREADY_CHECKED_IN_TODAY') emitPointStatusUpdated()
+    if (err?.code === 'ALREADY_CHECKED_IN_TODAY') emitPointStatusUpdated()
   }
 }
 

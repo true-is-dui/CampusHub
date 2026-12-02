@@ -1,6 +1,8 @@
 package com.campushub.notification;
 
 import com.campushub.common.web.ApiResponse;
+import com.campushub.common.web.RequestIdFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
@@ -32,17 +34,17 @@ public class NotificationController {
     @Operation(summary = "查询本人通知")
     public ApiResponse<PageResult<NotificationItem>> myNotifications(
             @CurrentUser CurrentUserContext me,
-            @Valid PageQuery pageQuery) {
-        return ApiResponse.ok(notificationService.queryMyNotices(me.getCurrentUserId(), pageQuery));
+            @Valid PageQuery pageQuery, HttpServletRequest httpRequest) {
+        return ApiResponse.ok(notificationService.queryMyNotices(me.getCurrentUserId(), pageQuery), RequestIdFilter.requestId(httpRequest));
     }
 
     /** 查询当前用户的未读通知数量（供前端低频轮询）。 */
     @GetMapping("/me/notifications/unread-count")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询未读通知数量")
-    public ApiResponse<UnreadCountResponse> unreadCount(@CurrentUser CurrentUserContext me) {
+    public ApiResponse<UnreadCountResponse> unreadCount(@CurrentUser CurrentUserContext me, HttpServletRequest httpRequest) {
         long count = notificationService.countUnread(me.getCurrentUserId());
-        return ApiResponse.ok(new UnreadCountResponse(count));
+        return ApiResponse.ok(new UnreadCountResponse(count), RequestIdFilter.requestId(httpRequest));
     }
 
     /** 将指定通知标记为已读（仅接收者本人可操作）。 */
@@ -50,8 +52,8 @@ public class NotificationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "标记指定通知已读")
     public ApiResponse<Void> markNotificationRead(@CurrentUser CurrentUserContext me,
-                                                  @PathVariable Long notificationId) {
+                                                  @PathVariable Long notificationId, HttpServletRequest httpRequest) {
         notificationService.markRead(notificationId, me.getCurrentUserId());
-        return ApiResponse.ok();
+        return ApiResponse.ok(RequestIdFilter.requestId(httpRequest));
     }
 }

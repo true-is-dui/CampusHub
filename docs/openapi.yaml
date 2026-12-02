@@ -48,37 +48,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 查询实名认证申请
@@ -112,37 +130,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 审核实名认证
@@ -175,37 +211,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 读取认证材料
@@ -232,37 +286,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       summary: 登录并获取令牌
       tags:
       - 账号
@@ -287,37 +359,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       summary: 注册账号
       tags:
       - 账号
@@ -367,37 +457,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       summary: 浏览代取大厅
       tags:
       - 代取
@@ -465,37 +573,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 发布代取
@@ -523,37 +649,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       summary: 查看代取详情
       tags:
       - 代取
@@ -579,37 +723,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 接单
@@ -642,37 +804,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 取消待接单代取
@@ -700,37 +880,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 确认完成并结算
@@ -763,37 +961,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 读取完成凭证
@@ -832,37 +1048,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 上传完成凭证
@@ -895,37 +1129,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 读取取件凭证
@@ -953,37 +1205,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 查询评价资格
@@ -1011,37 +1281,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 查询双方完整评价
@@ -1074,37 +1362,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 评价另一参与者
@@ -1132,37 +1438,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 查询本人收到的评价
@@ -1183,37 +1507,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 查询本人资料
@@ -1234,37 +1576,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 每日签到
@@ -1303,37 +1663,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 查询本人通知
@@ -1354,37 +1732,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 查询未读通知数量
@@ -1412,37 +1808,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 标记指定通知已读
@@ -1499,37 +1913,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 查询本人代取记录
@@ -1550,37 +1982,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 查询积分余额
@@ -1630,37 +2080,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 查询积分流水
@@ -1673,24 +2141,7 @@ paths:
         content:
           multipart/form-data:
             schema:
-              type: object
-              properties:
-                avatar:
-                  type: string
-                  format: binary
-                college:
-                  type: string
-                  maxLength: 50
-                  minLength: 0
-                contact:
-                  type: string
-                  maxLength: 100
-                  minLength: 0
-                nickname:
-                  type: string
-                  maxLength: 20
-                  minLength: 1
-                  pattern: "[\\s\\S]*[^\\s\\p{Z}][\\s\\S]*"
+              $ref: "#/components/schemas/UpdateProfileRequest"
       responses:
         "200":
           content:
@@ -1703,37 +2154,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 编辑个人资料
@@ -1776,37 +2245,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       security:
       - bearerAuth: []
       summary: 提交实名认证
@@ -1839,37 +2326,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       summary: 读取公开头像
       tags:
       - 用户
@@ -1912,37 +2417,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       summary: 查询公开评价摘要
       tags:
       - 评价
@@ -1974,37 +2497,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       summary: 查询公开资料
       tags:
       - 用户
@@ -2030,37 +2571,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40001 请求参数错误
+          description: Bad Request
         "401":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40101 未登录或登录已过期
+          description: Unauthorized
         "403":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40301 无权限或账号状态不允许
+          description: Forbidden
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40401 资源不存在
+          description: Not Found
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
         "409":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 40901 操作冲突，当前状态不允许此操作
+          description: Conflict
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
         "500":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: 50001 系统内部错误
+          description: Internal Server Error
       summary: 查询分角色好评率
       tags:
       - 评价
@@ -2085,396 +2644,438 @@ components:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/CheckInResult"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponseCompletionConfirmResult:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/CompletionConfirmResult"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponseEvaluationEligibility:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/EvaluationEligibility"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponseEvaluationSubmitResult:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/EvaluationSubmitResult"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponseListPickupEvaluationItem:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           type: array
-          description: 业务数据；无数据时为 null
           items:
             $ref: "#/components/schemas/PickupEvaluationItem"
-          nullable: true
         message:
+          type: string
+        requestId:
           type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponseLoginSession:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/LoginSession"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponsePageResultEvaluationHistorySummary:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/PageResultEvaluationHistorySummary"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponsePageResultNotificationItem:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/PageResultNotificationItem"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponsePageResultPickupRequestSummary:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/PageResultPickupRequestSummary"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponsePageResultPickupSummary:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/PageResultPickupSummary"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponsePageResultPointTransactionItem:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/PageResultPointTransactionItem"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponsePageResultVerificationReviewSummary:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/PageResultVerificationReviewSummary"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponsePickupAcceptResult:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/PickupAcceptResult"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponsePickupCancelResult:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/PickupCancelResult"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponsePickupCreateResult:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/PickupCreateResult"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponsePickupRequestDetail:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/PickupRequestDetail"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponsePointBalanceResponse:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/PointBalanceResponse"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponseRatingSummary:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/RatingSummary"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponseReceivedEvaluationDetail:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/ReceivedEvaluationDetail"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponseUnreadCountResponse:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/UnreadCountResponse"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponseUserMeResponse:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/UserMeResponse"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponseUserPublicProfile:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/UserPublicProfile"
         message:
           type: string
+        requestId:
+          type: string
       required:
       - code
       - data
       - message
+      - requestId
     ApiResponseVerificationSubmitResponse:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           enum:
-          - 0
+          - SUCCESS
         data:
           $ref: "#/components/schemas/VerificationSubmitResponse"
         message:
           type: string
-      required:
-      - code
-      - data
-      - message
-    ApiResponseVoid:
-      type: object
-      properties:
-        code:
-          type: integer
-          format: int32
-          enum:
-          - 0
-        data:
-          type: object
-          description: 业务数据；无数据时为 null
-          nullable: true
-        message:
+        requestId:
           type: string
       required:
       - code
       - data
       - message
+      - requestId
+    ApiResponseVoid:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        data:
+          type: object
+        message:
+          type: string
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
     CheckInResult:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         earnedPoints:
           type: integer
@@ -2484,8 +3085,6 @@ components:
           format: int64
     CompletionConfirmResult:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         completedAt:
           type: string
@@ -2501,23 +3100,50 @@ components:
       type: object
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
+          enum:
+          - INVALID_REQUEST
+          - VALIDATION_FAILED
+          - AUTHENTICATION_REQUIRED
+          - INVALID_CREDENTIALS
+          - ACCESS_DENIED
+          - RESOURCE_NOT_FOUND
+          - METHOD_NOT_ALLOWED
+          - REQUEST_TOO_LARGE
+          - UNSUPPORTED_MEDIA_TYPE
+          - INTERNAL_ERROR
+          - USERNAME_ALREADY_EXISTS
+          - VERIFICATION_REQUIRED
+          - VERIFICATION_SUBMISSION_NOT_ALLOWED
+          - STUDENT_ID_ALREADY_VERIFIED
+          - VERIFICATION_REVIEW_ALREADY_HANDLED
+          - SELF_ACCEPT_NOT_ALLOWED
+          - PICKUP_STATE_CONFLICT
+          - ACCEPT_DEADLINE_EXPIRED
+          - COMPLETION_PROOF_NOT_AVAILABLE
+          - PICKUP_NOT_COMPLETED
+          - ALREADY_EVALUATED
+          - INSUFFICIENT_POINTS
+          - ALREADY_CHECKED_IN_TODAY
+          - POINT_BALANCE_CONFLICT
         data:
           type: object
           description: 固定为 null
           nullable: true
         errors:
-          type: object
-          description: 字段名到错误说明的对象，或含 reason 的业务错误对象；无详情时为 null
-          nullable: true
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationError"
         message:
+          type: string
+        requestId:
           type: string
       required:
       - code
       - data
       - errors
       - message
+      - requestId
     EvaluationCreateRequest:
       type: object
       properties:
@@ -2536,8 +3162,6 @@ components:
       - ratingLevel
     EvaluationEligibility:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         canEvaluate:
           type: boolean
@@ -2574,8 +3198,6 @@ components:
           - ACCEPTOR
     EvaluationSubmitResult:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         evaluationId:
           type: integer
@@ -2594,8 +3216,6 @@ components:
       - username
     LoginSession:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         token:
           type: string
@@ -2634,8 +3254,6 @@ components:
           - EVALUATION
     PageResultEvaluationHistorySummary:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         list:
           type: array
@@ -2652,8 +3270,6 @@ components:
           format: int64
     PageResultNotificationItem:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         list:
           type: array
@@ -2670,8 +3286,6 @@ components:
           format: int64
     PageResultPickupRequestSummary:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         list:
           type: array
@@ -2688,8 +3302,6 @@ components:
           format: int64
     PageResultPickupSummary:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         list:
           type: array
@@ -2706,8 +3318,6 @@ components:
           format: int64
     PageResultPointTransactionItem:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         list:
           type: array
@@ -2724,8 +3334,6 @@ components:
           format: int64
     PageResultVerificationReviewSummary:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         list:
           type: array
@@ -2742,8 +3350,6 @@ components:
           format: int64
     PickupAcceptResult:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         acceptedAt:
           type: string
@@ -2764,8 +3370,6 @@ components:
           minLength: 0
     PickupCancelResult:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         cancelReason:
           type: string
@@ -2782,8 +3386,6 @@ components:
           - CANCELLED
     PickupCreateResult:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         pickupId:
           type: integer
@@ -2797,8 +3399,6 @@ components:
           - CANCELLED
     PickupEvaluationItem:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         content:
           type: string
@@ -2830,8 +3430,6 @@ components:
           - ACCEPTOR
     PickupRequestDetail:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         acceptDeadline:
           type: string
@@ -2966,8 +3564,6 @@ components:
           - CANCELLED
     PointBalanceResponse:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         pointBalance:
           type: integer
@@ -3023,8 +3619,6 @@ components:
           format: int32
     RatingSummary:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         acceptorRoleSummary:
           $ref: "#/components/schemas/RatingRoleSummary"
@@ -3035,8 +3629,6 @@ components:
           format: int64
     ReceivedEvaluationDetail:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         content:
           type: string
@@ -3077,16 +3669,31 @@ components:
       - username
     UnreadCountResponse:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         unreadCount:
           type: integer
           format: int64
+    UpdateProfileRequest:
+      type: object
+      properties:
+        avatar:
+          type: string
+          format: binary
+        college:
+          type: string
+          maxLength: 50
+          minLength: 0
+        contact:
+          type: string
+          maxLength: 100
+          minLength: 0
+        nickname:
+          type: string
+          maxLength: 20
+          minLength: 1
+          pattern: "[\\s\\S]*[^\\s\\p{Z}][\\s\\S]*"
     UserMeResponse:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         authStatus:
           type: string
@@ -3120,8 +3727,6 @@ components:
           type: string
     UserPublicProfile:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         college:
           type: string
@@ -3146,6 +3751,17 @@ components:
         userId:
           type: integer
           format: int64
+    ValidationError:
+      type: object
+      properties:
+        field:
+          type: string
+          nullable: true
+        message:
+          type: string
+      required:
+      - field
+      - message
     VerificationReviewSummary:
       type: object
       properties:
@@ -3182,8 +3798,6 @@ components:
           type: string
     VerificationSubmitResponse:
       type: object
-      description: 业务数据；无数据时为 null
-      nullable: true
       properties:
         authStatus:
           type: string

@@ -10,7 +10,7 @@ export const getPickupDetail = (id) => request.get(`/pickup-requests/${id}`)
 export const getPickupCredential = (id) =>
     request.get(`/pickup-requests/${id}/credential`, {
         responseType: 'blob',
-        silentReasons: ['RESOURCE_NOT_FOUND']
+        silentCodes: ['RESOURCE_NOT_FOUND']
     })
 
 export const acceptPickup = (id) => request.post(`/pickup-requests/${id}/accept`)
@@ -23,9 +23,9 @@ export const getCompletionProof = (id, config = {}) =>
     request.get(`/pickup-requests/${id}/completion-proof`, {
         responseType: 'blob',
         ...config,
-        silentReasons: [
+        silentCodes: [
             'RESOURCE_NOT_FOUND',
-            ...(Array.isArray(config.silentReasons) ? config.silentReasons : [])
+            ...(Array.isArray(config.silentCodes) ? config.silentCodes : [])
         ]
     })
 

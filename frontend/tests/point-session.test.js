@@ -73,7 +73,7 @@ it.each(['resolve', 'reject'])('ignores a previous account check-in %s', async o
   store.userInfo = { userId: 2, pointBalance: 20 }
   const second = store.checkIn()
   if (outcome === 'resolve') old.resolve({ pointBalance: 15 })
-  else old.reject({ errors: { reason: 'ALREADY_CHECKED_IN_TODAY' } })
+  else old.reject({ code: 'ALREADY_CHECKED_IN_TODAY', errors: [], requestId: 'request-id' })
   expect(await first).toBeNull()
   expect(store.userInfo.pointBalance).toBe(20)
   expect(store.checkedIn).toBe(false)
@@ -96,10 +96,10 @@ it('clears point status when logging out with a pending request', async () => {
 
 it('records current-session already-checked-in responses and permits retry after other errors', async () => {
   checkIn.mockRejectedValueOnce(new Error('Network error'))
-    .mockRejectedValueOnce({ errors: { reason: 'ALREADY_CHECKED_IN_TODAY' } })
+    .mockRejectedValueOnce({ code: 'ALREADY_CHECKED_IN_TODAY', errors: [], requestId: 'request-id' })
   await expect(store.checkIn()).rejects.toThrow('Network error')
   expect(store.checkedIn).toBe(false)
   expect(store.checkInLoading).toBe(false)
-  await expect(store.checkIn()).rejects.toMatchObject({ errors: { reason: 'ALREADY_CHECKED_IN_TODAY' } })
+  await expect(store.checkIn()).rejects.toMatchObject({ code: 'ALREADY_CHECKED_IN_TODAY', errors: [], requestId: 'request-id' })
   expect(store.checkedIn).toBe(true)
 })

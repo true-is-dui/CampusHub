@@ -10,7 +10,7 @@ import lombok.Data;
  *
  * <p>字段约束逐字映射契约：用户名 3-30 位、仅字母数字下划线；密码 8-32 位、
  * 至少含字母和数字，允许 {@code _@#$%^&*.-} 等常见符号。校验注解由 Controller
- * 入口的 {@code @Valid} 触发，不通过时统一交 {@code GlobalExceptionHandler} 出 40001。
+ * 入口的 {@code @Valid} 触发，不通过时返回字段校验详情。
  *
  * <p>用 Lombok {@code @Data} 生成 getter/setter，供 Jackson 反序列化请求 JSON。
  */

@@ -2,7 +2,6 @@ package com.campushub.pickup;
 
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
-import com.campushub.common.error.ErrorReason;
 import com.campushub.pickup.dto.PickupAcceptResult;
 import com.campushub.pickup.dto.PickupCreateRequest;
 import com.campushub.pickup.dto.PickupCreateResult;
@@ -107,15 +106,14 @@ class PickupServiceImplTest {
     @Test
     void publish_paid_insufficientPoints_propagates409() {
         when(fileStorageService.uploadImage(any(), anyLong(), any(), any(), any())).thenReturn(99L);
-        doThrow(new BusinessException(ErrorCode.CONFLICT,
-                com.campushub.common.error.ErrorReason.INSUFFICIENT_POINTS))
+        doThrow(new BusinessException(ErrorCode.INSUFFICIENT_POINTS))
                 .when(pointService).spendForPublish(anyLong(), anyLong(), any());
 
         assertThatThrownBy(() ->
                 pickupService.publishPickup(1L, createRequest(RewardType.PAID, new BigDecimal("10")), image))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.CONFLICT);
+                .isEqualTo(ErrorCode.INSUFFICIENT_POINTS);
     }
 
     @Test
@@ -126,7 +124,7 @@ class PickupServiceImplTest {
         assertThatThrownBy(() -> pickupService.acceptPickup(10L, 1L))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.CONFLICT);
+                .isEqualTo(ErrorCode.SELF_ACCEPT_NOT_ALLOWED);
     }
 
     @Test
@@ -139,7 +137,7 @@ class PickupServiceImplTest {
         assertThatThrownBy(() -> pickupService.acceptPickup(10L, 2L))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.CONFLICT);
+                .isEqualTo(ErrorCode.ACCEPT_DEADLINE_EXPIRED);
         assertThat(p.getStatus()).isEqualTo(PickupStatus.CANCELLED);
         assertThat(p.getCancelReason()).isEqualTo(PickupCancelReason.ACCEPT_DEADLINE_EXPIRED);
         verify(pointService, never()).refundForCancel(anyLong(), anyLong(), any());
@@ -156,8 +154,8 @@ class PickupServiceImplTest {
 
         assertThatThrownBy(() -> pickupService.acceptPickup(10L, 2L))
                 .isInstanceOf(BusinessException.class)
-                .extracting(e -> ((BusinessException) e).getErrors())
-                .isEqualTo(Map.of("reason", ErrorReason.PICKUP_STATUS_NOT_ALLOWED.name()));
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.PICKUP_STATE_CONFLICT);
         verify(pointService, never()).refundForCancel(anyLong(), anyLong(), any());
     }
 
@@ -172,8 +170,8 @@ class PickupServiceImplTest {
             clock.when(LocalDateTime::now).thenReturn(deadline);
             assertThatThrownBy(() -> pickupService.acceptPickup(10L, 2L))
                     .isInstanceOf(BusinessException.class)
-                    .extracting(e -> ((BusinessException) e).getErrors())
-                    .isEqualTo(Map.of("reason", ErrorReason.ACCEPT_DEADLINE_EXPIRED.name()));
+                    .extracting(e -> ((BusinessException) e).getErrorCode())
+                    .isEqualTo(ErrorCode.ACCEPT_DEADLINE_EXPIRED);
         }
         assertThat(pickup.getStatus()).isEqualTo(PickupStatus.CANCELLED);
         assertThat(pickup.getAcceptorId()).isNull();
@@ -204,7 +202,7 @@ class PickupServiceImplTest {
         assertThatThrownBy(() -> pickupService.confirmComplete(10L, 1L))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.CONFLICT);
+                .isEqualTo(ErrorCode.COMPLETION_PROOF_NOT_AVAILABLE);
     }
 
     @Test
@@ -261,7 +259,7 @@ class PickupServiceImplTest {
         assertThatThrownBy(() -> pickupService.cancelPickup(10L, 1L, null))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.CONFLICT);
+                .isEqualTo(ErrorCode.PICKUP_STATE_CONFLICT);
     }
 
     @Test
@@ -301,7 +299,7 @@ class PickupServiceImplTest {
         assertThatThrownBy(() -> pickupService.loadPickupCredential(10L, 999L))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.FORBIDDEN);
+                .isEqualTo(ErrorCode.ACCESS_DENIED);
     }
 
     /** 构造一个待接单服务（id, publisherId）。 */

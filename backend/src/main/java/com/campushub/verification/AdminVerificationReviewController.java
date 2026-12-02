@@ -1,6 +1,8 @@
 package com.campushub.verification;
 
 import com.campushub.common.web.ApiResponse;
+import com.campushub.common.web.RequestIdFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
@@ -43,8 +45,8 @@ public class AdminVerificationReviewController {
     public ApiResponse<PageResult<VerificationReviewSummary>> queryReviews(
             @CurrentUser CurrentUserContext admin,
             @RequestParam(required = false) ReviewStatus status,
-            @Valid PageQuery pageQuery) {
-        return ApiResponse.ok(verificationReviewService.queryReviews(admin, status, pageQuery));
+            @Valid PageQuery pageQuery, HttpServletRequest httpRequest) {
+        return ApiResponse.ok(verificationReviewService.queryReviews(admin, status, pageQuery), RequestIdFilter.requestId(httpRequest));
     }
 
     @PostMapping("/{reviewId}/handle")
@@ -52,9 +54,9 @@ public class AdminVerificationReviewController {
     @Operation(summary = "审核实名认证")
     public ApiResponse<Void> handleReview(@CurrentUser CurrentUserContext admin,
                                           @PathVariable Long reviewId,
-                                          @Valid @RequestBody AdminHandleRequest request) {
+                                          @Valid @RequestBody AdminHandleRequest request, HttpServletRequest httpRequest) {
         verificationReviewService.handleReview(admin, reviewId, request);
-        return ApiResponse.ok();
+        return ApiResponse.ok(RequestIdFilter.requestId(httpRequest));
     }
 
     @GetMapping("/{reviewId}/image")

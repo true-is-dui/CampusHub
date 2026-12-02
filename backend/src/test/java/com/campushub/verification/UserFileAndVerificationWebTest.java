@@ -60,6 +60,47 @@ class UserFileAndVerificationWebTest {
     private JwtUtil jwtUtil;
 
     @Test
+    void emptyProfileUpdateReturnsAnObjectValidationError() throws Exception {
+        when(jwtUtil.parse("VALID"))
+                .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
+        mockMvc.perform(multipart("/users/me/profile").header("Authorization", "Bearer VALID")
+                        .with(request -> { request.setMethod("PUT"); return request; }))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[0].field").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.errors[0].message").value("至少提交一个要修改的字段"));
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void invalidAvatarIsBoundToItsActualField() throws Exception {
+        when(jwtUtil.parse("VALID"))
+                .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
+        mockMvc.perform(multipart("/users/me/profile")
+                        .file(new MockMultipartFile("avatar", "avatar.gif", "image/gif", new byte[]{1}))
+                        .header("Authorization", "Bearer VALID")
+                        .with(request -> { request.setMethod("PUT"); return request; }))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[0].field").value("avatar"));
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void invalidVerificationImageIsBoundToItsActualPart() throws Exception {
+        when(jwtUtil.parse("VALID"))
+                .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
+        mockMvc.perform(multipart("/users/me/verification")
+                        .file(new MockMultipartFile("verificationImage", "proof.gif", "image/gif", new byte[]{1}))
+                        .param("studentId", "20260001").param("realName", "小明")
+                        .header("Authorization", "Bearer VALID"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[?(@.field == 'verificationImage')].message").isNotEmpty());
+        verifyNoInteractions(verificationReviewService);
+    }
+
+    @Test
     void updateProfile_acceptsMultipartPut() throws Exception {
         when(jwtUtil.parse("VALID"))
                 .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
@@ -76,7 +117,7 @@ class UserFileAndVerificationWebTest {
 
         mockMvc.perform(request)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0));
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
     }
 
     @ParameterizedTest
@@ -93,7 +134,7 @@ class UserFileAndVerificationWebTest {
                             return request;
                         }))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.nickname").isNotEmpty());
+                .andExpect(jsonPath("$.errors[?(@.field == 'nickname')].message").isNotEmpty());
 
         verifyNoInteractions(userService);
     }
@@ -172,7 +213,7 @@ class UserFileAndVerificationWebTest {
         mockMvc.perform(get("/admin/verification-reviews")
                         .header("Authorization", "Bearer ADMIN"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.list").isArray());
     }
 
@@ -186,9 +227,9 @@ class UserFileAndVerificationWebTest {
                         .content("{}")
                         .header("Authorization", "Bearer ADMIN"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(40001))
-                .andExpect(jsonPath("$.errors.result").value("审核结果不能为空"))
-                .andExpect(jsonPath("$.errors.reason").doesNotExist());
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[?(@.field == 'result')].message").value(org.hamcrest.Matchers.hasItem("审核结果不能为空")))
+                .andExpect(jsonPath("$.errors[?(@.field == 'reason')].message").doesNotExist());
 
         verifyNoInteractions(verificationReviewService);
     }
@@ -204,9 +245,9 @@ class UserFileAndVerificationWebTest {
                         .content(body)
                         .header("Authorization", "Bearer ADMIN"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(40001))
-                .andExpect(jsonPath("$.errors.reason").value("驳回时必须填写驳回原因"))
-                .andExpect(jsonPath("$.errors.reasonValidForReject").doesNotExist());
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[?(@.field == 'reason')].message").value(org.hamcrest.Matchers.hasItem("驳回时必须填写驳回原因")))
+                .andExpect(jsonPath("$.errors[?(@.field == 'reasonValidForReject')].message").doesNotExist());
 
         verifyNoInteractions(verificationReviewService);
     }
@@ -236,6 +277,6 @@ class UserFileAndVerificationWebTest {
                         .content(body)
                         .header("Authorization", "Bearer ADMIN"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0));
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
     }
 }

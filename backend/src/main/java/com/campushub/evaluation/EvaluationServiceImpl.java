@@ -3,7 +3,6 @@ package com.campushub.evaluation;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
-import com.campushub.common.error.ErrorReason;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import com.campushub.evaluation.dto.EvaluationCreateRequest;
@@ -90,16 +89,13 @@ public class EvaluationServiceImpl implements EvaluationService {
         // 推导被评价人与其在本服务中的角色（我评对手方）。
         Long revieweeId = resolveRevieweeId(ctx, currentUserId);
         if (revieweeId == null) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, ErrorReason.AUTH_STATUS_NOT_ALLOWED,
-                    "非该代取服务的参与者，不能评价");
+            throw new BusinessException(ErrorCode.ACCESS_DENIED, "非该代取服务的参与者，不能评价");
         }
         if (ctx.getStatus() != PickupStatus.COMPLETED) {
-            throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.PICKUP_EVALUATION_NOT_ALLOWED,
-                    "代取服务未完成，不能评价");
+            throw new BusinessException(ErrorCode.PICKUP_NOT_COMPLETED);
         }
         if (alreadyEvaluated(pickupId, currentUserId)) {
-            throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.PICKUP_EVALUATION_NOT_ALLOWED,
-                    "已对该代取服务评价过");
+            throw new BusinessException(ErrorCode.ALREADY_EVALUATED);
         }
 
         // 被评价人是发布方还是接单方，决定其角色统计口径。
@@ -119,8 +115,7 @@ public class EvaluationServiceImpl implements EvaluationService {
             evaluationMapper.insert(evaluation);
         } catch (DuplicateKeyException ex) {
             // 并发下两请求同时通过预检；唯一约束兜底，归同一 409。
-            throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.PICKUP_EVALUATION_NOT_ALLOWED,
-                    "已对该代取服务评价过");
+            throw new BusinessException(ErrorCode.ALREADY_EVALUATED);
         }
 
         notificationService.createNotice(revieweeId, NotificationType.EVALUATION,
@@ -158,8 +153,7 @@ public class EvaluationServiceImpl implements EvaluationService {
     public ReceivedEvaluationDetail queryReceivedEvaluation(Long pickupId, Long currentUserId) {
         Evaluation evaluation = evaluationMapper.selectReceivedForPickup(pickupId, currentUserId);
         if (evaluation == null) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, ErrorReason.RESOURCE_NOT_FOUND,
-                    "未找到该代取服务中您收到的评价");
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "未找到该代取服务中您收到的评价");
         }
         return ReceivedEvaluationDetail.from(evaluation, loadUserSummary(evaluation.getReviewerId()));
     }
@@ -169,7 +163,7 @@ public class EvaluationServiceImpl implements EvaluationService {
         PickupEvaluationContext ctx = pickupService.queryPickupEvaluationContext(pickupId);
         // 仅服务参与者可见双方互评（含评价者身份与完整内容）：与 submit/eligibility 同一参与者推导范式。
         if (resolveParticipantRole(ctx, currentUserId) == null) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, ErrorReason.NOT_PICKUP_PARTICIPANT);
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
         List<Evaluation> evaluations = evaluationMapper.selectForPickup(pickupId);
         if (evaluations.isEmpty()) {

@@ -515,8 +515,7 @@ function revokeBlobURL(url) {
 }
 
 function isMissingResourceError(error) {
-  return error?.parsedResponse?.errors?.reason === 'RESOURCE_NOT_FOUND'
-      || error?.response?.data?.errors?.reason === 'RESOURCE_NOT_FOUND'
+  return error?.code === 'RESOURCE_NOT_FOUND'
 }
 
 async function loadDetail() {
@@ -559,7 +558,7 @@ async function loadDetail() {
         if (detail.value.status === 'IN_PROGRESS' || detail.value.status === 'COMPLETED') {
           try {
             const proofConfig = detail.value.status === 'IN_PROGRESS'
-                ? { silentReasons: ['COMPLETION_PROOF_NOT_AVAILABLE'] }
+                ? { silentCodes: ['COMPLETION_PROOF_NOT_AVAILABLE'] }
                 : {}
             const proofBlob = await getCompletionProof(detail.value.pickupId, proofConfig)
             completionProofUrl.value = URL.createObjectURL(proofBlob)

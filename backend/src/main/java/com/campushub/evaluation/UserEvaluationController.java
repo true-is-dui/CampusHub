@@ -1,6 +1,8 @@
 package com.campushub.evaluation;
 
 import com.campushub.common.web.ApiResponse;
+import com.campushub.common.web.RequestIdFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import com.campushub.evaluation.dto.EvaluationHistorySummary;
@@ -27,8 +29,8 @@ public class UserEvaluationController {
      */
     @GetMapping("/{userId}/rating-summary")
     @Operation(summary = "查询分角色好评率")
-    public ApiResponse<RatingSummary> ratingSummary(@PathVariable Long userId) {
-        return ApiResponse.ok(evaluationService.queryUserRatingSummary(userId));
+    public ApiResponse<RatingSummary> ratingSummary(@PathVariable Long userId, HttpServletRequest httpRequest) {
+        return ApiResponse.ok(evaluationService.queryUserRatingSummary(userId), RequestIdFilter.requestId(httpRequest));
     }
 
     /** 查询用户收到的评价列表（公开访问，分页）。委托 {@link EvaluationService}。 */
@@ -36,7 +38,7 @@ public class UserEvaluationController {
     @Operation(summary = "查询公开评价摘要")
     public ApiResponse<PageResult<EvaluationHistorySummary>> userEvaluations(
             @PathVariable Long userId,
-            @Valid PageQuery pageQuery) {
-        return ApiResponse.ok(evaluationService.queryUserEvaluations(userId, pageQuery));
+            @Valid PageQuery pageQuery, HttpServletRequest httpRequest) {
+        return ApiResponse.ok(evaluationService.queryUserEvaluations(userId, pageQuery), RequestIdFilter.requestId(httpRequest));
     }
 }

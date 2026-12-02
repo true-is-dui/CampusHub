@@ -101,7 +101,7 @@ class CoreFlowIntegrationTest {
                         .contentType(APPLICATION_JSON)
                         .content("{\"username\":\"publisher\",\"password\":\"Passw0rd\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0));
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
 
         mockMvc.perform(post("/auth/login")
                         .contentType(APPLICATION_JSON)
@@ -114,7 +114,8 @@ class CoreFlowIntegrationTest {
                 .andExpect(jsonPath("$.data.username").value("publisher"));
 
         mockMvc.perform(multipart("/pickup-requests")
-                        .file("pickupCredential", new byte[]{1, 2, 3})
+                        .file(new org.springframework.mock.web.MockMultipartFile(
+                                "pickupCredential", "pickup.png", "image/png", new byte[]{1, 2, 3}))
                         .param("campus", "XIANLIN")
                         .param("pickupLocation", "菜鸟驿站")
                         .param("deliveryLocation", "教学楼A")
@@ -138,10 +139,11 @@ class CoreFlowIntegrationTest {
                 .andExpect(jsonPath("$.data.status").value("IN_PROGRESS"));
 
         mockMvc.perform(multipart("/pickup-requests/101/completion-proof")
-                        .file("proofImage", new byte[]{9, 9, 9})
+                        .file(new org.springframework.mock.web.MockMultipartFile(
+                                "proofImage", "proof.png", "image/png", new byte[]{9, 9, 9}))
                         .header("Authorization", "Bearer " + acceptorToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0));
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
 
         mockMvc.perform(post("/pickup-requests/101/completion-confirmation")
                         .header("Authorization", "Bearer " + publisherToken))
@@ -152,7 +154,8 @@ class CoreFlowIntegrationTest {
     @Test
     void abnormalFlow_publishWithoutLogin_returns401() throws Exception {
         mockMvc.perform(multipart("/pickup-requests")
-                        .file("pickupCredential", new byte[]{1})
+                        .file(new org.springframework.mock.web.MockMultipartFile(
+                                "pickupCredential", "pickup.png", "image/png", new byte[]{1}))
                         .param("campus", "XIANLIN")
                         .param("pickupLocation", "A")
                         .param("deliveryLocation", "B")
@@ -160,7 +163,7 @@ class CoreFlowIntegrationTest {
                         .param("rewardType", "UNPAID")
                         .param("acceptDeadline", LocalDateTime.now().plusHours(1).toString()))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(40101));
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
     }
 
     @Test
@@ -168,7 +171,8 @@ class CoreFlowIntegrationTest {
         String publisherToken = jwtUtil.generateToken(7L, UserRole.USER, AuthStatus.APPROVED);
 
         mockMvc.perform(multipart("/pickup-requests")
-                        .file("pickupCredential", new byte[]{1})
+                        .file(new org.springframework.mock.web.MockMultipartFile(
+                                "pickupCredential", "pickup.png", "image/png", new byte[]{1}))
                         .param("campus", "XIANLIN")
                         .param("pickupLocation", "A")
                         .param("deliveryLocation", "B")
@@ -177,20 +181,20 @@ class CoreFlowIntegrationTest {
                         .param("acceptDeadline", LocalDateTime.now().plusHours(1).toString())
                         .header("Authorization", "Bearer " + publisherToken))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(40001))
-                .andExpect(jsonPath("$.errors.rewardAmount").exists());
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[?(@.field == 'rewardAmount')].message").exists());
     }
 
     @Test
     void abnormalFlow_duplicateAccept_returns40901() throws Exception {
         String acceptorToken = jwtUtil.generateToken(8L, UserRole.USER, AuthStatus.APPROVED);
-        doThrow(new BusinessException(ErrorCode.CONFLICT, "该需求已被其他用户接单"))
+        doThrow(new BusinessException(ErrorCode.PICKUP_STATE_CONFLICT, "该需求已被其他用户接单"))
                 .when(pickupService).acceptPickup(101L, 8L);
 
         mockMvc.perform(post("/pickup-requests/101/accept")
                         .header("Authorization", "Bearer " + acceptorToken))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value(40901))
+                .andExpect(jsonPath("$.code").value("PICKUP_STATE_CONFLICT"))
                 .andExpect(jsonPath("$.message").value("该需求已被其他用户接单"));
     }
 }

@@ -298,6 +298,7 @@
 </template>
 
 <script setup>
+import { errorMessage } from '../../api/request'
 import { ref, reactive, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -602,28 +603,10 @@ function isValueChanged(field) {
   return normalize(current) !== normalize(prev)
 }
 
-function isNoProfileChangeError(error) {
-  const message = error?.message || ''
-  const reason = error?.errors?.reason || ''
-  const requestError = error?.errors?.request || ''
-  return [message, reason, requestError].some(text =>
-      typeof text === 'string' && (
-        text.includes('未修改') ||
-        text.includes('没有修改') ||
-        text.includes('无需修改') ||
-        text.includes('至少提交一个要修改的字段')
-      )
-  )
-}
+
 
 function showProfileSaveError(error) {
-  const errors = error?.errors
-  if (error?.code === 40001 && errors) {
-    const detail = Object.entries(errors).map(([k, v]) => `${k}: ${v}`).join('；')
-    ElMessage.error(detail || error.message || '保存失败')
-    return
-  }
-  ElMessage.error(error?.message || '保存失败')
+  ElMessage.error(errorMessage(error))
 }
 
 async function loadPointStatus() {
@@ -690,10 +673,6 @@ async function handleSave() {
     ElMessage.success('保存成功')
     isEditing.value = false
   } catch (error) {
-    if (isNoProfileChangeError(error)) {
-      isEditing.value = false
-      return
-    }
     showProfileSaveError(error)
   } finally {
     saving.value = false

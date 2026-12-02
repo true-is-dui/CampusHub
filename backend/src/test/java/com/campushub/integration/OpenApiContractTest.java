@@ -113,8 +113,8 @@ class OpenApiContractTest {
         JsonNode verification = spec.path("paths").path("/users/me/verification").path("post")
                 .at("/requestBody/content/multipart~1form-data/schema");
         assertThat(verification.path("required").toString()).contains("studentId", "realName", "verificationImage");
-        JsonNode profile = spec.path("paths").path("/users/me/profile").path("put")
-                .at("/requestBody/content/multipart~1form-data/schema");
+        JsonNode profile = resolve(spec, spec.path("paths").path("/users/me/profile").path("put")
+                .at("/requestBody/content/multipart~1form-data/schema"));
         assertThat(profile.path("properties").has("avatar")).isTrue();
         assertThat(profile.path("required").isMissingNode() || profile.path("required").isEmpty()).isTrue();
         assertThat(spec.path("components").path("schemas").path("ErrorResponse").path("required").toString())

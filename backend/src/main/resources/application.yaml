@@ -24,8 +24,7 @@ spring:
 
   servlet:
     multipart:
-      # 单张图片上限对齐 api_design.yaml 契约（≤5MB）；超限由框架抛
-      # MaxUploadSizeExceededException，经 GlobalExceptionHandler 翻成 40001。
+      # 单张图片上限 5MB，应用超限响应为 HTTP 413。
       max-file-size: 5MB
       max-request-size: 10MB
 
@@ -56,3 +55,7 @@ springdoc:
   override-with-generic-response: false
   writer-with-order-by-keys: true
   default-support-form-data: true
+
+logging:
+  pattern:
+    level: "%5p [requestId=%X{requestId}]"

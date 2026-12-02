@@ -39,7 +39,7 @@ public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolve
                 : request.getAttribute(AuthInterceptor.CURRENT_USER_ATTRIBUTE);
         if (context == null) {
             // 受保护接口必经拦截器，正常不会为空；为空说明该路径漏配鉴权或被错误放行
-            throw new BusinessException(ErrorCode.UNAUTHENTICATED);
+            throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
         }
         return context;
     }

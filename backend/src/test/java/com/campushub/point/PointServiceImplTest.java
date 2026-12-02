@@ -3,7 +3,6 @@ package com.campushub.point;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
-import com.campushub.common.error.ErrorReason;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import com.campushub.user.UserService;
@@ -75,12 +74,12 @@ class PointServiceImplTest {
     @Test
     void checkIn_alreadyToday_throws409_noTx() {
         when(userService.applyPointChange(eq(7L), eq(5L), any(LocalDate.class)))
-                .thenThrow(new BusinessException(ErrorCode.CONFLICT, ErrorReason.ALREADY_CHECKED_IN_TODAY));
+                .thenThrow(new BusinessException(ErrorCode.ALREADY_CHECKED_IN_TODAY));
 
         assertThatThrownBy(() -> pointService.checkIn(7L))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.CONFLICT);
+                .isEqualTo(ErrorCode.ALREADY_CHECKED_IN_TODAY);
         verify(pointTransactionMapper, never()).insert(any(PointTransaction.class));
     }
 
@@ -107,12 +106,12 @@ class PointServiceImplTest {
     @Test
     void spendForPublish_insufficient_throws409_noTx() {
         when(userService.applyPointChange(2L, -10L, null))
-                .thenThrow(new BusinessException(ErrorCode.CONFLICT, ErrorReason.INSUFFICIENT_POINTS));
+                .thenThrow(new BusinessException(ErrorCode.INSUFFICIENT_POINTS));
 
         assertThatThrownBy(() -> pointService.spendForPublish(2L, 10L, 100L))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.CONFLICT);
+                .isEqualTo(ErrorCode.INSUFFICIENT_POINTS);
         // 扣减失败不写流水。
         verify(pointTransactionMapper, never()).insert(any(PointTransaction.class));
     }

@@ -67,7 +67,7 @@ class UserModuleWebTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"alice\",\"password\":\"Passw0rd\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(jsonPath("$.data").doesNotExist());
     }
 
@@ -78,7 +78,7 @@ class UserModuleWebTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"alice\",\"password\":\"short\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(40001))
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.errors").exists());
     }
 
@@ -90,7 +90,7 @@ class UserModuleWebTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"alice\",\"password\":\"Passw0rd\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.token").value("JWT"));
     }
 
@@ -110,7 +110,7 @@ class UserModuleWebTest {
 
         mockMvc.perform(get("/users/me").header("Authorization", "Bearer VALID"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.userId").value(7))
                 .andExpect(jsonPath("$.data.studentIdMasked").value("20******34"))
                 .andExpect(jsonPath("$.data.authStatus").value("APPROVED"));
@@ -120,7 +120,7 @@ class UserModuleWebTest {
     void me_returns401_whenTokenMissing() throws Exception {
         mockMvc.perform(get("/users/me"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(40101));
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
     }
 
     @Test
@@ -145,7 +145,7 @@ class UserModuleWebTest {
                         .param("status", PickupStatus.WAITING_ACCEPT.name())
                         .header("Authorization", "Bearer VALID"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.list").isArray());
     }
 
@@ -158,7 +158,7 @@ class UserModuleWebTest {
 
         mockMvc.perform(get("/users/5/profile"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.nickname").value("小明"))
                 // 默认 includeRating=false，评价摘要为 null
                 .andExpect(jsonPath("$.data.ratingSummary").value(org.hamcrest.Matchers.nullValue()));
@@ -189,7 +189,7 @@ class UserModuleWebTest {
 
         mockMvc.perform(get("/users/5/rating-summary"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.userId").value(5));
     }
 }

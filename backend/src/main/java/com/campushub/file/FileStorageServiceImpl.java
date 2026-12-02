@@ -2,7 +2,6 @@ package com.campushub.file;
 
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
-import com.campushub.common.error.ErrorReason;
 import com.campushub.config.FileStorageProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +18,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.util.HexFormat;
-import java.util.Map;
+import java.util.Locale;
+import org.springframework.util.StringUtils;
 import java.util.UUID;
 
 /**
@@ -38,13 +38,13 @@ public class FileStorageServiceImpl implements FileStorageService {
 
     private final StoredFileMapper storedFileMapper;
     private final FileStorageProperties properties;
-    private final ImageValidator imageValidator;
 
     @Override
     public Long uploadImage(MultipartFile file, Long uploaderId, FileUsage fileUsage,
                             FileBusinessType businessType, Long businessId) {
-        ImageValidator.ImageInfo image = imageValidator.validate(file);
-        String relativePath = buildRelativePath(fileUsage, image.extension());
+        String filename = StringUtils.cleanPath(file.getOriginalFilename());
+        String extension = StringUtils.getFilenameExtension(filename).toLowerCase(Locale.ROOT);
+        String relativePath = buildRelativePath(fileUsage, extension);
         Path target = resolveStoragePath(relativePath);
 
         byte[] bytes = readBytes(file);
@@ -63,7 +63,7 @@ public class FileStorageServiceImpl implements FileStorageService {
         StoredFile storedFile = new StoredFile();
         storedFile.setUploaderId(uploaderId);
         storedFile.setFileUsage(fileUsage);
-        storedFile.setOriginalFilename(image.originalFilename());
+        storedFile.setOriginalFilename(filename);
         storedFile.setStoragePath(relativePath);
         storedFile.setMimeType(file.getContentType());
         storedFile.setFileSize(file.getSize());
@@ -74,7 +74,7 @@ public class FileStorageServiceImpl implements FileStorageService {
         try {
             int inserted = storedFileMapper.insert(storedFile);
             if (inserted != 1) {
-                throw new BusinessException(ErrorCode.INTERNAL_ERROR, "文件元数据保存失败");
+                throw new IllegalStateException("文件元数据保存失败");
             }
             return storedFile.getId();
         } catch (RuntimeException ex) {
@@ -87,13 +87,11 @@ public class FileStorageServiceImpl implements FileStorageService {
     public StoredFileContent loadFile(Long fileId) {
         StoredFile storedFile = storedFileMapper.selectById(fileId);
         if (storedFile == null) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, ErrorReason.RESOURCE_NOT_FOUND,
-                    "文件不存在");
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "文件不存在");
         }
         Path path = resolveStoragePath(storedFile.getStoragePath());
         if (!Files.isRegularFile(path)) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, ErrorReason.RESOURCE_NOT_FOUND,
-                    "文件不存在");
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "文件不存在");
         }
         return new StoredFileContent(new FileSystemResource(path), storedFile.getMimeType(),
                 storedFile.getFileSize());
@@ -127,8 +125,7 @@ public class FileStorageServiceImpl implements FileStorageService {
         Path root = Path.of(properties.getRoot()).toAbsolutePath().normalize();
         Path target = root.resolve(relativePath).normalize();
         if (!target.startsWith(root)) {
-            throw new BusinessException(ErrorCode.INVALID_PARAM, "文件路径不合法",
-                    Map.of("file", "文件路径不合法"));
+            throw new IllegalStateException("Stored file path escapes the storage root");
         }
         return target;
     }
@@ -137,7 +134,7 @@ public class FileStorageServiceImpl implements FileStorageService {
         try {
             return file.getBytes();
         } catch (IOException ex) {
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "读取上传文件失败");
+            throw new IllegalStateException("读取上传文件失败", ex);
         }
     }
 
@@ -147,7 +144,7 @@ public class FileStorageServiceImpl implements FileStorageService {
             Files.write(target, bytes);
         } catch (IOException ex) {
             deleteQuietly(target);
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "保存上传文件失败");
+            throw new IllegalStateException("保存上传文件失败", ex);
         }
     }
 
@@ -156,7 +153,7 @@ public class FileStorageServiceImpl implements FileStorageService {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             return HexFormat.of().formatHex(digest.digest(bytes));
         } catch (NoSuchAlgorithmException ex) {
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "计算文件哈希失败");
+            throw new IllegalStateException("计算文件哈希失败", ex);
         }
     }
 

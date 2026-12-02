@@ -13,7 +13,7 @@ vi.mock('../src/utils/message', () => ({ showErrorMessage: vi.fn() }))
 function response(config, data, status = 200) {
   return { config, data, status, statusText: '', headers: {} }
 }
-function expired(config, data = { code: 40101, errors: { reason: 'TOKEN_MISSING_OR_EXPIRED' } }) {
+function expired(config, data = { code: 'AUTHENTICATION_REQUIRED', message: '请登录后再操作', errors: [], requestId: 'request-id' }) {
   return { config, response: response(config, data, 401) }
 }
 
@@ -27,7 +27,7 @@ describe('API response handling', () => {
     useUserStore().setToken('session')
     const data = await request.get('/users/me', { adapter: async config => {
       expect(config.headers.Authorization).toBe('Bearer session')
-      return response(config, { code: 0, data: { userId: 1 } })
+      return response(config, { code: 'SUCCESS', message: '请求成功', data: { userId: 1 }, requestId: 'request-id' })
     } })
     expect(data).toEqual({ userId: 1 })
   })
@@ -40,8 +40,8 @@ describe('API response handling', () => {
 
   it('handles an error envelope even when the HTTP response is successful', async () => {
     await expect(request.get('/sample', { adapter: async config => response(config,
-      { code: 40001, message: 'Invalid input', errors: { campus: 'Invalid campus' } })
-    })).rejects.toMatchObject({ code: 40001 })
+      { code: 'VALIDATION_FAILED', message: 'Invalid input', errors: [{ field: 'campus', message: 'Invalid campus' }], requestId: 'request-id' })
+    })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' })
     expect(showErrorMessage).toHaveBeenCalledWith('campus: Invalid campus')
   })
 
@@ -80,7 +80,7 @@ describe('API response handling', () => {
     const store = useUserStore()
     store.setToken('current')
     await expect(request.post('/auth/login', {}, { adapter: async config => {
-      throw expired(config, { code: 40101, errors: { reason: 'INVALID_CREDENTIALS' } })
+      throw expired(config, { code: 'INVALID_CREDENTIALS', message: '用户名或密码错误', errors: [], requestId: 'request-id' })
     } })).rejects.toBeDefined()
     expect(store.token).toBe('current')
     expect(router.push).not.toHaveBeenCalled()
@@ -89,8 +89,8 @@ describe('API response handling', () => {
 
   it('parses a blob error and respects a silent image request', async () => {
     await expect(request.get('/image', { responseType: 'blob', silentError: true, adapter: async config => {
-      throw { config, response: response(config, new Blob([JSON.stringify({ code: 40401, message: 'Missing' })]), 404) }
-    } })).rejects.toMatchObject({ parsedResponse: { code: 40401 } })
+      throw { config, response: response(config, new Blob([JSON.stringify({ code: 'RESOURCE_NOT_FOUND', message: 'Missing', errors: [], requestId: 'request-id' })]), 404) }
+    } })).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND', requestId: 'request-id' })
     expect(showErrorMessage).not.toHaveBeenCalled()
   })
 

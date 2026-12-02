@@ -1,6 +1,8 @@
 package com.campushub.verification;
 
 import com.campushub.common.web.ApiResponse;
+import com.campushub.common.web.RequestIdFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.security.CurrentUser;
 import com.campushub.verification.dto.VerificationSubmitRequest;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import com.campushub.file.ValidImage;
 
 @Tag(name = "实名认证")
 @RestController
@@ -32,8 +35,8 @@ public class VerificationController {
     @Operation(summary = "提交实名认证")
     public ApiResponse<VerificationSubmitResponse> submitVerification(@CurrentUser CurrentUserContext me,
                                                                       @Valid @ModelAttribute VerificationSubmitRequest request,
-                                                                      @RequestPart MultipartFile verificationImage) {
+                                                                      @ValidImage @RequestPart MultipartFile verificationImage, HttpServletRequest httpRequest) {
         return ApiResponse.ok(verificationReviewService.submitVerification(
-                me.getCurrentUserId(), request.getStudentId(), request.getRealName(), verificationImage));
+                me.getCurrentUserId(), request.getStudentId(), request.getRealName(), verificationImage), RequestIdFilter.requestId(httpRequest));
     }
 }

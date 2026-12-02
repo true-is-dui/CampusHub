@@ -312,7 +312,7 @@ class BusinessFlowIntegrationTest {
             assertThat(bothRead.await(10, TimeUnit.SECONDS)).isTrue();
             return value;
         }).when(reviewRows).selectById(eq(review));
-        assertOneSuccess(race(() -> { reviews.handleReview(admin, review, approve()); return null; },
+        assertOneSuccess(ErrorCode.VERIFICATION_REVIEW_ALREADY_HANDLED, race(() -> { reviews.handleReview(admin, review, approve()); return null; },
                 () -> { reviews.handleReview(admin, review, approve()); return null; }));
         assertThat(points.getBalance(id)).isEqualTo(100);
         assertThat(ledgerCount(id, "EARN_VERIFICATION")).isEqualTo(1);
@@ -320,20 +320,20 @@ class BusinessFlowIntegrationTest {
 
     @Test void simultaneousVerificationSubmissionsCreateOnePendingReview() throws Exception {
         long id = register();
-        assertOneSuccess(race(() -> submit(id), () -> submit(id)));
+        assertOneSuccess(ErrorCode.VERIFICATION_SUBMISSION_NOT_ALLOWED, race(() -> submit(id), () -> submit(id)));
         assertThat(count("SELECT COUNT(*) FROM verification_reviews WHERE user_id = ? AND status = 'PENDING'", id)).isEqualTo(1);
     }
 
     @Test void simultaneousCheckInsCreditOneDailyReward() throws Exception {
         long id = register();
-        assertOneSuccess(race(() -> points.checkIn(id), () -> points.checkIn(id)));
+        assertOneSuccess(ErrorCode.ALREADY_CHECKED_IN_TODAY, race(() -> points.checkIn(id), () -> points.checkIn(id)));
         assertThat(points.getBalance(id)).isEqualTo(5);
         assertThat(ledgerCount(id, "EARN_CHECK_IN")).isEqualTo(1);
     }
 
     @Test void simultaneousPublicationsCannotSpendTheSameBalance() throws Exception {
         long id = certified();
-        assertOneSuccess(race(() -> publish(id, 80), () -> publish(id, 80)));
+        assertOneSuccess(ErrorCode.INSUFFICIENT_POINTS, race(() -> publish(id, 80), () -> publish(id, 80)));
         assertThat(points.getBalance(id)).isEqualTo(20);
         assertThat(ledgerCount(id, "SPEND_PUBLISH")).isEqualTo(1);
         assertThat(count("SELECT COUNT(*) FROM pickup_requests WHERE publisher_id = ?", id)).isEqualTo(1);
@@ -342,7 +342,7 @@ class BusinessFlowIntegrationTest {
     @Test void competingAcceptorsProduceOneParticipant() throws Exception {
         long publisher = certified(), first = certified(), second = certified();
         long pickup = publish(publisher, 20);
-        assertOneSuccess(race(() -> pickups.acceptPickup(pickup, first), () -> pickups.acceptPickup(pickup, second)));
+        assertOneSuccess(ErrorCode.PICKUP_STATE_CONFLICT, race(() -> pickups.acceptPickup(pickup, first), () -> pickups.acceptPickup(pickup, second)));
         assertThat(jdbc.queryForObject("SELECT acceptor_id FROM pickup_requests WHERE id = ?", Long.class, pickup)).isIn(first, second);
         assertThat(state(pickup)).isEqualTo("IN_PROGRESS");
     }
@@ -350,7 +350,7 @@ class BusinessFlowIntegrationTest {
     @Test void simultaneousCompletionCreditsIncomeOnce() throws Exception {
         long publisher = certified(), acceptor = certified();
         long pickup = inProgress(publisher, acceptor);
-        assertOneSuccess(race(() -> pickups.confirmComplete(pickup, publisher), () -> pickups.confirmComplete(pickup, publisher)));
+        assertOneSuccess(ErrorCode.PICKUP_STATE_CONFLICT, race(() -> pickups.confirmComplete(pickup, publisher), () -> pickups.confirmComplete(pickup, publisher)));
         assertThat(points.getBalance(acceptor)).isEqualTo(120);
         assertThat(ledgerCount(acceptor, "INCOME_COMPLETE")).isEqualTo(1);
     }
@@ -361,7 +361,7 @@ class BusinessFlowIntegrationTest {
         pickups.confirmComplete(pickup, publisher);
         EvaluationCreateRequest request = new EvaluationCreateRequest();
         request.setRatingLevel(RatingLevel.GOOD);
-        assertOneSuccess(race(() -> evaluations.submitEvaluation(pickup, publisher, request),
+        assertOneSuccess(ErrorCode.ALREADY_EVALUATED, race(() -> evaluations.submitEvaluation(pickup, publisher, request),
                 () -> evaluations.submitEvaluation(pickup, publisher, request)));
         assertThat(count("SELECT COUNT(*) FROM evaluations WHERE business_id = ?", pickup)).isEqualTo(1);
         assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ? AND type = 'EVALUATION'", acceptor)).isEqualTo(1);
@@ -382,7 +382,7 @@ class BusinessFlowIntegrationTest {
                         .param("itemDescription", "书籍").param("rewardType", "PAID").param("rewardAmount", "1.5")
                         .param("acceptDeadline", LocalDateTime.now().plusHours(1).toString())
                         .header("Authorization", "Bearer " + token(publisher)))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(40001));
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         assertThat(points.getBalance(publisher)).isEqualTo(100);
         assertThat(count("SELECT COUNT(*) FROM pickup_requests WHERE publisher_id = ?", publisher)).isZero();
     }
@@ -545,11 +545,11 @@ class BusinessFlowIntegrationTest {
             assertThat(pool.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
         }
     }
-    private void assertOneSuccess(List<Throwable> results) {
+    private void assertOneSuccess(ErrorCode expectedCode, List<Throwable> results) {
         assertThat(results.stream().filter(Objects::isNull).count()).as("Exactly one operation succeeds: %s", results).isEqualTo(1);
         for (Throwable error : results) {
             if (error != null) assertThat(error).isInstanceOf(BusinessException.class)
-                    .extracting(e -> ((BusinessException) e).getErrorCode()).isEqualTo(ErrorCode.CONFLICT);
+                    .extracting(e -> ((BusinessException) e).getErrorCode()).isEqualTo(expectedCode);
         }
     }
 }

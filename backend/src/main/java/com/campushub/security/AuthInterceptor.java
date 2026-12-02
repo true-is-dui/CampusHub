@@ -25,7 +25,7 @@ import org.springframework.util.AntPathMatcher;
  *       {@link CurrentUserArgumentResolver} 注入到 {@code @CurrentUser} 参数。</li>
  * </ol>
  *
- * <p>抛出的 {@link BusinessException} 由全局异常处理器统一翻译为 40101 响应，
+ * <p>抛出的 {@link BusinessException} 由全局异常处理器统一翻译为 401 响应，
  * 因此这里不直接写响应体。放行白名单（如 {@code /auth/**}）在 WebMvcConfig 中配置。
  */
 @Component
@@ -73,7 +73,7 @@ public class AuthInterceptor implements HandlerInterceptor {
             if (optionalAuth) {
                 return true; // 公开读接口：无令牌放行，不还原身份
             }
-            throw new BusinessException(ErrorCode.UNAUTHENTICATED);
+            throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
         }
 
         String token = header.substring(BEARER_PREFIX.length()).trim();
@@ -86,7 +86,7 @@ public class AuthInterceptor implements HandlerInterceptor {
                 return true; // 公开读接口：令牌无效也放行，按匿名处理
             }
             // 令牌无效、过期、被篡改或载荷格式异常
-            throw new BusinessException(ErrorCode.UNAUTHENTICATED);
+            throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
         }
     }
 

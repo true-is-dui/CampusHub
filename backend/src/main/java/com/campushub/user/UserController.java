@@ -1,6 +1,8 @@
 package com.campushub.user;
 
 import com.campushub.common.web.ApiResponse;
+import com.campushub.common.web.RequestIdFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.evaluation.EvaluationService;
 import com.campushub.evaluation.dto.RatingSummary;
@@ -43,8 +45,8 @@ public class UserController {
     @GetMapping("/me")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询本人资料")
-    public ApiResponse<UserMeResponse> getCurrentUser(@CurrentUser CurrentUserContext me) {
-        return ApiResponse.ok(userService.getCurrentUser(me.getCurrentUserId()));
+    public ApiResponse<UserMeResponse> getCurrentUser(@CurrentUser CurrentUserContext me, HttpServletRequest httpRequest) {
+        return ApiResponse.ok(userService.getCurrentUser(me.getCurrentUserId()), RequestIdFilter.requestId(httpRequest));
     }
 
     /** 编辑个人资料，支持部分更新和可选头像上传。 */
@@ -52,11 +54,10 @@ public class UserController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "编辑个人资料")
     public ApiResponse<Void> updateProfile(@CurrentUser CurrentUserContext me,
-                                           @Valid @ModelAttribute UpdateProfileRequest request,
-                                           @RequestPart(required = false) MultipartFile avatar) {
-        userService.updateProfile(me.getCurrentUserId(), request.getNickname(), avatar,
+                                           @Valid @ModelAttribute UpdateProfileRequest request, HttpServletRequest httpRequest) {
+        userService.updateProfile(me.getCurrentUserId(), request.getNickname(), request.getAvatar(),
                 request.getCollege(), request.getContact());
-        return ApiResponse.ok();
+        return ApiResponse.ok(RequestIdFilter.requestId(httpRequest));
     }
 
     /** 公开读取用户头像。 */
@@ -87,7 +88,7 @@ public class UserController {
     @Operation(summary = "查询公开资料")
     public ApiResponse<UserPublicProfile> publicProfile(
             @PathVariable Long userId,
-            @RequestParam(required = false, defaultValue = "false") boolean includeRating) {
+            @RequestParam(required = false, defaultValue = "false") boolean includeRating, HttpServletRequest httpRequest) {
         UserPublicProfile profile = userService.getPublicProfile(userId);
         if (includeRating) {
             RatingSummary ratingSummary = evaluationService.queryUserRatingSummary(userId);
@@ -99,7 +100,7 @@ public class UserController {
                     .ratingSummary(ratingSummary)
                     .build();
         }
-        return ApiResponse.ok(profile);
+        return ApiResponse.ok(profile, RequestIdFilter.requestId(httpRequest));
     }
 
 }

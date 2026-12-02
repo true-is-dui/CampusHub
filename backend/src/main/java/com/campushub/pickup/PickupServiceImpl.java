@@ -3,7 +3,6 @@ package com.campushub.pickup;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
-import com.campushub.common.error.ErrorReason;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import com.campushub.pickup.dto.CompletionConfirmResult;
@@ -164,7 +163,7 @@ public class PickupServiceImpl implements PickupService {
     public StoredFileContent loadPickupCredential(Long pickupId, Long currentUserId) {
         PickupRequest pickup = requirePickup(pickupId);
         if (!pickup.canViewPickupCredential(currentUserId)) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, ErrorReason.NOT_PICKUP_PARTICIPANT);
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
         return fileStorageService.loadFile(pickup.getPickupCredentialFileId());
     }
@@ -178,12 +177,10 @@ public class PickupServiceImpl implements PickupService {
         PickupRequest pickup = requirePickup(pickupId);
 
         if (pickup.isPublisher(currentUserId)) {
-            // 发布方不能接自己单；契约无专门 reason，归状态不允许语义。
-            throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.PICKUP_STATUS_NOT_ALLOWED,
-                    "不能接取自己发布的代取服务");
+            throw new BusinessException(ErrorCode.SELF_ACCEPT_NOT_ALLOWED);
         }
         if (pickup.getStatus() != PickupStatus.WAITING_ACCEPT) {
-            throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.PICKUP_STATUS_NOT_ALLOWED);
+            throw new BusinessException(ErrorCode.PICKUP_STATE_CONFLICT);
         }
         // 接单时超时：先流转为取消，再以 409 拒绝本次接单。
         if (hasExpired(pickup)) {
@@ -209,10 +206,10 @@ public class PickupServiceImpl implements PickupService {
     public void uploadCompletionProof(Long pickupId, Long currentUserId, MultipartFile proofImage) {
         PickupRequest pickup = requirePickup(pickupId);
         if (!pickup.isAcceptor(currentUserId)) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, ErrorReason.NOT_PICKUP_PARTICIPANT);
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
         if (pickup.getStatus() != PickupStatus.IN_PROGRESS) {
-            throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.PICKUP_STATUS_NOT_ALLOWED);
+            throw new BusinessException(ErrorCode.PICKUP_STATE_CONFLICT);
         }
 
         Long proofFileId = fileStorageService.uploadImage(
@@ -229,10 +226,10 @@ public class PickupServiceImpl implements PickupService {
     public StoredFileContent loadCompletionProof(Long pickupId, Long currentUserId) {
         PickupRequest pickup = requirePickup(pickupId);
         if (!pickup.isPublisher(currentUserId) && !pickup.isAcceptor(currentUserId)) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, ErrorReason.NOT_PICKUP_PARTICIPANT);
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
         if (pickup.getCompletionProofFileId() == null) {
-            throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.COMPLETION_PROOF_NOT_AVAILABLE);
+            throw new BusinessException(ErrorCode.COMPLETION_PROOF_NOT_AVAILABLE);
         }
         return fileStorageService.loadFile(pickup.getCompletionProofFileId());
     }
@@ -244,13 +241,13 @@ public class PickupServiceImpl implements PickupService {
     public CompletionConfirmResult confirmComplete(Long pickupId, Long currentUserId) {
         PickupRequest pickup = requirePickup(pickupId);
         if (!pickup.isPublisher(currentUserId)) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, ErrorReason.NOT_PICKUP_PARTICIPANT);
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
         if (pickup.getStatus() != PickupStatus.IN_PROGRESS) {
-            throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.PICKUP_STATUS_NOT_ALLOWED);
+            throw new BusinessException(ErrorCode.PICKUP_STATE_CONFLICT);
         }
         if (pickup.getCompletionProofFileId() == null) {
-            throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.COMPLETION_PROOF_NOT_AVAILABLE);
+            throw new BusinessException(ErrorCode.COMPLETION_PROOF_NOT_AVAILABLE);
         }
 
         pickup.markCompleted();
@@ -281,13 +278,13 @@ public class PickupServiceImpl implements PickupService {
     public PickupCancelResult cancelPickup(Long pickupId, Long currentUserId, String cancelDetail) {
         PickupRequest pickup = requirePickup(pickupId);
         if (!pickup.isPublisher(currentUserId)) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, ErrorReason.NOT_PICKUP_PARTICIPANT);
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
 
         PickupStatus from = pickup.getStatus();
         // 仅 WAITING_ACCEPT 可由发布方主动取消；IN_PROGRESS / COMPLETED / CANCELLED 不可取消。
         if (from != PickupStatus.WAITING_ACCEPT) {
-            throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.PICKUP_STATUS_NOT_ALLOWED);
+            throw new BusinessException(ErrorCode.PICKUP_STATE_CONFLICT);
         }
 
         boolean expired = hasExpired(pickup);
@@ -374,21 +371,20 @@ public class PickupServiceImpl implements PickupService {
     /** 超时取消及退款成功后返回 409，保留事务提交；其他异常仍回滚。 */
     private static class PickupExpiredException extends BusinessException {
         private PickupExpiredException() {
-            super(ErrorCode.CONFLICT, ErrorReason.ACCEPT_DEADLINE_EXPIRED);
+            super(ErrorCode.ACCEPT_DEADLINE_EXPIRED);
         }
     }
 
     private void requireAffected(int affected) {
         if (affected == 0) {
-            throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.PICKUP_STATUS_NOT_ALLOWED);
+            throw new BusinessException(ErrorCode.PICKUP_STATE_CONFLICT);
         }
     }
 
     private PickupRequest requirePickup(Long pickupId) {
         PickupRequest pickup = pickupRequestMapper.selectById(pickupId);
         if (pickup == null) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, ErrorReason.RESOURCE_NOT_FOUND,
-                    "代取服务不存在");
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "代取服务不存在");
         }
         return pickup;
     }

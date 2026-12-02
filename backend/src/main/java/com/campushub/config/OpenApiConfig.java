@@ -26,7 +26,7 @@ public class OpenApiConfig {
     OpenAPI campusHubOpenApi() {
         Components components = new Components().addSecuritySchemes("bearerAuth",
                 new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT"));
-        ModelConverters.getInstance().read(ErrorResponse.class).forEach(components::addSchemas);
+        ModelConverters.getInstance().readAll(ErrorResponse.class).forEach(components::addSchemas);
         return new OpenAPI()
                 .info(new Info().title("CampusHub API").version("v1")
                         .description("校园代取服务接口。由 Controller、DTO 和校验声明生成。"))
@@ -57,11 +57,8 @@ public class OpenApiConfig {
                 }
             }
             for (ErrorCode error : ErrorCode.values()) {
-                if (error == ErrorCode.EXTERNAL_SERVICE_ERROR) {
-                    continue;
-                }
                 operation.getResponses().addApiResponse(Integer.toString(error.getHttpStatus().value()),
-                        new ApiResponse().description(error.getCode() + " " + error.getDefaultMessage())
+                        new ApiResponse().description(error.getHttpStatus().getReasonPhrase())
                                 .content(new Content().addMediaType("application/json", new MediaType()
                                         .schema(new Schema<>().$ref("#/components/schemas/ErrorResponse")))));
             }

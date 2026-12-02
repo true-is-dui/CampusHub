@@ -2,7 +2,6 @@ package com.campushub.user.impl;
 
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
-import com.campushub.common.error.ErrorReason;
 import com.campushub.user.dto.UserMeResponse;
 import com.campushub.user.dto.UserPublicProfile;
 import com.campushub.user.User;
@@ -25,7 +24,6 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 /**
  * {@link UserService} 实现。
@@ -67,10 +65,6 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void updateProfile(Long userId, String nickname, MultipartFile avatar,
                               String college, String contact) {
-        if (nickname == null && avatar == null && college == null && contact == null) {
-            throw new BusinessException(ErrorCode.INVALID_PARAM, "至少提交一个要修改的字段",
-                    Map.of("request", "至少提交一个要修改的字段"));
-        }
 
         User user = requireUser(userId);
         String nextNickname = user.getNickname();
@@ -113,8 +107,7 @@ public class UserServiceImpl implements UserService {
     public StoredFileContent loadAvatar(Long userId) {
         User user = requireUser(userId);
         if (user.getAvatarFileId() == null) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, ErrorReason.RESOURCE_NOT_FOUND,
-                    "头像不存在");
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "头像不存在");
         }
         return fileStorageService.loadFile(user.getAvatarFileId());
     }
@@ -145,14 +138,12 @@ public class UserServiceImpl implements UserService {
     public void markVerificationSubmitted(Long userId) {
         User user = requireUser(userId);
         if (user.getAuthStatus() == AuthStatus.APPROVED || user.getAuthStatus() == AuthStatus.REVIEWING) {
-            throw new BusinessException(ErrorCode.CONFLICT,
-                    ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "实名认证已通过，不能重复提交");
+            throw new BusinessException(ErrorCode.VERIFICATION_SUBMISSION_NOT_ALLOWED);
         }
         user.markAuthSubmitted();
         int affected = userMapper.submitVerification(userId);
         if (affected != 1) {
-            throw new BusinessException(ErrorCode.CONFLICT,
-                    ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "实名认证申请已提交");
+            throw new BusinessException(ErrorCode.VERIFICATION_SUBMISSION_NOT_ALLOWED);
         }
     }
 
@@ -161,8 +152,7 @@ public class UserServiceImpl implements UserService {
     public void markVerificationApproved(Long userId, String studentId, String realName) {
         User user = requireUser(userId);
         if (isStudentIdCertified(studentId, userId)) {
-            throw new BusinessException(ErrorCode.CONFLICT,
-                    ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "该学号已被其他用户认证");
+            throw new BusinessException(ErrorCode.STUDENT_ID_ALREADY_VERIFIED);
         }
         user.markAuthApproved(studentId, realName);
         User update = new User();
@@ -172,8 +162,7 @@ public class UserServiceImpl implements UserService {
         try {
             userMapper.updateIdentity(userId, update);
         } catch (DuplicateKeyException ex) {
-            throw new BusinessException(ErrorCode.CONFLICT,
-                    ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "该学号已被其他用户认证");
+            throw new BusinessException(ErrorCode.STUDENT_ID_ALREADY_VERIFIED);
         }
     }
 
@@ -191,8 +180,7 @@ public class UserServiceImpl implements UserService {
     public void ensureCertified(Long userId) {
         User user = requireUser(userId);
         if (!user.canParticipatePickup()) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, ErrorReason.AUTH_STATUS_NOT_ALLOWED,
-                    "需实名认证通过后才能参与代取服务");
+            throw new BusinessException(ErrorCode.VERIFICATION_REQUIRED);
         }
     }
 
@@ -201,10 +189,10 @@ public class UserServiceImpl implements UserService {
     public void lockCertifiedUser(Long userId) {
         User user = userMapper.selectForUpdate(userId);
         if (user == null) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, ErrorReason.RESOURCE_NOT_FOUND);
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
         if (!user.canParticipatePickup()) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, ErrorReason.AUTH_STATUS_NOT_ALLOWED);
+            throw new BusinessException(ErrorCode.VERIFICATION_REQUIRED);
         }
     }
 
@@ -223,7 +211,7 @@ public class UserServiceImpl implements UserService {
         if (delta < 0) {
             // 余额不足是用户账户规则，归 owner service 判定并翻译。
             if (before < -delta) {
-                throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.INSUFFICIENT_POINTS);
+                throw new BusinessException(ErrorCode.INSUFFICIENT_POINTS);
             }
             user.deductPoints(-delta);
         } else {
@@ -236,10 +224,9 @@ public class UserServiceImpl implements UserService {
         int affected = userMapper.updatePointBalance(userId, before, user.getPointBalance(), checkInDate);
         if (affected == 0) {
             if (checkInDate != null) {
-                throw new BusinessException(ErrorCode.CONFLICT, ErrorReason.ALREADY_CHECKED_IN_TODAY);
+                throw new BusinessException(ErrorCode.ALREADY_CHECKED_IN_TODAY);
             }
-            throw new BusinessException(ErrorCode.CONFLICT,
-                    ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION, "积分余额已被并发修改，请重试");
+            throw new BusinessException(ErrorCode.POINT_BALANCE_CONFLICT);
         }
         return user.getPointBalance();
     }
@@ -247,8 +234,7 @@ public class UserServiceImpl implements UserService {
     private User requireUser(Long userId) {
         User user = userMapper.selectById(userId);
         if (user == null) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, ErrorReason.RESOURCE_NOT_FOUND,
-                    "用户不存在");
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "用户不存在");
         }
         return user;
     }

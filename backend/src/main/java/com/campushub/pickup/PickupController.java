@@ -1,6 +1,8 @@
 package com.campushub.pickup;
 
 import com.campushub.common.web.ApiResponse;
+import com.campushub.common.web.RequestIdFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
@@ -34,6 +36,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import com.campushub.file.ValidImage;
 
 /** 代取发布、查询、接单、完成与取消接口。 */
 @Tag(name = "代取")
@@ -52,8 +55,8 @@ public class PickupController {
     @Operation(summary = "发布代取")
     public ApiResponse<PickupCreateResult> publish(@CurrentUser CurrentUserContext me,
                                                    @Valid @ModelAttribute PickupCreateRequest request,
-                                                   @RequestPart MultipartFile pickupCredential) {
-        return ApiResponse.ok(pickupService.publishPickup(me.getCurrentUserId(), request, pickupCredential));
+                                                   @ValidImage @RequestPart MultipartFile pickupCredential, HttpServletRequest httpRequest) {
+        return ApiResponse.ok(pickupService.publishPickup(me.getCurrentUserId(), request, pickupCredential), RequestIdFilter.requestId(httpRequest));
     }
 
     /** 代取大厅公开列表：仅待接单，按校区 / 报酬类型筛选。 */
@@ -62,15 +65,15 @@ public class PickupController {
     public ApiResponse<PageResult<PickupRequestSummary>> hall(
             @RequestParam(required = false) String campus,
             @RequestParam(required = false) RewardType rewardType,
-            @Valid PageQuery pageQuery) {
-        return ApiResponse.ok(pickupService.queryHall(campus, rewardType, pageQuery));
+            @Valid PageQuery pageQuery, HttpServletRequest httpRequest) {
+        return ApiResponse.ok(pickupService.queryHall(campus, rewardType, pageQuery), RequestIdFilter.requestId(httpRequest));
     }
 
     /** 代取详情，公开访问。 */
     @GetMapping("/{pickupId}")
     @Operation(summary = "查看代取详情")
-    public ApiResponse<PickupRequestDetail> detail(@PathVariable Long pickupId) {
-        return ApiResponse.ok(pickupService.queryDetail(pickupId));
+    public ApiResponse<PickupRequestDetail> detail(@PathVariable Long pickupId, HttpServletRequest httpRequest) {
+        return ApiResponse.ok(pickupService.queryDetail(pickupId), RequestIdFilter.requestId(httpRequest));
     }
 
     /** 读取取件凭证图片（仅参与者）。 */
@@ -97,8 +100,8 @@ public class PickupController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "接单")
     public ApiResponse<PickupAcceptResult> accept(@CurrentUser CurrentUserContext me,
-                                                  @PathVariable Long pickupId) {
-        return ApiResponse.ok(pickupService.acceptPickup(pickupId, me.getCurrentUserId()));
+                                                  @PathVariable Long pickupId, HttpServletRequest httpRequest) {
+        return ApiResponse.ok(pickupService.acceptPickup(pickupId, me.getCurrentUserId()), RequestIdFilter.requestId(httpRequest));
     }
 
     /** 上传完成凭证（仅接单方）。 */
@@ -108,9 +111,9 @@ public class PickupController {
     @Operation(summary = "上传完成凭证")
     public ApiResponse<Void> uploadCompletionProof(@CurrentUser CurrentUserContext me,
                                                     @PathVariable Long pickupId,
-                                                    @RequestPart MultipartFile proofImage) {
+                                                    @ValidImage @RequestPart MultipartFile proofImage, HttpServletRequest httpRequest) {
         pickupService.uploadCompletionProof(pickupId, me.getCurrentUserId(), proofImage);
-        return ApiResponse.ok();
+        return ApiResponse.ok(RequestIdFilter.requestId(httpRequest));
     }
 
     /** 读取完成凭证图片（仅参与者）。 */
@@ -135,8 +138,8 @@ public class PickupController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "确认完成并结算")
     public ApiResponse<CompletionConfirmResult> confirmComplete(@CurrentUser CurrentUserContext me,
-                                                                @PathVariable Long pickupId) {
-        return ApiResponse.ok(pickupService.confirmComplete(pickupId, me.getCurrentUserId()));
+                                                                @PathVariable Long pickupId, HttpServletRequest httpRequest) {
+        return ApiResponse.ok(pickupService.confirmComplete(pickupId, me.getCurrentUserId()), RequestIdFilter.requestId(httpRequest));
     }
 
     /** 发布方取消（请求体可选）。 */
@@ -145,9 +148,9 @@ public class PickupController {
     @Operation(summary = "取消待接单代取")
     public ApiResponse<PickupCancelResult> cancel(@CurrentUser CurrentUserContext me,
                                                   @PathVariable Long pickupId,
-                                                  @Valid @RequestBody(required = false) PickupCancelRequest request) {
+                                                  @Valid @RequestBody(required = false) PickupCancelRequest request, HttpServletRequest httpRequest) {
         String detail = request == null ? null : request.getReason();
-        return ApiResponse.ok(pickupService.cancelPickup(pickupId, me.getCurrentUserId(), detail));
+        return ApiResponse.ok(pickupService.cancelPickup(pickupId, me.getCurrentUserId(), detail), RequestIdFilter.requestId(httpRequest));
     }
 
     private ResponseEntity<Resource> imageResponse(StoredFileContent content) {

@@ -1,6 +1,8 @@
 package com.campushub.pickup;
 
 import com.campushub.common.web.ApiResponse;
+import com.campushub.common.web.RequestIdFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
@@ -34,11 +36,11 @@ public class UserPickupController {
             @CurrentUser CurrentUserContext me,
             @RequestParam PickupParticipantRole role,
             @RequestParam(required = false) PickupStatus status,
-            @Valid PageQuery pageQuery) {
+            @Valid PageQuery pageQuery, HttpServletRequest httpRequest) {
         Long userId = me.getCurrentUserId();
         PageResult<PickupSummary> result = role == PickupParticipantRole.PUBLISHER
                 ? pickupService.queryMyPublished(userId, status, pageQuery)
                 : pickupService.queryMyAccepted(userId, status, pageQuery);
-        return ApiResponse.ok(result);
+        return ApiResponse.ok(result, RequestIdFilter.requestId(httpRequest));
     }
 }

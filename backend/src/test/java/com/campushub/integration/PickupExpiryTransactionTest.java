@@ -2,7 +2,6 @@ package com.campushub.integration;
 
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
-import com.campushub.common.error.ErrorReason;
 import com.campushub.common.web.GlobalExceptionHandler;
 import com.campushub.common.PageQuery;
 import com.campushub.config.MybatisPlusConfig;
@@ -139,11 +138,11 @@ class PickupExpiryTransactionTest {
     @Test
     void expiredPaidPickup_commitsCancellationAndRefund_beforeReturning409() {
         BusinessException error = rejectAccept();
-        assertThat(error.getErrors()).isEqualTo(Map.of("reason", "ACCEPT_DEADLINE_EXPIRED"));
-        assertThat(new GlobalExceptionHandler().handleBusiness(error).getStatusCode().value()).isEqualTo(409);
+        assertThat(error.getErrorCode()).isEqualTo(ErrorCode.ACCEPT_DEADLINE_EXPIRED);
+        assertThat(new GlobalExceptionHandler().handleBusiness(error, new org.springframework.mock.web.MockHttpServletRequest()).getStatusCode().value()).isEqualTo(409);
         assertCancelledAndRefunded();
 
-        assertThat(rejectAccept().getErrors()).isEqualTo(Map.of("reason", "PICKUP_STATUS_NOT_ALLOWED"));
+        assertThat(rejectAccept().getErrorCode()).isEqualTo(ErrorCode.PICKUP_STATE_CONFLICT);
         assertCancelledAndRefunded();
     }
 
@@ -186,8 +185,9 @@ class PickupExpiryTransactionTest {
         try {
             var first = executor.submit(this::rejectAccept);
             var second = executor.submit(this::rejectAccept);
-            assertThat(first.get(15, TimeUnit.SECONDS).getErrorCode()).isEqualTo(ErrorCode.CONFLICT);
-            assertThat(second.get(15, TimeUnit.SECONDS).getErrorCode()).isEqualTo(ErrorCode.CONFLICT);
+            assertThat(java.util.List.of(first.get(15, TimeUnit.SECONDS).getErrorCode(),
+                    second.get(15, TimeUnit.SECONDS).getErrorCode()))
+                    .containsExactlyInAnyOrder(ErrorCode.ACCEPT_DEADLINE_EXPIRED, ErrorCode.PICKUP_STATE_CONFLICT);
             assertCancelledAndRefunded();
         } finally {
             executor.shutdownNow();
@@ -208,7 +208,7 @@ class PickupExpiryTransactionTest {
     @Test
     void otherBusinessException_stillRollsBackAcceptance() {
         makeAvailable();
-        doThrow(new BusinessException(ErrorCode.CONFLICT, ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION))
+        doThrow(new BusinessException(ErrorCode.POINT_BALANCE_CONFLICT))
                 .when(notificationService).createNotice(anyLong(), any(), anyString(), anyString(),
                         any(), anyLong());
         rejectAccept();
@@ -329,7 +329,7 @@ class PickupExpiryTransactionTest {
                 try {
                     pickupService.cancelPickup(pickupId, publisherId, null);
                 } catch (BusinessException conflict) {
-                    assertThat(conflict.getErrorCode()).isEqualTo(ErrorCode.CONFLICT);
+                    assertThat(conflict.getErrorCode()).isEqualTo(ErrorCode.PICKUP_STATE_CONFLICT);
                 }
             });
             scan.get(15, TimeUnit.SECONDS);
@@ -372,7 +372,7 @@ class PickupExpiryTransactionTest {
         BusinessException error = catchThrowableOfType(
                 () -> pickupService.acceptPickup(pickupId, acceptorId), BusinessException.class);
         assertThat(error).isNotNull();
-        assertThat(error.getErrorCode()).isEqualTo(ErrorCode.CONFLICT);
+        assertThat(error.getErrorCode().getHttpStatus()).isEqualTo(org.springframework.http.HttpStatus.CONFLICT);
         return error;
     }
 
