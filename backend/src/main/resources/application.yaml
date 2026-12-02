@@ -32,7 +32,6 @@ spring:
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
   global-config:
     db-config:
       id-type: auto
@@ -48,10 +47,6 @@ jwt:
 file:
   storage:
     root: ${FILE_STORAGE_ROOT:uploads}
-
-logging:
-  level:
-    com.campushub: debug
 
 springdoc:
   api-docs:
