@@ -1,6 +1,6 @@
 package com.campushub.pickup;
 
-import com.campushub.common.ApiResponse;
+import com.campushub.common.web.ApiResponse;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;

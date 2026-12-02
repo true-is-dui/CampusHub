@@ -1,4 +1,4 @@
-package com.campushub.common;
+package com.campushub.common.web;
 
 import lombok.Getter;
 import io.swagger.v3.oas.annotations.media.Schema;

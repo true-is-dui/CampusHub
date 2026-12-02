@@ -1,8 +1,8 @@
 package com.campushub.pickup;
 
-import com.campushub.common.BusinessException;
-import com.campushub.common.ErrorCode;
-import com.campushub.common.ErrorReason;
+import com.campushub.common.error.BusinessException;
+import com.campushub.common.error.ErrorCode;
+import com.campushub.common.error.ErrorReason;
 import com.campushub.pickup.dto.PickupAcceptResult;
 import com.campushub.pickup.dto.PickupCreateRequest;
 import com.campushub.pickup.dto.PickupCreateResult;
@@ -108,7 +108,7 @@ class PickupServiceImplTest {
     void publish_paid_insufficientPoints_propagates409() {
         when(fileStorageService.uploadImage(any(), anyLong(), any(), any(), any())).thenReturn(99L);
         doThrow(new BusinessException(ErrorCode.CONFLICT,
-                com.campushub.common.ErrorReason.INSUFFICIENT_POINTS))
+                com.campushub.common.error.ErrorReason.INSUFFICIENT_POINTS))
                 .when(pointService).spendForPublish(anyLong(), anyLong(), any());
 
         assertThatThrownBy(() ->

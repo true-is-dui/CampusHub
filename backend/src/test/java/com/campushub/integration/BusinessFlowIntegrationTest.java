@@ -1,8 +1,8 @@
 package com.campushub.integration;
 
-import com.campushub.common.BusinessException;
+import com.campushub.common.error.BusinessException;
 import com.campushub.common.CurrentUserContext;
-import com.campushub.common.ErrorCode;
+import com.campushub.common.error.ErrorCode;
 import com.campushub.common.PageQuery;
 import com.campushub.pickup.PickupStatus;
 import com.campushub.point.PointTransactionType;

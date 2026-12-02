@@ -1,6 +1,6 @@
 package com.campushub.verification;
 
-import com.campushub.common.ApiResponse;
+import com.campushub.common.web.ApiResponse;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.security.CurrentUser;
 import com.campushub.verification.dto.VerificationSubmitRequest;

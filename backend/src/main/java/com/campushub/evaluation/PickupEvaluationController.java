@@ -1,6 +1,6 @@
 package com.campushub.evaluation;
 
-import com.campushub.common.ApiResponse;
+import com.campushub.common.web.ApiResponse;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.evaluation.dto.EvaluationCreateRequest;
 import com.campushub.evaluation.dto.EvaluationEligibility;

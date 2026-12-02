@@ -1,6 +1,6 @@
 package com.campushub.user;
 
-import com.campushub.common.ApiResponse;
+import com.campushub.common.web.ApiResponse;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.evaluation.EvaluationService;
 import com.campushub.evaluation.dto.RatingSummary;

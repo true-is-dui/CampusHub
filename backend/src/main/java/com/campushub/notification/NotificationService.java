@@ -37,7 +37,7 @@ public interface NotificationService {
     /**
      * 将指定通知标记为已读。仅接收者本人可操作。
      *
-     * @throws com.campushub.common.BusinessException 通知不存在（404）或非接收者（403）
+     * @throws com.campushub.common.error.BusinessException 通知不存在（404）或非接收者（403）
      */
     void markRead(Long notificationId, Long userId);
 }

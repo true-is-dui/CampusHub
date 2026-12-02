@@ -1,7 +1,7 @@
 package com.campushub.config;
 
-import com.campushub.common.ErrorCode;
-import com.campushub.common.ErrorResponse;
+import com.campushub.common.error.ErrorCode;
+import com.campushub.common.web.ErrorResponse;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.oas.models.Components;
@@ -60,7 +60,7 @@ public class OpenApiConfig {
                 if (error == ErrorCode.EXTERNAL_SERVICE_ERROR) {
                     continue;
                 }
-                operation.getResponses().addApiResponse(Integer.toString(error.getHttpStatus()),
+                operation.getResponses().addApiResponse(Integer.toString(error.getHttpStatus().value()),
                         new ApiResponse().description(error.getCode() + " " + error.getDefaultMessage())
                                 .content(new Content().addMediaType("application/json", new MediaType()
                                         .schema(new Schema<>().$ref("#/components/schemas/ErrorResponse")))));

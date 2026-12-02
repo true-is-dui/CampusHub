@@ -1,8 +1,8 @@
 package com.campushub.user.impl;
 
-import com.campushub.common.BusinessException;
-import com.campushub.common.ErrorCode;
-import com.campushub.common.ErrorReason;
+import com.campushub.common.error.BusinessException;
+import com.campushub.common.error.ErrorCode;
+import com.campushub.common.error.ErrorReason;
 import com.campushub.user.User;
 import com.campushub.user.AuthStatus;
 import com.campushub.file.FileBusinessType;

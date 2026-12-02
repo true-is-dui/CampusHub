@@ -1,6 +1,6 @@
 package com.campushub.file;
 
-import com.campushub.common.BusinessException;
+import com.campushub.common.error.BusinessException;
 import com.campushub.config.FileStorageProperties;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

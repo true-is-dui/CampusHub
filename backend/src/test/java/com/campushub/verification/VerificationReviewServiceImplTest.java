@@ -1,7 +1,7 @@
 package com.campushub.verification;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.campushub.common.BusinessException;
+import com.campushub.common.error.BusinessException;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;

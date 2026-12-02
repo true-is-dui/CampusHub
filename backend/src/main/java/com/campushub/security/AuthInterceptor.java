@@ -1,8 +1,8 @@
 package com.campushub.security;
 
-import com.campushub.common.BusinessException;
+import com.campushub.common.error.BusinessException;
 import com.campushub.common.CurrentUserContext;
-import com.campushub.common.ErrorCode;
+import com.campushub.common.error.ErrorCode;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

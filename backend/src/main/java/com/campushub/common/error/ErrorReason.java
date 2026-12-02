@@ -1,4 +1,4 @@
-package com.campushub.common;
+package com.campushub.common.error;
 
 import lombok.Getter;
 

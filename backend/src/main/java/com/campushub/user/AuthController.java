@@ -1,6 +1,6 @@
 package com.campushub.user;
 
-import com.campushub.common.ApiResponse;
+import com.campushub.common.web.ApiResponse;
 import com.campushub.user.dto.LoginRequest;
 import com.campushub.user.dto.LoginSession;
 import com.campushub.user.dto.RegisterRequest;

@@ -1,10 +1,10 @@
 package com.campushub.verification;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.campushub.common.BusinessException;
+import com.campushub.common.error.BusinessException;
 import com.campushub.common.CurrentUserContext;
-import com.campushub.common.ErrorCode;
-import com.campushub.common.ErrorReason;
+import com.campushub.common.error.ErrorCode;
+import com.campushub.common.error.ErrorReason;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import com.campushub.verification.dto.AdminHandleRequest;

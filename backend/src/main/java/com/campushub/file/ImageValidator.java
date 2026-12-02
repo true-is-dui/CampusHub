@@ -2,8 +2,8 @@ package com.campushub.file;
 
 import com.campushub.user.StudentIdMasker;
 
-import com.campushub.common.BusinessException;
-import com.campushub.common.ErrorCode;
+import com.campushub.common.error.BusinessException;
+import com.campushub.common.error.ErrorCode;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;

@@ -1,5 +1,7 @@
 package com.campushub.common;
 
+import com.campushub.common.web.ApiResponse;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 

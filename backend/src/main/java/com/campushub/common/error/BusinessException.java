@@ -1,4 +1,8 @@
-package com.campushub.common;
+package com.campushub.common.error;
+
+import com.campushub.common.web.GlobalExceptionHandler;
+
+import com.campushub.common.web.ApiResponse;
 
 import lombok.Getter;
 

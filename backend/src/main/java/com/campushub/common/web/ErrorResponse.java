@@ -1,4 +1,8 @@
-package com.campushub.common;
+package com.campushub.common.web;
+
+import com.campushub.common.error.BusinessException;
+
+import com.campushub.common.error.ErrorCode;
 
 import lombok.Getter;
 import io.swagger.v3.oas.annotations.media.Schema;

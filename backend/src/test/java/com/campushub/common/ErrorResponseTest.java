@@ -1,5 +1,9 @@
 package com.campushub.common;
 
+import com.campushub.common.web.ErrorResponse;
+
+import com.campushub.common.error.ErrorCode;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;

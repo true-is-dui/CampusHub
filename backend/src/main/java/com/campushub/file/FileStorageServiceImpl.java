@@ -1,8 +1,8 @@
 package com.campushub.file;
 
-import com.campushub.common.BusinessException;
-import com.campushub.common.ErrorCode;
-import com.campushub.common.ErrorReason;
+import com.campushub.common.error.BusinessException;
+import com.campushub.common.error.ErrorCode;
+import com.campushub.common.error.ErrorReason;
 import com.campushub.config.FileStorageProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

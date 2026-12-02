@@ -1,7 +1,7 @@
 package com.campushub.integration;
 
-import com.campushub.common.BusinessException;
-import com.campushub.common.ErrorCode;
+import com.campushub.common.error.BusinessException;
+import com.campushub.common.error.ErrorCode;
 import com.campushub.pickup.dto.CompletionConfirmResult;
 import com.campushub.pickup.dto.PickupAcceptResult;
 import com.campushub.pickup.dto.PickupCreateResult;

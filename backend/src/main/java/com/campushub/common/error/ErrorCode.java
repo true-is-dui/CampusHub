@@ -1,6 +1,7 @@
-package com.campushub.common;
+package com.campushub.common.error;
 
 import lombok.Getter;
+import org.springframework.http.HttpStatus;
 
 /**
  * 业务错误码，集中管理，避免在代码里散落魔数。
@@ -20,25 +21,25 @@ import lombok.Getter;
 public enum ErrorCode {
 
     /** 请求参数错误：字段校验失败、缺失必填项、枚举值非法等。 */
-    INVALID_PARAM(40001, 400, "请求参数错误"),
+    INVALID_PARAM(40001, HttpStatus.BAD_REQUEST, "请求参数错误"),
 
     /** 认证失败：未登录、Token 缺失、无效或已过期。 */
-    UNAUTHENTICATED(40101, 401, "未登录或登录已过期"),
+    UNAUTHENTICATED(40101, HttpStatus.UNAUTHORIZED, "未登录或登录已过期"),
 
     /** 权限或账号状态不允许：越权操作他人资源，或账号状态不满足操作前提。 */
-    FORBIDDEN(40301, 403, "无权限或账号状态不允许"),
+    FORBIDDEN(40301, HttpStatus.FORBIDDEN, "无权限或账号状态不允许"),
 
     /** 资源不存在：访问的对象不存在或已被删除。 */
-    NOT_FOUND(40401, 404, "资源不存在"),
+    NOT_FOUND(40401, HttpStatus.NOT_FOUND, "资源不存在"),
 
     /** 业务状态冲突：重复操作，或当前业务状态不允许该操作。 */
-    CONFLICT(40901, 409, "操作冲突，当前状态不允许此操作"),
+    CONFLICT(40901, HttpStatus.CONFLICT, "操作冲突，当前状态不允许此操作"),
 
     /** 系统内部异常：未预期的服务端错误，对外不暴露细节。 */
-    INTERNAL_ERROR(50001, 500, "系统内部错误"),
+    INTERNAL_ERROR(50001, HttpStatus.INTERNAL_SERVER_ERROR, "系统内部错误"),
 
     /** 第三方服务异常：依赖的外部服务（如支付网关）调用失败。 */
-    EXTERNAL_SERVICE_ERROR(50201, 502, "第三方服务暂时不可用");
+    EXTERNAL_SERVICE_ERROR(50201, HttpStatus.BAD_GATEWAY, "第三方服务暂时不可用");
 
   /**
    * -- GETTER --
@@ -49,14 +50,14 @@ public enum ErrorCode {
    * -- GETTER --
    * 对应的 HTTP 状态码。
    */
-  private final int httpStatus;
+  private final HttpStatus httpStatus;
   /**
    * -- GETTER --
    * 缺省提示语；调用方可用更具体的 message 覆盖。
    */
   private final String defaultMessage;
 
-    ErrorCode(int code, int httpStatus, String defaultMessage) {
+    ErrorCode(int code, HttpStatus httpStatus, String defaultMessage) {
         this.code = code;
         this.httpStatus = httpStatus;
         this.defaultMessage = defaultMessage;

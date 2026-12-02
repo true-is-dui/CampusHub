@@ -115,7 +115,7 @@ public interface UserService {
      * @param delta       变动量（正=入账，负=出账/扣减）
      * @param checkInDate 签到日期；非签到变动传 null
      * @return 变动后的余额
-     * @throws com.campushub.common.BusinessException 余额不足 409 {@code INSUFFICIENT_POINTS}；
+     * @throws com.campushub.common.error.BusinessException 余额不足 409 {@code INSUFFICIENT_POINTS}；
      *         重复签到 409 {@code ALREADY_CHECKED_IN_TODAY}；并发冲突 409
      *         {@code DUPLICATE_OR_CONFLICTED_OPERATION}；用户不存在 404
      */

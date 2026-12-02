@@ -1,4 +1,8 @@
-package com.campushub.common;
+package com.campushub.common.web;
+
+import com.campushub.common.error.BusinessException;
+
+import com.campushub.common.error.ErrorCode;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
