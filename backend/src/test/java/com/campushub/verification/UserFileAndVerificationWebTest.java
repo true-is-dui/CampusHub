@@ -80,8 +80,8 @@ class UserFileAndVerificationWebTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "   ", "\t\r\n", "\u3000"})
-    void updateProfile_rejectsBlankNicknameBeforeSaving(String nickname) throws Exception {
+    @ValueSource(strings = {"", "   ", "\t\r\n", "\u3000", "\u2003", "\u00a0", "abcdefghijklmnopqrstu"})
+    void updateProfile_rejectsInvalidNicknameBeforeSaving(String nickname) throws Exception {
         when(jwtUtil.parse("VALID"))
                 .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
 
@@ -98,13 +98,14 @@ class UserFileAndVerificationWebTest {
         verifyNoInteractions(userService);
     }
 
-    @Test
-    void updateProfile_normalizesNicknameBeforeValidation() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"小明", "  小明  ", "小 明", "abcdefghijklmnopqrst"})
+    void updateProfile_acceptsValidNickname(String nickname) throws Exception {
         when(jwtUtil.parse("VALID"))
                 .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
 
         mockMvc.perform(multipart("/users/me/profile")
-                        .param("nickname", "  小明  ")
+                        .param("nickname", nickname)
                         .header("Authorization", "Bearer VALID")
                         .with(request -> {
                             request.setMethod("PUT");
@@ -112,7 +113,7 @@ class UserFileAndVerificationWebTest {
                         }))
                 .andExpect(status().isOk());
 
-        verify(userService).updateProfile(7L, "小明", null, null, null);
+        verify(userService).updateProfile(7L, nickname, null, null, null);
     }
 
     @Test

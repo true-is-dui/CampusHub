@@ -1690,6 +1690,7 @@ paths:
                   type: string
                   maxLength: 20
                   minLength: 1
+                  pattern: "[\\s\\S]*[^\\s\\p{Z}][\\s\\S]*"
       responses:
         "200":
           content:
