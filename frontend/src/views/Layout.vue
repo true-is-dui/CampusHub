@@ -174,7 +174,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/store/user'
 import { getUnreadCount } from '@/api/notification'
-import { checkIn, getPointBalance, getPointTransactions } from '@/api/points'
+import { storeToRefs } from 'pinia'
 import NotificationList from '@/views/notification/NotificationList.vue'
 import AuthDialog from '@/views/auth/AuthDialog.vue'
 import brandLogo from '@/assets/brand-logo.png'
@@ -189,9 +189,7 @@ const notificationDrawerVisible = ref(false)
 const authDialogVisible = ref(false)
 const authDialogMode = ref('login')
 const authLoginSucceeded = ref(false)
-const checkedIn = ref(false)
-const checkInStatusLoaded = ref(false)
-const checkInLoading = ref(false)
+const { checkedIn, checkInStatusLoaded, checkInLoading } = storeToRefs(userStore)
 const navMenuRef = ref(null)
 let pollTimer = null
 let userPopoverTimer = null
@@ -279,6 +277,7 @@ function syncNavMenuActive(index = activeMenu.value) {
 // 监听用户 ID 变化，自动触发 Store 加载头像
 watch(() => userStore.userInfo?.userId, () => {
   userStore.loadAvatar()
+  unreadCount.value = 0
   fetchUnreadCount()
   loadCheckInStatus()
 })
@@ -317,10 +316,14 @@ watch(authDialogVisible, (visible) => {
 })
 
 async function fetchUnreadCount() {
-  if (!userStore.isLoggedIn) return
+  const token = userStore.token
+  if (!token) {
+    unreadCount.value = 0
+    return
+  }
   try {
     const res = await getUnreadCount()
-    unreadCount.value = res?.unreadCount || 0
+    if (token === userStore.token) unreadCount.value = res?.unreadCount || 0
   } catch {
     // ignore
   }
@@ -370,44 +373,15 @@ function handlePublishClick() {
   router.push('/publish')
 }
 
-function isToday(dateStr) {
-  if (!dateStr) return false
-  const d = new Date(dateStr)
-  if (Number.isNaN(d.getTime())) return false
-  const now = new Date()
-  return d.getFullYear() === now.getFullYear() &&
-      d.getMonth() === now.getMonth() &&
-      d.getDate() === now.getDate()
-}
-
 function formatCheckInReward(points) {
   return points == null ? '积分已到账' : `积分+${points}`
 }
 
 async function loadCheckInStatus() {
-  if (!userStore.isLoggedIn) {
-    checkedIn.value = false
-    checkInStatusLoaded.value = false
-    return
-  }
-  checkInStatusLoaded.value = false
   try {
-    const [balanceRes, txRes] = await Promise.all([
-      getPointBalance(),
-      getPointTransactions({
-        type: 'EARN_CHECK_IN',
-        page: 1,
-        pageSize: 1
-      })
-    ])
-    if (userStore.userInfo) {
-      userStore.userInfo.pointBalance = balanceRes?.pointBalance ?? userStore.userInfo.pointBalance
-    }
-    checkedIn.value = isToday(txRes?.list?.[0]?.createdAt)
+    await userStore.fetchPointStatus()
   } catch {
     // error handled by interceptor
-  } finally {
-    checkInStatusLoaded.value = true
   }
 }
 
@@ -426,30 +400,18 @@ function handlePointStatusUpdated(event) {
 }
 
 async function handleCheckIn() {
-  if (checkedIn.value || checkInLoading.value) return
-  checkInLoading.value = true
   try {
-    const res = await checkIn()
-    checkedIn.value = true
-    checkInStatusLoaded.value = true
-    if (userStore.userInfo) {
-      userStore.userInfo.pointBalance = res?.pointBalance ?? userStore.userInfo.pointBalance
-    }
-    await userStore.fetchUserInfo()
-    emitPointStatusUpdated(res?.earnedPoints ?? null)
-    await ElMessageBox.alert(formatCheckInReward(res?.earnedPoints), '签到成功', {
+    const res = await userStore.checkIn()
+    if (!res) return
+    emitPointStatusUpdated(res.earnedPoints)
+    await ElMessageBox.alert(formatCheckInReward(res.earnedPoints), '签到成功', {
       confirmButtonText: '知道了',
       type: 'success',
       center: true,
       customClass: 'checkin-success-dialog'
     })
   } catch (err) {
-    if (err?.errors?.reason === 'ALREADY_CHECKED_IN_TODAY') {
-      checkedIn.value = true
-      emitPointStatusUpdated()
-    }
-  } finally {
-    checkInLoading.value = false
+    if (err?.errors?.reason === 'ALREADY_CHECKED_IN_TODAY') emitPointStatusUpdated()
   }
 }
 

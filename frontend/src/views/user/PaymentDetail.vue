@@ -152,22 +152,23 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { ElMessageBox } from 'element-plus'
-import { getPointBalance, checkIn, getPointTransactions } from '@/api/points'
+import { getPointTransactions } from '@/api/points'
+import { storeToRefs } from 'pinia'
 import { useUserStore } from '@/store/user'
 
 const loading = ref(false)
-const checkInLoading = ref(false)
 const typeFilter = ref('')
 const list = ref([])
-const checkedIn = ref(false)
 const checkInFlipping = ref(false)
-const checkInPoints = ref(null)
 const POINT_STATUS_UPDATED_EVENT = 'campushub:point-status-updated'
 const LAST_BALANCE_STORAGE_PREFIX = 'campushub:last-point-balance'
 const digitWheel = Array.from({ length: 10 }, (_, index) => index)
 const userStore = useUserStore()
+const { checkedIn, checkInLoading } = storeToRefs(userStore)
+const balanceOwnerId = userStore.userInfo?.userId
+const checkInPoints = computed(() => normalizePointAmount(userStore.checkInReward))
 
 const pagination = reactive({
   page: 1,
@@ -184,7 +185,7 @@ const typeLabelMap = {
 }
 
 function balanceStorageKey() {
-  const userId = userStore.userInfo?.userId
+  const userId = balanceOwnerId
   return userId ? `${LAST_BALANCE_STORAGE_PREFIX}:${userId}` : LAST_BALANCE_STORAGE_PREFIX
 }
 
@@ -228,6 +229,10 @@ function updatePointBalance(nextBalance) {
   saveStoredBalance(normalized)
 }
 
+watch(() => userStore.userInfo?.pointBalance, balance => {
+  if (userStore.userInfo?.userId === balanceOwnerId) updatePointBalance(balance)
+}, { immediate: true })
+
 function getBalanceDigitStyle(digit, index) {
   return {
     transform: `translateY(-${digit}em)`,
@@ -240,16 +245,6 @@ function formatTime(dateStr) {
   const d = new Date(dateStr)
   const pad = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-}
-
-function isToday(dateStr) {
-  if (!dateStr) return false
-  const d = new Date(dateStr)
-  if (Number.isNaN(d.getTime())) return false
-  const now = new Date()
-  return d.getFullYear() === now.getFullYear() &&
-      d.getMonth() === now.getMonth() &&
-      d.getDate() === now.getDate()
 }
 
 function normalizePointAmount(amount) {
@@ -285,18 +280,7 @@ function onPageSizeChange() {
 
 async function loadBalance() {
   try {
-    const [balanceRes, txRes] = await Promise.all([
-      getPointBalance(),
-      getPointTransactions({
-        type: 'EARN_CHECK_IN',
-        page: 1,
-        pageSize: 1
-      })
-    ])
-    updatePointBalance(balanceRes?.pointBalance ?? 0)
-    const latestCheckInTx = txRes?.list?.[0]
-    checkInPoints.value = normalizePointAmount(latestCheckInTx?.amount)
-    checkedIn.value = isToday(latestCheckInTx?.createdAt)
+    await userStore.fetchPointStatus()
   } catch {
     // error handled by interceptor
   }
@@ -339,21 +323,19 @@ function handlePointStatusUpdated(event) {
 
 async function playCheckInFlip() {
   checkInFlipping.value = true
-  await new Promise(resolve => setTimeout(resolve, 280))
-  checkedIn.value = true
-  await new Promise(resolve => setTimeout(resolve, 320))
+  await new Promise(resolve => setTimeout(resolve, 600))
   checkInFlipping.value = false
 }
 
 async function handleCheckIn() {
-  checkInLoading.value = true
+  const sessionToken = userStore.token
   try {
-    const res = await checkIn()
-    updatePointBalance(res?.pointBalance ?? pointBalance.value)
-    checkInPoints.value = normalizePointAmount(res?.earnedPoints)
+    const res = await userStore.checkIn()
+    if (!res) return
     pagination.page = 1
     await loadList()
     await playCheckInFlip()
+    if (sessionToken !== userStore.token) return
     emitPointStatusUpdated()
     await ElMessageBox.alert(checkInRewardText(checkInPoints.value), '签到成功', {
       confirmButtonText: '知道了',
@@ -363,11 +345,8 @@ async function handleCheckIn() {
     })
   } catch (err) {
     if (err?.errors?.reason === 'ALREADY_CHECKED_IN_TODAY') {
-      checkedIn.value = true
       emitPointStatusUpdated()
     }
-  } finally {
-    checkInLoading.value = false
   }
 }
 

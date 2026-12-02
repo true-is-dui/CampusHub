@@ -8,6 +8,9 @@ import { getMe } from '../src/api/user'
 import { useUserStore } from '../src/store/user'
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock('../src/api/points', () => ({
+  getPointBalance: vi.fn(), getPointTransactions: vi.fn(), checkIn: vi.fn()
+}))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 vi.mock('../src/api/auth', () => ({ login: vi.fn(), register: vi.fn() }))
 vi.mock('../src/api/user', () => ({ getMe: vi.fn(), getUserAvatar: vi.fn() }))
