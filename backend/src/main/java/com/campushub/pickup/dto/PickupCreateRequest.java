@@ -65,6 +65,6 @@ public class PickupCreateRequest {
     /** 接单截止时间，必须晚于当前时间。 */
     @NotNull(message = "接单截止时间不能为空")
     @Future(message = "接单截止时间必须晚于当前时间")
-    @Schema(description = "晚于当前时间的本地日期时间，不带时区偏移")
+    @Schema(type = "string", format = "local-date-time", description = "晚于当前时间的本地日期时间，不带时区偏移")
     private LocalDateTime acceptDeadline;
 }

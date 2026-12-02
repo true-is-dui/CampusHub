@@ -83,6 +83,8 @@ class OpenApiContractTest {
                                 .isNotIn("me", "admin", "currentUserId", "authStatus");
                     });
                     assertThat(operation.at("/responses/200").isMissingNode()).isFalse();
+                    assertThat(operation.at("/responses/200/headers/X-Request-Id/schema/format").asText()).isEqualTo("uuid");
+                    assertThat(operation.at("/responses/400/headers/X-Request-Id/schema/format").asText()).isEqualTo("uuid");
                     assertThat(operation.at("/responses/400/content/application~1json/schema/$ref").asText())
                             .isEqualTo("#/components/schemas/ErrorResponse");
                 });

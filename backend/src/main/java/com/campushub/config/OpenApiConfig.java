@@ -2,11 +2,13 @@ package com.campushub.config;
 
 import com.campushub.common.error.ErrorCode;
 import com.campushub.common.web.ErrorResponse;
+import com.campushub.common.web.RequestIdFilter;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
@@ -83,6 +85,9 @@ public class OpenApiConfig {
                                 .content(new Content().addMediaType("application/json", new MediaType()
                                         .schema(new Schema<>().$ref("#/components/schemas/ErrorResponse")))));
             }
+            operation.getResponses().values().forEach(response -> response.addHeaderObject(RequestIdFilter.HEADER,
+                    new Header().description("服务端生成的请求编号，与 JSON 响应中的 requestId 一致")
+                            .schema(new Schema<>().type("string").format("uuid"))));
             return operation;
         };
     }
