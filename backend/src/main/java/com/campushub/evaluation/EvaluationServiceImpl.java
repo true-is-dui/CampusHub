@@ -49,7 +49,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class EvaluationServiceImpl implements EvaluationService {
 
-    private static final String BUSINESS_TYPE = BusinessType.PICKUP_REQUEST.name();
 
     private final EvaluationMapper evaluationMapper;
     private final PickupService pickupService;
@@ -126,7 +125,7 @@ public class EvaluationServiceImpl implements EvaluationService {
 
         notificationService.createNotice(revieweeId, NotificationType.EVALUATION,
                 "收到一条新评价", "您在一次代取服务中收到了新的评价。",
-                BUSINESS_TYPE, pickupId);
+                BusinessType.PICKUP_REQUEST, pickupId);
 
         return EvaluationSubmitResult.builder().evaluationId(evaluation.getId()).build();
     }

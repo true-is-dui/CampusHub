@@ -210,7 +210,7 @@ class PickupExpiryTransactionTest {
         makeAvailable();
         doThrow(new BusinessException(ErrorCode.CONFLICT, ErrorReason.DUPLICATE_OR_CONFLICTED_OPERATION))
                 .when(notificationService).createNotice(anyLong(), any(), anyString(), anyString(),
-                        anyString(), anyLong());
+                        any(), anyLong());
         rejectAccept();
         PickupRequest stored = pickupMapper.selectById(pickupId);
         assertThat(stored.getStatus()).isEqualTo(PickupStatus.WAITING_ACCEPT);

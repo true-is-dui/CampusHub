@@ -1,5 +1,7 @@
 package com.campushub.notification;
 
+import com.campushub.common.BusinessType;
+
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.BusinessException;
 import com.campushub.common.ErrorCode;
@@ -40,14 +42,14 @@ class NotificationServiceImplTest {
     @Test
     void createNotice_buildsRecordAsUnread() {
         notificationService.createNotice(7L, NotificationType.PICKUP, "标题", "内容",
-                "PICKUP_REQUEST", 10L);
+                BusinessType.PICKUP_REQUEST, 10L);
 
         ArgumentCaptor<NotificationRecord> captor = ArgumentCaptor.forClass(NotificationRecord.class);
         verify(notificationRecordMapper).insert(captor.capture());
         NotificationRecord saved = captor.getValue();
         assertThat(saved.getReceiverId()).isEqualTo(7L);
         assertThat(saved.getType()).isEqualTo(NotificationType.PICKUP);
-        assertThat(saved.getBusinessType()).isEqualTo("PICKUP_REQUEST");
+        assertThat(saved.getBusinessType()).isEqualTo(BusinessType.PICKUP_REQUEST);
         assertThat(saved.getBusinessId()).isEqualTo(10L);
         assertThat(saved.getIsRead()).isFalse();
     }
@@ -133,7 +135,7 @@ class NotificationServiceImplTest {
         r.setType(NotificationType.PICKUP);
         r.setTitle("标题");
         r.setContent("内容");
-        r.setBusinessType("PICKUP_REQUEST");
+        r.setBusinessType(BusinessType.PICKUP_REQUEST);
         r.setBusinessId(10L);
         r.setIsRead(read);
         r.setCreatedAt(LocalDateTime.now());

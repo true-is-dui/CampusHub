@@ -54,7 +54,7 @@ public class FileStorageServiceImpl implements FileStorageService {
         storedFile.setMimeType(file.getContentType());
         storedFile.setFileSize(file.getSize());
         storedFile.setSha256(sha256(bytes));
-        storedFile.setBusinessType(businessType == null ? null : businessType.name());
+        storedFile.setBusinessType(businessType);
         storedFile.setBusinessId(businessId);
 
         try {
@@ -89,7 +89,7 @@ public class FileStorageServiceImpl implements FileStorageService {
     public void updateBusinessTrace(Long fileId, FileBusinessType businessType, Long businessId) {
         StoredFile update = new StoredFile();
         update.setId(fileId);
-        update.setBusinessType(businessType == null ? null : businessType.name());
+        update.setBusinessType(businessType);
         update.setBusinessId(businessId);
         storedFileMapper.updateById(update);
     }

@@ -28,16 +28,14 @@ public class NotificationItem {
     private final ReadStatus readStatus;
     private final LocalDateTime createdAt;
 
-    /** 实体 → VO，集中 read(Boolean)→readStatus、businessType(String)→枚举 的契约映射。 */
+    /** 实体 → VO，集中 read(Boolean)→readStatus、businessType→枚举 的契约映射。 */
     public static NotificationItem from(NotificationRecord record) {
         return NotificationItem.builder()
                 .notificationId(record.getId())
                 .type(record.getType())
                 .title(record.getTitle())
                 .content(record.getContent())
-                .businessType(record.getBusinessType() == null
-                        ? null
-                        : BusinessType.valueOf(record.getBusinessType()))
+                .businessType(record.getBusinessType())
                 .businessId(record.getBusinessId())
                 .readStatus(Boolean.TRUE.equals(record.getIsRead()) ? ReadStatus.READ : ReadStatus.UNREAD)
                 .createdAt(record.getCreatedAt())

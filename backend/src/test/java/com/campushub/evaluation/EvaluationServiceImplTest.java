@@ -141,7 +141,7 @@ class EvaluationServiceImplTest {
         assertThat(saved.getRatingLevel()).isEqualTo(RatingLevel.GOOD);
         // 通知被评价人(8L)，类型 EVALUATION。
         verify(notificationService).createNotice(eq(8L), eq(NotificationType.EVALUATION),
-                any(), any(), eq("PICKUP_REQUEST"), eq(5L));
+                any(), any(), eq(BusinessType.PICKUP_REQUEST), eq(5L));
         assertThat(result).isNotNull();
     }
 

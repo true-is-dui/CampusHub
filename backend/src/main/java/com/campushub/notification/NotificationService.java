@@ -1,5 +1,7 @@
 package com.campushub.notification;
 
+import com.campushub.common.BusinessType;
+
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 
@@ -24,7 +26,7 @@ public interface NotificationService {
      * @param businessId   关联业务主键（如 pickupId），可为 null
      */
     void createNotice(Long receiverId, NotificationType type, String title, String content,
-                      String businessType, Long businessId);
+                      BusinessType businessType, Long businessId);
 
     /** 分页查询当前用户的通知，按创建时间倒序。 */
     PageResult<NotificationItem> queryMyNotices(Long userId, PageQuery pageQuery);

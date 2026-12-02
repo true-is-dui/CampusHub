@@ -1,5 +1,7 @@
 package com.campushub.notification;
 
+import com.campushub.common.BusinessType;
+
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.BusinessException;
 import com.campushub.common.ErrorCode;
@@ -32,7 +34,7 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     public void createNotice(Long receiverId, NotificationType type, String title, String content,
-                             String businessType, Long businessId) {
+                             BusinessType businessType, Long businessId) {
         try {
             NotificationRecord record = new NotificationRecord();
             record.setReceiverId(receiverId);

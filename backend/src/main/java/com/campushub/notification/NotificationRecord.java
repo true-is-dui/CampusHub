@@ -1,5 +1,7 @@
 package com.campushub.notification;
 
+import com.campushub.common.BusinessType;
+
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -37,7 +39,7 @@ public class NotificationRecord {
     private String content;
 
     /** 关联业务类型，例如 PICKUP_REQUEST */
-    private String businessType;
+    private BusinessType businessType;
 
     /** 关联业务 ID，例如 pickup_requests.id */
     private Long businessId;

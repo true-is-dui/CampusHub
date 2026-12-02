@@ -47,7 +47,7 @@ public class StoredFile {
     private String sha256;
 
     /** 上传溯源业务类型，非业务外键 */
-    private String businessType;
+    private FileBusinessType businessType;
 
     /** 上传溯源业务 ID，上传时可能为空，业务创建后回填，非业务外键 */
     private Long businessId;

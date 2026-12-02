@@ -106,7 +106,7 @@ public class PickupServiceImpl implements PickupService {
 
         notificationService.createNotice(currentUserId, NotificationType.PICKUP,
                 "代取服务发布成功", "您的代取服务已发布，正在等待其他用户接单。",
-                BusinessType.PICKUP_REQUEST.name(), pickup.getId());
+                BusinessType.PICKUP_REQUEST, pickup.getId());
 
         return PickupCreateResult.builder()
                 .pickupId(pickup.getId())
@@ -195,7 +195,7 @@ public class PickupServiceImpl implements PickupService {
         requireAffected(pickupRequestMapper.acceptWaiting(pickup));
         notificationService.createNotice(pickup.getPublisherId(), NotificationType.PICKUP,
                 "代取服务已被接单", "您发布的代取服务已被接单，接单方将尽快取件。",
-                BusinessType.PICKUP_REQUEST.name(), pickup.getId());
+                BusinessType.PICKUP_REQUEST, pickup.getId());
         return PickupAcceptResult.builder()
                 .status(pickup.getStatus())
                 .acceptedAt(pickup.getAcceptedAt())
@@ -222,7 +222,7 @@ public class PickupServiceImpl implements PickupService {
         requireAffected(pickupRequestMapper.updateCompletionProof(pickup));
         notificationService.createNotice(pickup.getPublisherId(), NotificationType.PICKUP,
                 "完成凭证已上传", "接单方已上传完成凭证，请查看并确认完成。",
-                BusinessType.PICKUP_REQUEST.name(), pickup.getId());
+                BusinessType.PICKUP_REQUEST, pickup.getId());
     }
 
     @Override
@@ -263,11 +263,11 @@ public class PickupServiceImpl implements PickupService {
             // 报酬入账提醒（独立于下方的「确认完成」业务通知，一业务一账务）。
             notificationService.createNotice(pickup.getAcceptorId(), NotificationType.PAYMENT,
                     "报酬积分已到账", "本次代取服务的报酬积分已转入您的账户。",
-                    BusinessType.PICKUP_REQUEST.name(), pickup.getId());
+                    BusinessType.PICKUP_REQUEST, pickup.getId());
         }
         notificationService.createNotice(pickup.getAcceptorId(), NotificationType.PICKUP,
                 "代取服务已确认完成", "发布方已确认完成本次代取服务，感谢您的帮助。",
-                BusinessType.PICKUP_REQUEST.name(), pickup.getId());
+                BusinessType.PICKUP_REQUEST, pickup.getId());
         return CompletionConfirmResult.builder()
                 .status(pickup.getStatus())
                 .completedAt(pickup.getCompletedAt())

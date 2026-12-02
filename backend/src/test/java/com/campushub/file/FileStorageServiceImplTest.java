@@ -42,6 +42,7 @@ class FileStorageServiceImplTest {
         assertThat(storedId).isEqualTo(10L);
         assertThat(saved.getUploaderId()).isEqualTo(7L);
         assertThat(saved.getFileUsage()).isEqualTo(FileUsage.AVATAR);
+        assertThat(saved.getBusinessType()).isEqualTo(FileBusinessType.USER_AVATAR);
         assertThat(saved.getOriginalFilename()).isEqualTo("me.png");
         assertThat(saved.getMimeType()).isEqualTo("image/png");
         assertThat(saved.getSha256()).hasSize(64);
