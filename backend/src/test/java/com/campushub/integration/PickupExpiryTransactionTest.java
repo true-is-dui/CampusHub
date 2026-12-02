@@ -114,7 +114,7 @@ class PickupExpiryTransactionTest {
                 Long.class, publisherId);
         PickupRequest pickup = new PickupRequest();
         pickup.setPublisherId(publisherId);
-        pickup.setCampus("XIANLIN");
+        pickup.setCampus(com.campushub.pickup.Campus.XIANLIN);
         pickup.setPickupLocation("校园驿站");
         pickup.setDeliveryLocation("宿舍楼");
         pickup.setItemDescription("事务测试包裹");

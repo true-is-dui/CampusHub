@@ -130,6 +130,26 @@ class OpenApiContractTest {
         assertThat(publicProfile.path("properties").has("authStatus")).isFalse();
         assertThat(spec.at("/components/schemas/UserMeResponse/properties/authStatus").isMissingNode()).isFalse();
 
+        assertThat(spec.path("openapi").asText()).startsWith("3.1.");
+        JsonNode schemas = spec.at("/components/schemas");
+        assertThat(schemas.at("/UserMeResponse/properties/userId/type").asText()).isEqualTo("string");
+        assertThat(schemas.at("/UserMeResponse/properties/pointBalance/type").asText()).isEqualTo("integer");
+        assertThat(schemas.at("/PageResultPickupSummary/properties/total/type").asText()).isEqualTo("integer");
+        assertThat(schemas.at("/ApiResponseVoid/properties/data/type").asText()).isEqualTo("null");
+        assertThat(schemas.at("/ErrorResponse/properties/data/type").asText()).isEqualTo("null");
+        assertThat(schemas.at("/UserSummary/properties/ratingSummary/anyOf/1/type").asText()).isEqualTo("null");
+        assertThat(schemas.at("/EvaluationEligibility/properties/reason/enum").toString())
+                .contains("null").doesNotContain("ACCOUNT_NOT_ALLOWED");
+        assertThat(schemas.at("/PickupSummary/properties/rewardAmount/type").toString()).contains("integer", "null");
+        assertThat(schemas.at("/PickupSummary/properties/createdAt/format").asText()).isEqualTo("local-date-time");
+        assertThat(schemas.at("/PickupSummary/properties/campus/enum").toString())
+                .contains("GULOU", "XIANLIN", "PUKOU", "SUZHOU");
+        schemas.forEach(schema -> {
+            if (schema.path("properties").has("requestId")) {
+                assertThat(schema.path("required").toString()).contains("requestId", "data", "code", "message");
+            }
+        });
+
         if (Boolean.parseBoolean(System.getProperty("openapi.check", "true"))) {
             assertThat(yaml).as("Regenerate docs/openapi.yaml using the README command")
                     .isEqualTo(Files.readString(Path.of("../docs/openapi.yaml")));

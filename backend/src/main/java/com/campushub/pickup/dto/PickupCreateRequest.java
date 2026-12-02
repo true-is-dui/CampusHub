@@ -5,13 +5,13 @@ import org.springdoc.core.annotations.ParameterObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import com.campushub.pickup.RewardType;
+import com.campushub.pickup.Campus;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -32,10 +32,8 @@ import java.time.LocalDateTime;
 public class PickupCreateRequest {
 
     /** 校区，用于大厅筛选。取值对齐契约内联枚举。 */
-    @NotBlank(message = "校区不能为空")
-    @Pattern(regexp = "GULOU|XIANLIN|PUKOU|SUZHOU",
-            message = "校区只能为 GULOU、XIANLIN、PUKOU 或 SUZHOU")
-    private String campus;
+    @NotNull(message = "校区不能为空")
+    private Campus campus;
 
     /** 取件地点。 */
     @NotBlank(message = "取件地点不能为空")
@@ -60,7 +58,8 @@ public class PickupCreateRequest {
     @DecimalMin(value = "1", message = "报酬积分不能低于 1")
     @DecimalMax(value = "200", message = "报酬积分不能高于 200")
     @Digits(integer = 3, fraction = 0, message = "报酬积分必须为整数")
-    @Schema(description = "平台积分报酬；PAID 时必填，UNPAID 时省略。积分按整数结算。")
+    @Schema(type = "integer", format = "int32", minimum = "1", maximum = "200",
+            description = "平台积分报酬；PAID 时必填，UNPAID 时省略。")
     private BigDecimal rewardAmount;
 
     /** 接单截止时间，必须晚于当前时间。 */

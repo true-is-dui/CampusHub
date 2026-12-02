@@ -1,5 +1,6 @@
 package com.campushub.user.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -11,6 +12,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Getter
 @RequiredArgsConstructor
+@Schema(requiredProperties = {"token"})
 public class LoginSession {
 
     /** 会话令牌（JWT）。 */

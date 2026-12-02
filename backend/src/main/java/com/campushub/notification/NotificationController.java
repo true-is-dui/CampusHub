@@ -52,7 +52,9 @@ public class NotificationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "标记指定通知已读")
     public ApiResponse<Void> markNotificationRead(@CurrentUser CurrentUserContext me,
-                                                  @PathVariable Long notificationId, HttpServletRequest httpRequest) {
+                                                  @PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long notificationId, HttpServletRequest httpRequest) {
         notificationService.markRead(notificationId, me.getCurrentUserId());
         return ApiResponse.ok(RequestIdFilter.requestId(httpRequest));
     }

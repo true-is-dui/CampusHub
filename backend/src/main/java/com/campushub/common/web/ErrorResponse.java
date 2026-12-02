@@ -12,7 +12,7 @@ import lombok.Getter;
 public final class ErrorResponse {
     private final ErrorCode code;
     private final String message;
-    @Schema(nullable = true, description = "固定为 null")
+    @Schema(types = {"null"}, description = "固定为 null")
     private final Object data = null;
     private final List<ValidationError> errors;
     private final String requestId;

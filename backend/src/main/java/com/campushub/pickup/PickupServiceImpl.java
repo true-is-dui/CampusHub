@@ -116,7 +116,7 @@ public class PickupServiceImpl implements PickupService {
     // ---------------- 浏览 / 详情 ----------------
 
     @Override
-    public PageResult<PickupRequestSummary> queryHall(String campus, RewardType rewardType,
+    public PageResult<PickupRequestSummary> queryHall(Campus campus, RewardType rewardType,
                                                       PageQuery pageQuery) {
         Page<PickupRequest> page = pickupRequestMapper.selectHallPage(
                 pageQuery.toMpPage(), campus, rewardType, LocalDateTime.now());
@@ -144,7 +144,7 @@ public class PickupServiceImpl implements PickupService {
                 .deliveryLocation(pickup.getDeliveryLocation())
                 .itemDescriptionPreview(preview(pickup.getItemDescription()))
                 .rewardType(pickup.getRewardType())
-                .rewardAmount(pickup.getRewardAmount())
+                .rewardAmount(pickup.getRewardAmount() == null ? null : pickup.getRewardAmount().intValueExact())
                 .status(pickup.getStatus())
                 .cancelReason(pickup.getCancelReason())
                 .publisher(publisher)
@@ -405,7 +405,7 @@ public class PickupServiceImpl implements PickupService {
                 .deliveryLocation(p.getDeliveryLocation())
                 .itemDescriptionPreview(preview(p.getItemDescription()))
                 .rewardType(p.getRewardType())
-                .rewardAmount(p.getRewardAmount())
+                .rewardAmount(p.getRewardAmount() == null ? null : p.getRewardAmount().intValueExact())
                 .status(p.getStatus())
                 .cancelReason(p.getCancelReason())
                 .publisher(publisher)
@@ -422,7 +422,7 @@ public class PickupServiceImpl implements PickupService {
                 .deliveryLocation(p.getDeliveryLocation())
                 .itemDescriptionPreview(preview(p.getItemDescription()))
                 .rewardType(p.getRewardType())
-                .rewardAmount(p.getRewardAmount())
+                .rewardAmount(p.getRewardAmount() == null ? null : p.getRewardAmount().intValueExact())
                 .status(p.getStatus())
                 .cancelReason(p.getCancelReason())
                 .createdAt(p.getCreatedAt())

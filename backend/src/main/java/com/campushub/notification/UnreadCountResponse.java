@@ -1,5 +1,6 @@
 package com.campushub.notification;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -9,6 +10,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Getter
 @RequiredArgsConstructor
+@Schema(requiredProperties = {"unreadCount"})
 public class UnreadCountResponse {
 
     /** 未读通知数量（≥0）。 */

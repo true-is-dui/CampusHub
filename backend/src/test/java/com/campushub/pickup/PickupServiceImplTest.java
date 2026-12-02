@@ -64,7 +64,7 @@ class PickupServiceImplTest {
 
     private PickupCreateRequest createRequest(RewardType type, BigDecimal amount) {
         PickupCreateRequest r = new PickupCreateRequest();
-        r.setCampus("XIANLIN");
+        r.setCampus(com.campushub.pickup.Campus.XIANLIN);
         r.setPickupLocation("A");
         r.setDeliveryLocation("B");
         r.setItemDescription("desc");

@@ -1,5 +1,6 @@
 package com.campushub.pickup.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.campushub.pickup.PickupCancelReason;
 import com.campushub.pickup.PickupStatus;
 import lombok.Builder;
@@ -14,6 +15,7 @@ import lombok.Getter;
  */
 @Getter
 @Builder
+@Schema(requiredProperties = {"status", "cancelReason"})
 public class PickupCancelResult {
 
     private final PickupStatus status;

@@ -1,5 +1,8 @@
 package com.campushub.evaluation.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.campushub.user.dto.UserSummary;
 import com.campushub.evaluation.Evaluation;
 import com.campushub.pickup.PickupParticipantRole;
@@ -16,13 +19,18 @@ import java.time.LocalDateTime;
  */
 @Getter
 @Builder
+@Schema(requiredProperties = {"evaluationId", "reviewer", "revieweeRoleInBusiness", "ratingLevel", "content", "createdAt"})
 public class ReceivedEvaluationDetail {
 
+    @Schema(type = "string", pattern = "^[1-9][0-9]*$")
+    @JsonSerialize(using = ToStringSerializer.class)
     private final Long evaluationId;
     private final UserSummary reviewer;
     private final PickupParticipantRole revieweeRoleInBusiness;
     private final RatingLevel ratingLevel;
+    @Schema(nullable = true)
     private final String content;
+    @Schema(type = "string", format = "local-date-time", description = "北京时间本地日期时间，可带小数秒")
     private final LocalDateTime createdAt;
 
     public static ReceivedEvaluationDetail from(Evaluation evaluation, UserSummary reviewer) {

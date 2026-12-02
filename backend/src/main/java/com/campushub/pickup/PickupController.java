@@ -63,7 +63,7 @@ public class PickupController {
     @GetMapping
     @Operation(summary = "浏览代取大厅")
     public ApiResponse<PageResult<PickupRequestSummary>> hall(
-            @RequestParam(required = false) String campus,
+            @RequestParam(required = false) Campus campus,
             @RequestParam(required = false) RewardType rewardType,
             @Valid PageQuery pageQuery, HttpServletRequest httpRequest) {
         return ApiResponse.ok(pickupService.queryHall(campus, rewardType, pageQuery), RequestIdFilter.requestId(httpRequest));
@@ -72,7 +72,9 @@ public class PickupController {
     /** 代取详情，公开访问。 */
     @GetMapping("/{pickupId}")
     @Operation(summary = "查看代取详情")
-    public ApiResponse<PickupRequestDetail> detail(@PathVariable Long pickupId, HttpServletRequest httpRequest) {
+    public ApiResponse<PickupRequestDetail> detail(@PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId, HttpServletRequest httpRequest) {
         return ApiResponse.ok(pickupService.queryDetail(pickupId), RequestIdFilter.requestId(httpRequest));
     }
 
@@ -88,7 +90,9 @@ public class PickupController {
                 schema = @Schema(type = "string", format = "binary"))
         })
     public ResponseEntity<Resource> credential(@CurrentUser CurrentUserContext me,
-                                               @PathVariable Long pickupId) {
+                                               @PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId) {
         StoredFileContent content = pickupService.loadPickupCredential(pickupId, me.getCurrentUserId());
         return imageResponse(content);
     }
@@ -100,7 +104,9 @@ public class PickupController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "接单")
     public ApiResponse<PickupAcceptResult> accept(@CurrentUser CurrentUserContext me,
-                                                  @PathVariable Long pickupId, HttpServletRequest httpRequest) {
+                                                  @PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId, HttpServletRequest httpRequest) {
         return ApiResponse.ok(pickupService.acceptPickup(pickupId, me.getCurrentUserId()), RequestIdFilter.requestId(httpRequest));
     }
 
@@ -110,7 +116,9 @@ public class PickupController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "上传完成凭证")
     public ApiResponse<Void> uploadCompletionProof(@CurrentUser CurrentUserContext me,
-                                                    @PathVariable Long pickupId,
+                                                    @PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId,
                                                     @ValidImage @RequestPart MultipartFile proofImage, HttpServletRequest httpRequest) {
         pickupService.uploadCompletionProof(pickupId, me.getCurrentUserId(), proofImage);
         return ApiResponse.ok(RequestIdFilter.requestId(httpRequest));
@@ -128,7 +136,9 @@ public class PickupController {
                 schema = @Schema(type = "string", format = "binary"))
         })
     public ResponseEntity<Resource> completionProof(@CurrentUser CurrentUserContext me,
-                                                    @PathVariable Long pickupId) {
+                                                    @PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId) {
         StoredFileContent content = pickupService.loadCompletionProof(pickupId, me.getCurrentUserId());
         return imageResponse(content);
     }
@@ -138,7 +148,9 @@ public class PickupController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "确认完成并结算")
     public ApiResponse<CompletionConfirmResult> confirmComplete(@CurrentUser CurrentUserContext me,
-                                                                @PathVariable Long pickupId, HttpServletRequest httpRequest) {
+                                                                @PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId, HttpServletRequest httpRequest) {
         return ApiResponse.ok(pickupService.confirmComplete(pickupId, me.getCurrentUserId()), RequestIdFilter.requestId(httpRequest));
     }
 
@@ -147,7 +159,9 @@ public class PickupController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "取消待接单代取")
     public ApiResponse<PickupCancelResult> cancel(@CurrentUser CurrentUserContext me,
-                                                  @PathVariable Long pickupId,
+                                                  @PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId,
                                                   @Valid @RequestBody(required = false) PickupCancelRequest request, HttpServletRequest httpRequest) {
         String detail = request == null ? null : request.getReason();
         return ApiResponse.ok(pickupService.cancelPickup(pickupId, me.getCurrentUserId(), detail), RequestIdFilter.requestId(httpRequest));

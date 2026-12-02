@@ -229,7 +229,7 @@ class PickupModuleWebTest {
                         .header("Authorization", "Bearer VALID"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("SUCCESS"))
-                .andExpect(jsonPath("$.data[0].evaluationId").value(12))
+                .andExpect(jsonPath("$.data[0].evaluationId").value("12"))
                 .andExpect(jsonPath("$.data[0].reviewer.nickname").value("发布侠"))
                 .andExpect(jsonPath("$.data[0].reviewee.nickname").value("接单侠"))
                 .andExpect(jsonPath("$.data[0].ratingLevel").value("GOOD"));
@@ -250,8 +250,8 @@ class PickupModuleWebTest {
                         .header("Authorization", "Bearer VALID"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("SUCCESS"))
-                .andExpect(jsonPath("$.data.evaluationId").value(12))
-                .andExpect(jsonPath("$.data.reviewer.userId").value(8))
+                .andExpect(jsonPath("$.data.evaluationId").value("12"))
+                .andExpect(jsonPath("$.data.reviewer.userId").value("8"))
                 .andExpect(jsonPath("$.data.ratingLevel").value("GOOD"))
                 .andExpect(jsonPath("$.data.content").value("沟通很清楚"));
     }

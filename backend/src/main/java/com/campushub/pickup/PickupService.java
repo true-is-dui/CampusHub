@@ -35,7 +35,7 @@ public interface PickupService {
                                      MultipartFile pickupCredential);
 
     /** 代取大厅：仅未到接单截止时间的 WAITING_ACCEPT，按校区 / 报酬类型筛选，发布时间倒序。公开访问。 */
-    PageResult<PickupRequestSummary> queryHall(String campus, RewardType rewardType, PageQuery pageQuery);
+    PageResult<PickupRequestSummary> queryHall(Campus campus, RewardType rewardType, PageQuery pageQuery);
 
     /** 查看代取详情。公开访问，不返回取件 / 完成凭证图片。 */
     PickupRequestDetail queryDetail(Long pickupId);

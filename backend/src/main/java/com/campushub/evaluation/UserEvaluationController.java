@@ -29,7 +29,9 @@ public class UserEvaluationController {
      */
     @GetMapping("/{userId}/rating-summary")
     @Operation(summary = "查询分角色好评率")
-    public ApiResponse<RatingSummary> ratingSummary(@PathVariable Long userId, HttpServletRequest httpRequest) {
+    public ApiResponse<RatingSummary> ratingSummary(@PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long userId, HttpServletRequest httpRequest) {
         return ApiResponse.ok(evaluationService.queryUserRatingSummary(userId), RequestIdFilter.requestId(httpRequest));
     }
 
@@ -37,7 +39,9 @@ public class UserEvaluationController {
     @GetMapping("/{userId}/evaluations")
     @Operation(summary = "查询公开评价摘要")
     public ApiResponse<PageResult<EvaluationHistorySummary>> userEvaluations(
-            @PathVariable Long userId,
+            @PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long userId,
             @Valid PageQuery pageQuery, HttpServletRequest httpRequest) {
         return ApiResponse.ok(evaluationService.queryUserEvaluations(userId, pageQuery), RequestIdFilter.requestId(httpRequest));
     }

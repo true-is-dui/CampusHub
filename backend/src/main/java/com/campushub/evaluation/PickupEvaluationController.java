@@ -39,7 +39,9 @@ public class PickupEvaluationController {
     @Operation(summary = "评价另一参与者")
     public ApiResponse<EvaluationSubmitResult> submitEvaluation(
             @CurrentUser CurrentUserContext me,
-            @PathVariable Long pickupId,
+            @PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId,
             @Valid @RequestBody EvaluationCreateRequest request, HttpServletRequest httpRequest) {
         return ApiResponse.ok(
                 evaluationService.submitEvaluation(pickupId, me.getCurrentUserId(), request), RequestIdFilter.requestId(httpRequest));
@@ -51,7 +53,9 @@ public class PickupEvaluationController {
     @Operation(summary = "查询双方完整评价")
     public ApiResponse<List<PickupEvaluationItem>> pickupEvaluations(
             @CurrentUser CurrentUserContext me,
-            @PathVariable Long pickupId, HttpServletRequest httpRequest) {
+            @PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId, HttpServletRequest httpRequest) {
         return ApiResponse.ok(
                 evaluationService.queryPickupEvaluations(pickupId, me.getCurrentUserId()), RequestIdFilter.requestId(httpRequest));
     }
@@ -62,7 +66,9 @@ public class PickupEvaluationController {
     @Operation(summary = "查询评价资格")
     public ApiResponse<EvaluationEligibility> evaluationEligibility(
             @CurrentUser CurrentUserContext me,
-            @PathVariable Long pickupId, HttpServletRequest httpRequest) {
+            @PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId, HttpServletRequest httpRequest) {
         return ApiResponse.ok(
                 evaluationService.queryEvaluationEligibility(pickupId, me.getCurrentUserId()), RequestIdFilter.requestId(httpRequest));
     }
@@ -73,7 +79,9 @@ public class PickupEvaluationController {
     @Operation(summary = "查询本人收到的评价")
     public ApiResponse<ReceivedEvaluationDetail> receivedEvaluation(
             @CurrentUser CurrentUserContext me,
-            @PathVariable Long pickupId, HttpServletRequest httpRequest) {
+            @PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId, HttpServletRequest httpRequest) {
         return ApiResponse.ok(
                 evaluationService.queryReceivedEvaluation(pickupId, me.getCurrentUserId()), RequestIdFilter.requestId(httpRequest));
     }

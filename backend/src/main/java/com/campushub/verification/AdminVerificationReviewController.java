@@ -53,7 +53,9 @@ public class AdminVerificationReviewController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "审核实名认证")
     public ApiResponse<Void> handleReview(@CurrentUser CurrentUserContext admin,
-                                          @PathVariable Long reviewId,
+                                          @PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long reviewId,
                                           @Valid @RequestBody AdminHandleRequest request, HttpServletRequest httpRequest) {
         verificationReviewService.handleReview(admin, reviewId, request);
         return ApiResponse.ok(RequestIdFilter.requestId(httpRequest));
@@ -70,7 +72,9 @@ public class AdminVerificationReviewController {
                 schema = @Schema(type = "string", format = "binary"))
         })
     public ResponseEntity<Resource> getReviewImage(@CurrentUser CurrentUserContext admin,
-                                                   @PathVariable Long reviewId) {
+                                                   @PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long reviewId) {
         StoredFileContent content = verificationReviewService.loadReviewImage(admin, reviewId);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(content.getMimeType()))

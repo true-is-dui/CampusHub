@@ -1,4 +1,4 @@
-openapi: 3.0.1
+openapi: 3.1.0
 info:
   description: 校园代取服务接口。由 Controller、DTO 和校验声明生成。
   title: CampusHub API
@@ -39,7 +39,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponsePageResultVerificationReviewSummary"
           description: OK
@@ -110,8 +110,8 @@ paths:
         name: reviewId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       requestBody:
         content:
           application/json:
@@ -121,7 +121,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseVoid"
           description: OK
@@ -192,8 +192,8 @@ paths:
         name: reviewId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       responses:
         "200":
           content:
@@ -277,7 +277,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseLoginSession"
           description: OK
@@ -350,7 +350,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseVoid"
           description: OK
@@ -420,6 +420,11 @@ paths:
         required: false
         schema:
           type: string
+          enum:
+          - GULOU
+          - XIANLIN
+          - PUKOU
+          - SUZHOU
       - in: query
         name: rewardType
         required: false
@@ -448,7 +453,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponsePageResultPickupRequestSummary"
           description: OK
@@ -523,8 +528,11 @@ paths:
                   description: 晚于当前时间的本地日期时间，不带时区偏移
                 campus:
                   type: string
-                  minLength: 1
-                  pattern: GULOU|XIANLIN|PUKOU|SUZHOU
+                  enum:
+                  - GULOU
+                  - XIANLIN
+                  - PUKOU
+                  - SUZHOU
                 deliveryLocation:
                   type: string
                   maxLength: 100
@@ -541,10 +549,9 @@ paths:
                   maxLength: 100
                   minLength: 0
                 rewardAmount:
-                  type: number
-                  description: 平台积分报酬；PAID 时必填，UNPAID 时省略。积分按整数结算。
-                  exclusiveMaximum: false
-                  exclusiveMinimum: false
+                  type: integer
+                  format: int32
+                  description: 平台积分报酬；PAID 时必填，UNPAID 时省略。
                   maximum: 200.0
                   minimum: 1.0
                 rewardType:
@@ -564,7 +571,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponsePickupCreateResult"
           description: OK
@@ -635,12 +642,12 @@ paths:
         name: pickupId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponsePickupRequestDetail"
           description: OK
@@ -709,12 +716,12 @@ paths:
         name: pickupId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponsePickupAcceptResult"
           description: OK
@@ -785,8 +792,8 @@ paths:
         name: pickupId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       requestBody:
         content:
           application/json:
@@ -795,7 +802,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponsePickupCancelResult"
           description: OK
@@ -866,12 +873,12 @@ paths:
         name: pickupId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseCompletionConfirmResult"
           description: OK
@@ -942,8 +949,8 @@ paths:
         name: pickupId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       responses:
         "200":
           content:
@@ -1022,8 +1029,8 @@ paths:
         name: pickupId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       requestBody:
         content:
           multipart/form-data:
@@ -1039,7 +1046,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseVoid"
           description: OK
@@ -1110,8 +1117,8 @@ paths:
         name: pickupId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       responses:
         "200":
           content:
@@ -1191,12 +1198,12 @@ paths:
         name: pickupId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseEvaluationEligibility"
           description: OK
@@ -1267,12 +1274,12 @@ paths:
         name: pickupId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseListPickupEvaluationItem"
           description: OK
@@ -1342,8 +1349,8 @@ paths:
         name: pickupId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       requestBody:
         content:
           application/json:
@@ -1353,7 +1360,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseEvaluationSubmitResult"
           description: OK
@@ -1424,12 +1431,12 @@ paths:
         name: pickupId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseReceivedEvaluationDetail"
           description: OK
@@ -1498,7 +1505,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseUserMeResponse"
           description: OK
@@ -1567,7 +1574,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseCheckInResult"
           description: OK
@@ -1654,7 +1661,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponsePageResultNotificationItem"
           description: OK
@@ -1723,7 +1730,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseUnreadCountResponse"
           description: OK
@@ -1794,12 +1801,12 @@ paths:
         name: notificationId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseVoid"
           description: OK
@@ -1904,7 +1911,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponsePageResultPickupSummary"
           description: OK
@@ -1973,7 +1980,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponsePointBalanceResponse"
           description: OK
@@ -2071,7 +2078,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponsePageResultPointTransactionItem"
           description: OK
@@ -2145,7 +2152,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseVoid"
           description: OK
@@ -2236,7 +2243,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseVerificationSubmitResponse"
           description: OK
@@ -2307,8 +2314,8 @@ paths:
         name: userId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       responses:
         "200":
           content:
@@ -2386,8 +2393,8 @@ paths:
         name: userId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       - in: query
         name: page
         required: false
@@ -2408,7 +2415,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponsePageResultEvaluationHistorySummary"
           description: OK
@@ -2477,8 +2484,8 @@ paths:
         name: userId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       - in: query
         name: includeRating
         required: false
@@ -2488,7 +2495,7 @@ paths:
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseUserPublicProfile"
           description: OK
@@ -2557,12 +2564,12 @@ paths:
         name: userId
         required: true
         schema:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
       responses:
         "200":
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ApiResponseRatingSummary"
           description: OK
@@ -3064,7 +3071,8 @@ components:
           enum:
           - SUCCESS
         data:
-          type: object
+          type: "null"
+          description: 该操作无业务数据
         message:
           type: string
         requestId:
@@ -3083,12 +3091,16 @@ components:
         pointBalance:
           type: integer
           format: int64
+      required:
+      - earnedPoints
+      - pointBalance
     CompletionConfirmResult:
       type: object
       properties:
         completedAt:
           type: string
-          format: date-time
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         status:
           type: string
           enum:
@@ -3096,6 +3108,9 @@ components:
           - IN_PROGRESS
           - COMPLETED
           - CANCELLED
+      required:
+      - completedAt
+      - status
     ErrorResponse:
       type: object
       properties:
@@ -3127,9 +3142,8 @@ components:
           - ALREADY_CHECKED_IN_TODAY
           - POINT_BALANCE_CONFLICT
         data:
-          type: object
+          type: "null"
           description: 固定为 null
-          nullable: true
         errors:
           type: array
           items:
@@ -3166,25 +3180,36 @@ components:
         canEvaluate:
           type: boolean
         reason:
-          type: string
+          type:
+          - string
+          - "null"
           enum:
           - NOT_COMPLETED
           - NOT_PARTICIPANT
           - ALREADY_EVALUATED
-          - ACCOUNT_NOT_ALLOWED
+          - null
         reviewee:
-          $ref: "#/components/schemas/UserSummary"
+          anyOf:
+          - $ref: "#/components/schemas/UserSummary"
+          - type: "null"
+      required:
+      - canEvaluate
+      - reason
+      - reviewee
     EvaluationHistorySummary:
       type: object
       properties:
         contentPreview:
-          type: string
+          type:
+          - string
+          - "null"
         createdAt:
           type: string
-          format: date-time
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         evaluationId:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
         ratingLevel:
           type: string
           enum:
@@ -3196,12 +3221,20 @@ components:
           enum:
           - PUBLISHER
           - ACCEPTOR
+      required:
+      - contentPreview
+      - createdAt
+      - evaluationId
+      - ratingLevel
+      - revieweeRoleInBusiness
     EvaluationSubmitResult:
       type: object
       properties:
         evaluationId:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
+      required:
+      - evaluationId
     LoginRequest:
       type: object
       properties:
@@ -3219,24 +3252,32 @@ components:
       properties:
         token:
           type: string
+      required:
+      - token
     NotificationItem:
       type: object
       properties:
         businessId:
-          type: integer
-          format: int64
+          type:
+          - string
+          - "null"
+          pattern: "^[1-9][0-9]*$"
         businessType:
-          type: string
+          type:
+          - string
+          - "null"
           enum:
           - PICKUP_REQUEST
+          - null
         content:
           type: string
         createdAt:
           type: string
-          format: date-time
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         notificationId:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
         readStatus:
           type: string
           enum:
@@ -3252,6 +3293,15 @@ components:
           - PICKUP
           - PAYMENT
           - EVALUATION
+      required:
+      - businessId
+      - businessType
+      - content
+      - createdAt
+      - notificationId
+      - readStatus
+      - title
+      - type
     PageResultEvaluationHistorySummary:
       type: object
       properties:
@@ -3268,6 +3318,11 @@ components:
         total:
           type: integer
           format: int64
+      required:
+      - list
+      - page
+      - pageSize
+      - total
     PageResultNotificationItem:
       type: object
       properties:
@@ -3284,6 +3339,11 @@ components:
         total:
           type: integer
           format: int64
+      required:
+      - list
+      - page
+      - pageSize
+      - total
     PageResultPickupRequestSummary:
       type: object
       properties:
@@ -3300,6 +3360,11 @@ components:
         total:
           type: integer
           format: int64
+      required:
+      - list
+      - page
+      - pageSize
+      - total
     PageResultPickupSummary:
       type: object
       properties:
@@ -3316,6 +3381,11 @@ components:
         total:
           type: integer
           format: int64
+      required:
+      - list
+      - page
+      - pageSize
+      - total
     PageResultPointTransactionItem:
       type: object
       properties:
@@ -3332,6 +3402,11 @@ components:
         total:
           type: integer
           format: int64
+      required:
+      - list
+      - page
+      - pageSize
+      - total
     PageResultVerificationReviewSummary:
       type: object
       properties:
@@ -3348,12 +3423,18 @@ components:
         total:
           type: integer
           format: int64
+      required:
+      - list
+      - page
+      - pageSize
+      - total
     PickupAcceptResult:
       type: object
       properties:
         acceptedAt:
           type: string
-          format: date-time
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         status:
           type: string
           enum:
@@ -3361,6 +3442,9 @@ components:
           - IN_PROGRESS
           - COMPLETED
           - CANCELLED
+      required:
+      - acceptedAt
+      - status
     PickupCancelRequest:
       type: object
       properties:
@@ -3384,12 +3468,15 @@ components:
           - IN_PROGRESS
           - COMPLETED
           - CANCELLED
+      required:
+      - cancelReason
+      - status
     PickupCreateResult:
       type: object
       properties:
         pickupId:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
         status:
           type: string
           enum:
@@ -3397,17 +3484,23 @@ components:
           - IN_PROGRESS
           - COMPLETED
           - CANCELLED
+      required:
+      - pickupId
+      - status
     PickupEvaluationItem:
       type: object
       properties:
         content:
-          type: string
+          type:
+          - string
+          - "null"
         createdAt:
           type: string
-          format: date-time
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         evaluationId:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
         ratingLevel:
           type: string
           enum:
@@ -3428,31 +3521,58 @@ components:
           enum:
           - PUBLISHER
           - ACCEPTOR
+      required:
+      - content
+      - createdAt
+      - evaluationId
+      - ratingLevel
+      - reviewee
+      - revieweeRoleInBusiness
+      - reviewer
+      - reviewerRoleInBusiness
     PickupRequestDetail:
       type: object
       properties:
         acceptDeadline:
           type: string
-          format: date-time
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         acceptedAt:
-          type: string
-          format: date-time
+          type:
+          - string
+          - "null"
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         acceptor:
-          $ref: "#/components/schemas/UserSummary"
+          anyOf:
+          - $ref: "#/components/schemas/UserSummary"
+          - type: "null"
         campus:
           type: string
+          enum:
+          - GULOU
+          - XIANLIN
+          - PUKOU
+          - SUZHOU
         cancelReason:
-          type: string
+          type:
+          - string
+          - "null"
           enum:
           - USER_CANCELLED
           - ACCEPT_DEADLINE_EXPIRED
           - SYSTEM_CANCELLED
+          - null
         completedAt:
-          type: string
-          format: date-time
+          type:
+          - string
+          - "null"
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         createdAt:
           type: string
-          format: date-time
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         deliveryLocation:
           type: string
         itemDescription:
@@ -3460,14 +3580,17 @@ components:
         itemDescriptionPreview:
           type: string
         pickupId:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
         pickupLocation:
           type: string
         publisher:
           $ref: "#/components/schemas/UserSummary"
         rewardAmount:
-          type: number
+          type:
+          - integer
+          - "null"
+          format: int32
         rewardType:
           type: string
           enum:
@@ -3480,36 +3603,66 @@ components:
           - IN_PROGRESS
           - COMPLETED
           - CANCELLED
+      required:
+      - acceptDeadline
+      - acceptedAt
+      - acceptor
+      - campus
+      - cancelReason
+      - completedAt
+      - createdAt
+      - deliveryLocation
+      - itemDescription
+      - itemDescriptionPreview
+      - pickupId
+      - pickupLocation
+      - publisher
+      - rewardAmount
+      - rewardType
+      - status
     PickupRequestSummary:
       type: object
       properties:
         acceptDeadline:
           type: string
-          format: date-time
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         campus:
           type: string
+          enum:
+          - GULOU
+          - XIANLIN
+          - PUKOU
+          - SUZHOU
         cancelReason:
-          type: string
+          type:
+          - string
+          - "null"
           enum:
           - USER_CANCELLED
           - ACCEPT_DEADLINE_EXPIRED
           - SYSTEM_CANCELLED
+          - null
         createdAt:
           type: string
-          format: date-time
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         deliveryLocation:
           type: string
         itemDescriptionPreview:
           type: string
         pickupId:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
         pickupLocation:
           type: string
         publisher:
           $ref: "#/components/schemas/UserSummary"
         rewardAmount:
-          type: number
+          type:
+          - integer
+          - "null"
+          format: int32
         rewardType:
           type: string
           enum:
@@ -3522,34 +3675,62 @@ components:
           - IN_PROGRESS
           - COMPLETED
           - CANCELLED
+      required:
+      - acceptDeadline
+      - campus
+      - cancelReason
+      - createdAt
+      - deliveryLocation
+      - itemDescriptionPreview
+      - pickupId
+      - pickupLocation
+      - publisher
+      - rewardAmount
+      - rewardType
+      - status
     PickupSummary:
       type: object
       properties:
         campus:
           type: string
+          enum:
+          - GULOU
+          - XIANLIN
+          - PUKOU
+          - SUZHOU
         cancelReason:
-          type: string
+          type:
+          - string
+          - "null"
           enum:
           - USER_CANCELLED
           - ACCEPT_DEADLINE_EXPIRED
           - SYSTEM_CANCELLED
+          - null
         completedAt:
-          type: string
-          format: date-time
+          type:
+          - string
+          - "null"
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         createdAt:
           type: string
-          format: date-time
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         deliveryLocation:
           type: string
         itemDescriptionPreview:
           type: string
         pickupId:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
         pickupLocation:
           type: string
         rewardAmount:
-          type: number
+          type:
+          - integer
+          - "null"
+          format: int32
         rewardType:
           type: string
           enum:
@@ -3562,12 +3743,26 @@ components:
           - IN_PROGRESS
           - COMPLETED
           - CANCELLED
+      required:
+      - campus
+      - cancelReason
+      - completedAt
+      - createdAt
+      - deliveryLocation
+      - itemDescriptionPreview
+      - pickupId
+      - pickupLocation
+      - rewardAmount
+      - rewardType
+      - status
     PointBalanceResponse:
       type: object
       properties:
         pointBalance:
           type: integer
           format: int64
+      required:
+      - pointBalance
     PointTransactionItem:
       type: object
       properties:
@@ -3579,13 +3774,16 @@ components:
           format: int64
         createdAt:
           type: string
-          format: date-time
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         relatedPickupId:
-          type: integer
-          format: int64
+          type:
+          - string
+          - "null"
+          pattern: "^[1-9][0-9]*$"
         transactionId:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
         type:
           type: string
           enum:
@@ -3594,6 +3792,13 @@ components:
           - SPEND_PUBLISH
           - REFUND_CANCEL
           - INCOME_COMPLETE
+      required:
+      - amount
+      - balanceAfter
+      - createdAt
+      - relatedPickupId
+      - transactionId
+      - type
     RatingRoleSummary:
       type: object
       properties:
@@ -3609,6 +3814,9 @@ components:
         positiveRate:
           type: number
           format: double
+          description: 好评数除以评价总数；无评价时为 0
+          maximum: 1
+          minimum: 0
         revieweeRoleInBusiness:
           type: string
           enum:
@@ -3617,6 +3825,13 @@ components:
         totalCount:
           type: integer
           format: int32
+      required:
+      - negativeCount
+      - neutralCount
+      - positiveCount
+      - positiveRate
+      - revieweeRoleInBusiness
+      - totalCount
     RatingSummary:
       type: object
       properties:
@@ -3625,19 +3840,26 @@ components:
         publisherRoleSummary:
           $ref: "#/components/schemas/RatingRoleSummary"
         userId:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
+      required:
+      - acceptorRoleSummary
+      - publisherRoleSummary
+      - userId
     ReceivedEvaluationDetail:
       type: object
       properties:
         content:
-          type: string
+          type:
+          - string
+          - "null"
         createdAt:
           type: string
-          format: date-time
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         evaluationId:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
         ratingLevel:
           type: string
           enum:
@@ -3651,6 +3873,13 @@ components:
           - ACCEPTOR
         reviewer:
           $ref: "#/components/schemas/UserSummary"
+      required:
+      - content
+      - createdAt
+      - evaluationId
+      - ratingLevel
+      - revieweeRoleInBusiness
+      - reviewer
     RegisterRequest:
       type: object
       properties:
@@ -3673,6 +3902,8 @@ components:
         unreadCount:
           type: integer
           format: int64
+      required:
+      - unreadCount
     UpdateProfileRequest:
       type: object
       properties:
@@ -3703,60 +3934,98 @@ components:
           - APPROVED
           - REJECTED
         college:
-          type: string
+          type:
+          - string
+          - "null"
         contact:
-          type: string
+          type:
+          - string
+          - "null"
         nickname:
           type: string
         pointBalance:
           type: integer
           format: int64
         realName:
-          type: string
+          type:
+          - string
+          - "null"
         role:
           type: string
           enum:
           - USER
           - ADMIN
         studentIdMasked:
-          type: string
+          type:
+          - string
+          - "null"
         userId:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
         username:
           type: string
+      required:
+      - authStatus
+      - college
+      - contact
+      - nickname
+      - pointBalance
+      - realName
+      - role
+      - studentIdMasked
+      - userId
+      - username
     UserPublicProfile:
       type: object
       properties:
         college:
-          type: string
+          type:
+          - string
+          - "null"
         contact:
-          type: string
+          type:
+          - string
+          - "null"
         nickname:
           type: string
         ratingSummary:
-          $ref: "#/components/schemas/RatingSummary"
+          anyOf:
+          - $ref: "#/components/schemas/RatingSummary"
+          - type: "null"
         verified:
           type: boolean
           description: 是否已通过实名认证
       required:
+      - college
+      - contact
+      - nickname
+      - ratingSummary
       - verified
     UserSummary:
       type: object
       properties:
         nickname:
-          type: string
+          type:
+          - string
+          - "null"
         ratingSummary:
-          $ref: "#/components/schemas/RatingSummary"
+          anyOf:
+          - $ref: "#/components/schemas/RatingSummary"
+          - type: "null"
         userId:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
+      required:
+      - nickname
+      - ratingSummary
+      - userId
     ValidationError:
       type: object
       properties:
         field:
-          type: string
-          nullable: true
+          type:
+          - string
+          - "null"
         message:
           type: string
       required:
@@ -3767,22 +4036,30 @@ components:
       properties:
         createdAt:
           type: string
-          format: date-time
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         id:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
         nickname:
           type: string
         realName:
           type: string
         rejectReason:
-          type: string
+          type:
+          - string
+          - "null"
         reviewedAt:
-          type: string
-          format: date-time
+          type:
+          - string
+          - "null"
+          format: local-date-time
+          description: 北京时间本地日期时间，可带小数秒
         reviewerId:
-          type: integer
-          format: int64
+          type:
+          - string
+          - "null"
+          pattern: "^[1-9][0-9]*$"
         status:
           type: string
           enum:
@@ -3792,10 +4069,22 @@ components:
         studentId:
           type: string
         userId:
-          type: integer
-          format: int64
+          type: string
+          pattern: "^[1-9][0-9]*$"
         username:
           type: string
+      required:
+      - createdAt
+      - id
+      - nickname
+      - realName
+      - rejectReason
+      - reviewedAt
+      - reviewerId
+      - status
+      - studentId
+      - userId
+      - username
     VerificationSubmitResponse:
       type: object
       properties:
@@ -3806,6 +4095,8 @@ components:
           - REVIEWING
           - APPROVED
           - REJECTED
+      required:
+      - authStatus
   securitySchemes:
     bearerAuth:
       bearerFormat: JWT

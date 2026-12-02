@@ -14,6 +14,9 @@ import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import org.springdoc.core.customizers.OperationCustomizer;
+import org.springdoc.core.customizers.OpenApiCustomizer;
+import java.util.List;
+import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -26,7 +29,7 @@ public class OpenApiConfig {
     OpenAPI campusHubOpenApi() {
         Components components = new Components().addSecuritySchemes("bearerAuth",
                 new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT"));
-        ModelConverters.getInstance().readAll(ErrorResponse.class).forEach(components::addSchemas);
+        ModelConverters.getInstance(true).readAll(ErrorResponse.class).forEach(components::addSchemas);
         return new OpenAPI()
                 .info(new Info().title("CampusHub API").version("v1")
                         .description("校园代取服务接口。由 Controller、DTO 和校验声明生成。"))
@@ -38,13 +41,23 @@ public class OpenApiConfig {
     @Bean
     OperationCustomizer operationContract() {
         return (operation, handlerMethod) -> {
+            if (operation.getParameters() != null) {
+                operation.getParameters().forEach(parameter -> {
+                    Schema<?> schema = parameter.getSchema();
+                    if (schema != null && ("string".equals(schema.getType())
+                            || (schema.getTypes() != null && schema.getTypes().contains("string")))) {
+                        schema.setExclusiveMinimumValue(null);
+                        schema.setMinimum(null);
+                    }
+                });
+            }
             // Springdoc 合并表单与文件时遗漏文本字段的 required，沿用模型解析器的校验元数据补充。
             var body = operation.getRequestBody();
             if (body != null && body.getContent() != null && body.getContent().containsKey("multipart/form-data")) {
                 var form = body.getContent().get("multipart/form-data").getSchema();
                 for (var parameter : handlerMethod.getMethodParameters()) {
                     if (parameter.hasParameterAnnotation(ModelAttribute.class)) {
-                        Schema<?> model = ModelConverters.getInstance().resolveAsResolvedSchema(
+                        Schema<?> model = ModelConverters.getInstance(true).resolveAsResolvedSchema(
                                 new AnnotatedType(parameter.getParameterType())).schema;
                         if (model.getRequired() != null) {
                             model.getRequired().forEach(form::addRequiredItem);
@@ -56,6 +69,14 @@ public class OpenApiConfig {
                     }
                 }
             }
+            if (handlerMethod.getReturnType().getParameterType() == com.campushub.common.web.ApiResponse.class) {
+                operation.getResponses().values().forEach(response -> {
+                    if (response.getContent() != null && response.getContent().containsKey("*/*")) {
+                        var json = response.getContent().remove("*/*");
+                        response.getContent().addMediaType("application/json", json);
+                    }
+                });
+            }
             for (ErrorCode error : ErrorCode.values()) {
                 operation.getResponses().addApiResponse(Integer.toString(error.getHttpStatus().value()),
                         new ApiResponse().description(error.getHttpStatus().getReasonPhrase())
@@ -63,6 +84,28 @@ public class OpenApiConfig {
                                         .schema(new Schema<>().$ref("#/components/schemas/ErrorResponse")))));
             }
             return operation;
+        };
+    }
+
+    @Bean
+    OpenApiCustomizer schemaNullability() {
+        return api -> {
+            api.getComponents().getSchemas().get("ApiResponseVoid").getProperties()
+                    .put("data", new Schema<>().types(Set.of("null")).description("该操作无业务数据"));
+            for (Schema<?> model : api.getComponents().getSchemas().values()) {
+                if (model.getProperties() == null) continue;
+                model.getProperties().replaceAll((name, property) -> {
+                    if (property.getTypes() == null || !property.getTypes().contains("null")) return property;
+                    // 生成器把可空引用输出为 type:null + $ref，改为引用与 null 的联合。
+                    if (property.get$ref() != null) {
+                        return new Schema<>().anyOf(List.of(new Schema<>().$ref(property.get$ref()),
+                                new Schema<>().types(Set.of("null"))));
+                    }
+                    // 可空枚举还需在 enum 集合中允许 null。
+                    if (property.getEnum() != null && !property.getEnum().contains(null)) property.addEnumItemObject(null);
+                    return property;
+                });
+            }
         };
     }
 }

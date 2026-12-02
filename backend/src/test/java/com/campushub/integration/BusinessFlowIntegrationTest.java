@@ -415,13 +415,13 @@ class BusinessFlowIntegrationTest {
         jdbc.update("UPDATE pickup_requests SET campus = 'GULOU' WHERE id = ?", differentCampus);
         PageQuery page = new PageQuery();
         page.setPageSize(1);
-        var hall = pickups.queryHall("XIANLIN", RewardType.PAID, page);
+        var hall = pickups.queryHall(com.campushub.pickup.Campus.XIANLIN, RewardType.PAID, page);
         assertThat(hall.getTotal()).isEqualTo(2);
         assertThat(hall.getList()).singleElement().satisfies(item -> assertThat(item.getPickupId()).isEqualTo(second));
         page.setPage(2);
-        assertThat(pickups.queryHall("XIANLIN", RewardType.PAID, page).getList())
+        assertThat(pickups.queryHall(com.campushub.pickup.Campus.XIANLIN, RewardType.PAID, page).getList())
                 .singleElement().satisfies(item -> assertThat(item.getPickupId()).isEqualTo(first));
-        assertThat(pickups.queryHall("XIANLIN", RewardType.UNPAID, page).getTotal()).isZero();
+        assertThat(pickups.queryHall(com.campushub.pickup.Campus.XIANLIN, RewardType.UNPAID, page).getTotal()).isZero();
         pickups.acceptPickup(first, other);
         assertThat(pickups.queryMyPublished(publisher, PickupStatus.IN_PROGRESS, new PageQuery()).getList())
                 .singleElement().satisfies(item -> assertThat(item.getPickupId()).isEqualTo(first));
@@ -502,7 +502,7 @@ class BusinessFlowIntegrationTest {
     }
     private long publish(long publisher, int amount) {
         PickupCreateRequest request = new PickupCreateRequest();
-        request.setCampus("XIANLIN");
+        request.setCampus(com.campushub.pickup.Campus.XIANLIN);
         request.setPickupLocation("校园驿站");
         request.setDeliveryLocation("宿舍楼");
         request.setItemDescription("测试包裹");

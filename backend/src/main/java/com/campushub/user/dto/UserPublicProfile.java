@@ -15,15 +15,19 @@ import lombok.Getter;
  */
 @Getter
 @Builder
+@Schema(requiredProperties = {"nickname", "verified", "college", "contact", "ratingSummary"})
 public class UserPublicProfile {
 
     private final String nickname;
     @Schema(description = "是否已通过实名认证", requiredMode = Schema.RequiredMode.REQUIRED)
     private final boolean verified;
     /** 学院，选填；未填写为 null。 */
+    @Schema(nullable = true)
     private final String college;
     /** 公开联系方式，选填；未填写为 null。 */
+    @Schema(nullable = true)
     private final String contact;
     /** 评价统计摘要；仅 includeRating=true 时返回，否则为 null。 */
+    @Schema(nullable = true)
     private final RatingSummary ratingSummary;
 }

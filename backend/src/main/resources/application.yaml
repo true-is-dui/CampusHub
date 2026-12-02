@@ -50,7 +50,7 @@ file:
 springdoc:
   api-docs:
     enabled: ${OPENAPI_ENABLED:false}
-    version: OPENAPI_3_0
+    version: OPENAPI_3_1
   packages-to-scan: com.campushub
   override-with-generic-response: false
   writer-with-order-by-keys: true

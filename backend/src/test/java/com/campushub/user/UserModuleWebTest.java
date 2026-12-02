@@ -111,7 +111,7 @@ class UserModuleWebTest {
         mockMvc.perform(get("/users/me").header("Authorization", "Bearer VALID"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("SUCCESS"))
-                .andExpect(jsonPath("$.data.userId").value(7))
+                .andExpect(jsonPath("$.data.userId").value("7"))
                 .andExpect(jsonPath("$.data.studentIdMasked").value("20******34"))
                 .andExpect(jsonPath("$.data.authStatus").value("APPROVED"));
     }
@@ -190,6 +190,6 @@ class UserModuleWebTest {
         mockMvc.perform(get("/users/5/rating-summary"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("SUCCESS"))
-                .andExpect(jsonPath("$.data.userId").value(5));
+                .andExpect(jsonPath("$.data.userId").value("5"));
     }
 }

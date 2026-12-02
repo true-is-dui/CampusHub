@@ -1,5 +1,6 @@
 package com.campushub.evaluation.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.campushub.pickup.PickupParticipantRole;
 import lombok.Builder;
 import lombok.Getter;
@@ -13,6 +14,7 @@ import lombok.Getter;
  */
 @Getter
 @Builder
+@Schema(requiredProperties = {"revieweeRoleInBusiness", "positiveCount", "neutralCount", "negativeCount", "totalCount", "positiveRate"})
 public class RatingRoleSummary {
 
     private final PickupParticipantRole revieweeRoleInBusiness;
@@ -20,5 +22,6 @@ public class RatingRoleSummary {
     private final Integer neutralCount;
     private final Integer negativeCount;
     private final Integer totalCount;
+    @Schema(minimum = "0", maximum = "1", description = "好评数除以评价总数；无评价时为 0")
     private final Double positiveRate;
 }

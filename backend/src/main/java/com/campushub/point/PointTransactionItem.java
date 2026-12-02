@@ -1,5 +1,8 @@
 package com.campushub.point;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -13,8 +16,11 @@ import java.time.LocalDateTime;
  */
 @Getter
 @Builder
+@Schema(requiredProperties = {"transactionId", "type", "amount", "balanceAfter", "relatedPickupId", "createdAt"})
 public class PointTransactionItem {
 
+    @Schema(type = "string", pattern = "^[1-9][0-9]*$")
+    @JsonSerialize(using = ToStringSerializer.class)
     private final Long transactionId;
     private final PointTransactionType type;
     /** 本次积分变动量，正数入账、负数出账（发布扣减）。 */
@@ -22,7 +28,10 @@ public class PointTransactionItem {
     /** 本次变动后的积分余额（>=0）。 */
     private final Long balanceAfter;
     /** 关联代取服务 ID；非代取相关的赠送/签到流水为空。 */
+    @Schema(type = "string", pattern = "^[1-9][0-9]*$", nullable = true)
+    @JsonSerialize(using = ToStringSerializer.class)
     private final Long relatedPickupId;
+    @Schema(type = "string", format = "local-date-time", description = "北京时间本地日期时间，可带小数秒")
     private final LocalDateTime createdAt;
 
     /** 实体 → VO。 */

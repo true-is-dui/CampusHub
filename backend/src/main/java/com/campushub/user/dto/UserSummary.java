@@ -1,5 +1,8 @@
 package com.campushub.user.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.campushub.evaluation.dto.RatingSummary;
 import lombok.Builder;
 import lombok.Getter;
@@ -14,10 +17,15 @@ import lombok.Getter;
  */
 @Getter
 @Builder
+@Schema(requiredProperties = {"userId", "nickname", "ratingSummary"})
 public class UserSummary {
 
+    @Schema(type = "string", pattern = "^[1-9][0-9]*$")
+    @JsonSerialize(using = ToStringSerializer.class)
     private final Long userId;
+    @Schema(nullable = true)
     private final String nickname;
     /** 评价统计摘要；普通列表默认 null，仅需要评分摘要的场景填充。 */
+    @Schema(nullable = true)
     private final RatingSummary ratingSummary;
 }

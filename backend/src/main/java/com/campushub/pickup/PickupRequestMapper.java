@@ -11,7 +11,7 @@ import java.util.List;
 @Mapper
 public interface PickupRequestMapper extends BaseMapper<PickupRequest> {
 
-    default Page<PickupRequest> selectHallPage(Page<PickupRequest> page, String campus,
+    default Page<PickupRequest> selectHallPage(Page<PickupRequest> page, Campus campus,
                                              RewardType rewardType, LocalDateTime now) {
         return selectPage(page, Wrappers.<PickupRequest>lambdaQuery()
                 .eq(PickupRequest::getStatus, PickupStatus.WAITING_ACCEPT)

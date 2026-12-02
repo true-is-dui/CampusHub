@@ -1,5 +1,6 @@
 package com.campushub.point;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -9,6 +10,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Getter
 @RequiredArgsConstructor
+@Schema(requiredProperties = {"pointBalance"})
 public class PointBalanceResponse {
 
     /** 当前用户的平台积分余额（>=0）。 */

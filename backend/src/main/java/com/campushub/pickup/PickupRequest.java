@@ -36,7 +36,7 @@ public class PickupRequest {
     private Long acceptorId;
 
     /** 校区，用于大厅筛选 */
-    private String campus;
+    private Campus campus;
 
     /** 取件地点 */
     private String pickupLocation;

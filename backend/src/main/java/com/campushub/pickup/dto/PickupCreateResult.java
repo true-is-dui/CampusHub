@@ -1,5 +1,8 @@
 package com.campushub.pickup.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.campushub.pickup.PickupStatus;
 import lombok.Builder;
 import lombok.Getter;
@@ -12,8 +15,11 @@ import lombok.Getter;
  */
 @Getter
 @Builder
+@Schema(requiredProperties = {"pickupId", "status"})
 public class PickupCreateResult {
 
+    @Schema(type = "string", pattern = "^[1-9][0-9]*$")
+    @JsonSerialize(using = ToStringSerializer.class)
     private final Long pickupId;
     private final PickupStatus status;
 }

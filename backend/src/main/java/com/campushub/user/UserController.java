@@ -70,7 +70,9 @@ public class UserController {
             @Content(mediaType = "image/png",
                 schema = @Schema(type = "string", format = "binary"))
         })
-    public ResponseEntity<Resource> getAvatar(@PathVariable Long userId) {
+    public ResponseEntity<Resource> getAvatar(@PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long userId) {
         StoredFileContent content = userService.loadAvatar(userId);
         return ResponseEntity.ok()
             .contentType(MediaType.parseMediaType(content.getMimeType()))
@@ -87,7 +89,9 @@ public class UserController {
     @GetMapping("/{userId}/profile")
     @Operation(summary = "查询公开资料")
     public ApiResponse<UserPublicProfile> publicProfile(
-            @PathVariable Long userId,
+            @PathVariable @jakarta.validation.constraints.Positive
+            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
+                    type = "string", pattern = "^[1-9][0-9]*$")) Long userId,
             @RequestParam(required = false, defaultValue = "false") boolean includeRating, HttpServletRequest httpRequest) {
         UserPublicProfile profile = userService.getPublicProfile(userId);
         if (includeRating) {

@@ -1,5 +1,6 @@
 package com.campushub.common;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import lombok.Getter;
 
@@ -16,6 +17,7 @@ import java.util.List;
  * @param <T> 列表元素类型（通常是对外 DTO，而非数据库实体）
  */
 @Getter
+@Schema(requiredProperties = {"total", "page", "pageSize", "list"})
 public class PageResult<T> {
 
     /** 满足条件的总记录数。 */

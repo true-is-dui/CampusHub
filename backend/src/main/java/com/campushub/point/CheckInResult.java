@@ -1,5 +1,6 @@
 package com.campushub.point;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -11,6 +12,7 @@ import lombok.Getter;
  */
 @Getter
 @Builder
+@Schema(requiredProperties = {"earnedPoints", "pointBalance"})
 public class CheckInResult {
 
     /** 本次签到获得的积分，当前 MVP 固定为 5。 */

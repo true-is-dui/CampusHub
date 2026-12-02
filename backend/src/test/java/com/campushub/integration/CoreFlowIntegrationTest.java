@@ -124,7 +124,7 @@ class CoreFlowIntegrationTest {
                         .param("acceptDeadline", LocalDateTime.now().plusHours(2).toString())
                         .header("Authorization", "Bearer " + publisherToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.pickupId").value(101))
+                .andExpect(jsonPath("$.data.pickupId").value("101"))
                 .andExpect(jsonPath("$.data.status").value("WAITING_ACCEPT"));
 
         mockMvc.perform(post("/auth/login")
