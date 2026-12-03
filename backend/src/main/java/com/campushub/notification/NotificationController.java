@@ -16,7 +16,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.http.codec.ServerSentEvent;
 import reactor.core.publisher.Flux;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,10 +43,8 @@ public class NotificationController {
             content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "text/event-stream",
                     schema = @Schema(oneOf = {Boolean.class, NotificationUpdate.class})))
     public ResponseEntity<Flux<ServerSentEvent<Object>>> stream(
-            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext me,
-            @Parameter(hidden = true) JwtAuthenticationToken authentication) {
-        var token = authentication.getToken();
-        String sessionId = token.getClaimAsString("sid");
+            @AuthenticationPrincipal CurrentUserContext me) {
+        String sessionId = me.getSessionId();
         sessions.requireActiveSession(sessionId, me.getCurrentUserId());
         return ResponseEntity.ok()
                 .header("Cache-Control", "no-store")
@@ -62,7 +59,7 @@ public class NotificationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询本人通知")
     public ApiResponse<PageResult<NotificationItem>> myNotifications(
-            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @Valid PageQuery pageQuery,
             HttpServletRequest httpRequest) {
         return ApiResponse.ok(
@@ -75,7 +72,7 @@ public class NotificationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询未读通知数量")
     public ApiResponse<UnreadCountResponse> unreadCount(
-            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             HttpServletRequest httpRequest) {
         long count = notificationService.countUnread(me.getCurrentUserId());
         return ApiResponse.ok(new UnreadCountResponse(count), RequestIdFilter.requestId(httpRequest));
@@ -86,7 +83,7 @@ public class NotificationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "标记指定通知已读")
     public ApiResponse<Void> markNotificationRead(
-            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long notificationId,
             HttpServletRequest httpRequest) {

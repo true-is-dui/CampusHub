@@ -128,7 +128,7 @@ Spring 定时调度默认每 30 秒调用代取服务，一轮按截止时间和
 
 访问令牌使用 Bearer 请求头。Spring Security 的过滤器链与 JWT Resource Server 完成验签、有效期检查和身份恢复，当前用户来自 SecurityContext。安全配置按 HTTP 方法与路径声明公开访问、登录和管理员权限，业务服务判断实时认证状态与资源参与关系。注册、登录、会话刷新、头像，以及大厅、详情和公开信誉等读接口允许匿名进入；会话刷新独立校验刷新凭据。密码使用 BCrypt 哈希。
 
-用户名密码校验由 AuthenticationManager、DaoAuthenticationProvider 和 UserDetailsService 协作完成，JWT 认证使用框架标准的 JwtAuthenticationToken；Controller 通过 AuthenticationPrincipal 的表达式转换注入业务身份。访问令牌为有效期 15 分钟的 JWT，携带稳定的登录会话标识 sid、用户编号和身份快照；登录与刷新时读取当前用户状态后，通过框架 JwtEncoder 签发，由 JwtDecoder 验证。前端只在内存中保存访问令牌。认证与授权失败由安全框架的响应入口输出公共错误结构，请求编号在安全过滤器链之前生成。
+用户名密码校验由 AuthenticationManager、DaoAuthenticationProvider 和 UserDetailsService 协作完成，JWT 验证成功后在认证入口构造包含用户编号、角色、认证状态和会话标识的 CurrentUserContext，以框架的 PreAuthenticatedAuthenticationToken 承载已验证身份；Controller 使用 AuthenticationPrincipal 直接注入该业务身份。访问令牌为有效期 15 分钟的 JWT，携带稳定的登录会话标识 sid、用户编号和身份快照；登录与刷新时读取当前用户状态后，通过框架 JwtEncoder 签发，由 JwtDecoder 验证。前端只在内存中保存访问令牌。认证与授权失败由安全框架的响应入口输出公共错误结构，请求编号在安全过滤器链之前生成。
 
 ### 5.2 刷新会话
 

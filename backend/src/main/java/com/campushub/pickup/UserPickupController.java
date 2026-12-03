@@ -33,7 +33,7 @@ public class UserPickupController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询本人代取记录")
     public ApiResponse<PageResult<PickupSummary>> myPickups(
-            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @RequestParam PickupParticipantRole role,
             @RequestParam(required = false) PickupStatus status,
             @Valid PageQuery pageQuery,
