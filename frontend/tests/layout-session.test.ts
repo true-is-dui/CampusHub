@@ -16,6 +16,7 @@ vi.mock('vue-router', () => ({
 vi.mock('../src/views/notification/NotificationList.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('../src/views/auth/AuthDialog.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('../src/api/notification', () => ({ getUnreadCount: vi.fn().mockResolvedValue({ unreadCount: 0 }) }))
+vi.mock('../src/api/auth', () => ({ logout: vi.fn() }))
 vi.mock('../src/api/points', () => ({ getPointBalance: vi.fn(), getPointTransactions: vi.fn(), checkIn: vi.fn() }))
 vi.mock('../src/api/user', () => ({ getMe: vi.fn(), getUserAvatar: vi.fn().mockRejectedValue(new Error('No avatar')) }))
 let wrapper: VueWrapper, pointPage: VueWrapper

@@ -6,9 +6,11 @@ import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import App from './App.vue'
 import router from './router'
+import { listenForSessionChanges } from './api/session'
 
 const app = createApp(App)
 app.use(createPinia())
+listenForSessionChanges()
 app.use(router)
 app.use(ElementPlus, { locale: zhCn })
 

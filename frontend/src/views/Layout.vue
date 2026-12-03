@@ -169,6 +169,8 @@
 </template>
 
 <script setup lang="ts">
+import { logout } from '../api/auth'
+import { showErrorMessage } from '../utils/message'
 import type { Schema } from '@/api/types'
 import type { TagProps, MenuInstance } from 'element-plus'
 import { ApiError } from '@/api/error'
@@ -418,8 +420,8 @@ async function handleCheckIn() {
   }
 }
 
-function handleLogout() {
-  userStore.clearToken()
+async function handleLogout() {
+  try { await logout() } catch { showErrorMessage('退出失败，请稍后重试'); return }
   authLoginSucceeded.value = false
   router.push({ path: '/hall', query: { auth: 'login' } })
 }

@@ -6,6 +6,8 @@ import { useUserStore } from '../src/store/user'
 import { getMe } from '../src/api/user'
 import router from '../src/router'
 
+vi.mock('../src/api/session', () => ({ initializeSession: vi.fn().mockResolvedValue(undefined) }))
+
 vi.mock('../src/api/user', () => ({ getMe: vi.fn(), getUserAvatar: vi.fn() }))
 
 describe('route authorization', () => {
@@ -23,7 +25,7 @@ describe('route authorization', () => {
 
   it('redirects to login when the saved session is rejected during navigation', async () => {
     useUserStore().setToken('expired')
-    vi.mocked(getMe).mockRejectedValue(new Error('Unauthorized'))
+    vi.mocked(getMe).mockImplementation(async () => { useUserStore().clearToken(); throw new Error('Unauthorized') })
     await router.push('/publish')
     expect(router.currentRoute.value.path).toBe('/hall')
     expect(router.currentRoute.value.query.auth).toBe('login')

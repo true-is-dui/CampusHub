@@ -3,6 +3,8 @@ import { user } from './fixtures'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import request from '../src/api/request'
+import { ApiError } from '../src/api/error'
+import { renewSession } from '../src/api/session'
 import { useUserStore } from '../src/store/user'
 import { showErrorMessage } from '../src/utils/message'
 import router from '../src/router'
@@ -10,6 +12,10 @@ import router from '../src/router'
 vi.mock('../src/router', () => ({ default: {
   currentRoute: { value: { fullPath: '/publish' } }, push: vi.fn()
 } }))
+vi.mock('../src/api/session', () => ({
+  sessionIdentity: () => localStorage.getItem('campushub.session') || '',
+  renewSession: vi.fn(), invalidateSession: () => useUserStore().clearToken()
+}))
 vi.mock('../src/utils/message', () => ({ showErrorMessage: vi.fn() }))
 
 function response(config: import('axios').InternalAxiosRequestConfig, data: unknown, status = 200) {
@@ -23,6 +29,10 @@ describe('API response handling', () => {
   beforeEach(() => {
     localStorage.clear()
     setActivePinia(createPinia())
+    vi.mocked(renewSession).mockImplementation(async () => {
+      useUserStore().clearToken()
+      throw new ApiError({ code: 'AUTHENTICATION_REQUIRED', message: '请登录', data: null, errors: [], requestId: 'id' }, 401, {})
+    })
   })
 
   it('sends the current bearer token and unwraps a successful response', async () => {
@@ -69,10 +79,11 @@ describe('API response handling', () => {
     }) }).catch(error => error)
     await dispatched
     store.setToken('new')
+    localStorage.setItem('campushub.session', 'new-login')
     store.userInfo = user({ userId: '2' })
     rejectOld()
     await result
-    expect(localStorage.getItem('token')).toBe('new')
+    expect(localStorage.getItem('token')).toBeNull()
     expect(store.token).toBe('new')
     expect(store.userInfo?.userId).toBe('2')
     expect(router.push).not.toHaveBeenCalled()
@@ -101,6 +112,35 @@ describe('API response handling', () => {
     await expect(request.get('/sample', { adapter: async () => { throw new Error('Network error') } })).rejects.toThrow('Network error')
     expect(useUserStore().token).toBe('current')
     expect(showErrorMessage).toHaveBeenCalledOnce()
+  })
+
+  it('renews an expired access token and retries the original request once', async () => {
+    const store = useUserStore()
+    store.setToken('old')
+    vi.mocked(renewSession).mockImplementation(async () => { store.renewToken('fresh') })
+    let attempts = 0
+    const result = await request.post('/pickup-requests/1/accept', {}, { adapter: async config => {
+      attempts++
+      if (attempts === 1) throw expired(config)
+      expect(config.headers.Authorization).toBe('Bearer fresh')
+      return response(config, { code: 'SUCCESS', data: { status: 'IN_PROGRESS' }, requestId: 'id' })
+    } })
+    expect(result).toEqual({ status: 'IN_PROGRESS' })
+    expect(attempts).toBe(2)
+    expect(renewSession).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not loop when the renewed token is rejected', async () => {
+    useUserStore().setToken('old')
+    vi.mocked(renewSession).mockImplementation(async () => { useUserStore().renewToken('fresh') })
+    let attempts = 0
+    await expect(request.get('/users/me', { adapter: async config => {
+      attempts++
+      throw expired(config)
+    } })).rejects.toBeDefined()
+    expect(attempts).toBe(2)
+    expect(renewSession).toHaveBeenCalledTimes(1)
+    expect(useUserStore().isLoggedIn).toBe(false)
   })
 
   it('preserves an unknown business error code and does not replay a write', async () => {

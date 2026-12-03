@@ -252,8 +252,7 @@ async function handleLogin() {
   try {
     const valid = await loginFormRef.value?.validate().catch(() => false)
     if (!valid) return
-    const res = await login({ username: loginForm.username, password: loginForm.password })
-    userStore.setToken(res.token)
+    await login({ username: loginForm.username, password: loginForm.password })
     const user = await userStore.fetchUserInfo()
     if (!user) return
     ElMessage.success('登录成功')

@@ -16,20 +16,21 @@ describe('user session', () => {
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
   })
 
-  it('restores the saved token and derives permissions from the loaded user', async () => {
-    localStorage.setItem('token', 'saved')
+  it('keeps access tokens in memory and derives permissions from the loaded user', async () => {
     const store = useUserStore()
+    store.setToken('saved')
     vi.mocked(getMe).mockResolvedValue(user({ userId: '1', role: 'ADMIN', authStatus: 'APPROVED' }))
     await store.fetchUserInfo()
     expect(store.isLoggedIn).toBe(true)
     expect(store.isAdmin).toBe(true)
     expect(store.isApproved).toBe(true)
+    expect(localStorage.getItem('token')).toBeNull()
   })
 
   it('clears an invalid current session', async () => {
     const store = useUserStore()
     store.setToken('expired')
-    vi.mocked(getMe).mockRejectedValue(new Error('Unauthorized'))
+    vi.mocked(getMe).mockImplementation(async () => { store.clearToken(); throw new Error('Unauthorized') })
     expect(await store.fetchUserInfo()).toBeNull()
     expect(store.isLoggedIn).toBe(false)
     expect(localStorage.getItem('token')).toBeNull()
@@ -72,7 +73,7 @@ describe('user session', () => {
     old.reject(new Error('Unauthorized'))
     await request
     expect(store.token).toBe('new')
-    expect(localStorage.getItem('token')).toBe('new')
+    expect(localStorage.getItem('token')).toBeNull()
   })
 
   it('clears old profile and releases its avatar when switching accounts', () => {

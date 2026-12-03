@@ -56,7 +56,7 @@ describe('authentication dialog', () => {
   })
 
   it('stores a successful login and returns to the intended page', async () => {
-    vi.mocked(login).mockResolvedValue({ token: 'session' })
+    vi.mocked(login).mockImplementation(async () => { useUserStore().setToken('session'); return { token: 'session', expiresIn: 900 } })
     vi.mocked(getMe).mockResolvedValue(user({ userId: '1', role: 'USER' }))
     await open()
     await fill(['student1', 'Password123'])
@@ -75,7 +75,7 @@ describe('authentication dialog', () => {
     expect(wrapper.emitted('success')).toBeUndefined()
     expect(push).not.toHaveBeenCalled()
     expect(wrapper.get('.submit-button').classes()).not.toContain('is-loading')
-    vi.mocked(login).mockResolvedValueOnce({ token: 'retry' })
+    vi.mocked(login).mockImplementationOnce(async () => { useUserStore().setToken('retry'); return { token: 'retry', expiresIn: 900 } })
     vi.mocked(getMe).mockResolvedValue(user({ userId: '1' }))
     await submit()
     expect(wrapper.emitted('success')).toHaveLength(1)
@@ -91,7 +91,8 @@ describe('authentication dialog', () => {
     await wrapper.findAll('input')[1]!.trigger('keyup', { key: 'Enter' })
     await flushPromises()
     expect(login).toHaveBeenCalledOnce()
-    resolve({ token: 'session' })
+    useUserStore().setToken('session')
+    resolve({ token: 'session', expiresIn: 900 })
     await flushPromises()
   })
 

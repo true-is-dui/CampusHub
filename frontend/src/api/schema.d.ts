@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/csrf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取认证操作的 CSRF Cookie */
+        get: operations["csrf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -64,8 +81,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 登录并获取令牌 */
+        /** 登录并创建会话 */
         post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 撤销当前登录会话 */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 轮换刷新凭据并签发访问令牌 */
+        post: operations["refresh"];
         delete?: never;
         options?: never;
         head?: never;
@@ -696,7 +747,7 @@ export interface components {
         };
         ErrorResponse: {
             /** @enum {string} */
-            code: "INVALID_REQUEST" | "VALIDATION_FAILED" | "AUTHENTICATION_REQUIRED" | "INVALID_CREDENTIALS" | "ACCESS_DENIED" | "RESOURCE_NOT_FOUND" | "METHOD_NOT_ALLOWED" | "REQUEST_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "USERNAME_ALREADY_EXISTS" | "VERIFICATION_REQUIRED" | "VERIFICATION_SUBMISSION_NOT_ALLOWED" | "STUDENT_ID_ALREADY_VERIFIED" | "VERIFICATION_REVIEW_ALREADY_HANDLED" | "SELF_ACCEPT_NOT_ALLOWED" | "PICKUP_STATE_CONFLICT" | "ACCEPT_DEADLINE_EXPIRED" | "COMPLETION_PROOF_NOT_AVAILABLE" | "PICKUP_NOT_COMPLETED" | "ALREADY_EVALUATED" | "INSUFFICIENT_POINTS" | "ALREADY_CHECKED_IN_TODAY" | "POINT_BALANCE_CONFLICT";
+            code: "INVALID_REQUEST" | "VALIDATION_FAILED" | "AUTHENTICATION_REQUIRED" | "INVALID_CREDENTIALS" | "ACCESS_DENIED" | "CSRF_VALIDATION_FAILED" | "AUTH_SERVICE_UNAVAILABLE" | "RESOURCE_NOT_FOUND" | "METHOD_NOT_ALLOWED" | "REQUEST_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "USERNAME_ALREADY_EXISTS" | "VERIFICATION_REQUIRED" | "VERIFICATION_SUBMISSION_NOT_ALLOWED" | "STUDENT_ID_ALREADY_VERIFIED" | "VERIFICATION_REVIEW_ALREADY_HANDLED" | "SELF_ACCEPT_NOT_ALLOWED" | "PICKUP_STATE_CONFLICT" | "ACCEPT_DEADLINE_EXPIRED" | "COMPLETION_PROOF_NOT_AVAILABLE" | "PICKUP_NOT_COMPLETED" | "ALREADY_EVALUATED" | "INSUFFICIENT_POINTS" | "ALREADY_CHECKED_IN_TODAY" | "POINT_BALANCE_CONFLICT";
             /** @description 固定为 null */
             data: null;
             errors: components["schemas"]["ValidationError"][];
@@ -736,6 +787,11 @@ export interface components {
             username: string;
         };
         LoginSession: {
+            /**
+             * Format: int64
+             * @description 访问令牌有效期，单位为秒
+             */
+            expiresIn: number;
             token: string;
         };
         NotificationItem: {
@@ -1201,6 +1257,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     handleReview: {
@@ -1319,6 +1386,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
@@ -1452,14 +1530,162 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
-    login: {
+    csrf: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Method Not Allowed */
+            405: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description XSRF-TOKEN Cookie 中的 CSRF 令牌 */
+                "X-XSRF-TOKEN": unknown;
+            };
+            path?: never;
+            cookie?: {
+                "campushub-refresh"?: string;
+            };
         };
         requestBody: {
             content: {
@@ -1577,12 +1803,300 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description XSRF-TOKEN Cookie 中的 CSRF 令牌 */
+                "X-XSRF-TOKEN": unknown;
+            };
+            path?: never;
+            cookie?: {
+                "campushub-refresh"?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Method Not Allowed */
+            405: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refresh: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description XSRF-TOKEN Cookie 中的 CSRF 令牌 */
+                "X-XSRF-TOKEN": unknown;
+            };
+            path?: never;
+            cookie?: {
+                "campushub-refresh"?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseLoginSession"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Method Not Allowed */
+            405: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     register: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description XSRF-TOKEN Cookie 中的 CSRF 令牌 */
+                "X-XSRF-TOKEN": unknown;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1693,6 +2207,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
@@ -1819,6 +2344,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
@@ -1973,6 +2509,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     detail: {
@@ -2096,6 +2643,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     accept: {
@@ -2210,6 +2768,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
@@ -2346,6 +2915,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     confirmComplete: {
@@ -2460,6 +3040,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
@@ -2584,6 +3175,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
@@ -2723,6 +3325,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     credential: {
@@ -2838,6 +3451,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
@@ -2970,6 +3594,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     pickupEvaluations: {
@@ -3084,6 +3719,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
@@ -3220,6 +3866,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     receivedEvaluation: {
@@ -3334,6 +3991,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
@@ -3464,6 +4132,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     checkIn: {
@@ -3576,6 +4255,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
@@ -3709,6 +4399,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     unreadCount: {
@@ -3821,6 +4522,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
@@ -3944,6 +4656,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
@@ -4079,6 +4802,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     pointBalance: {
@@ -4191,6 +4925,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
@@ -4325,6 +5070,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     updateProfile: {
@@ -4441,6 +5197,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
@@ -4580,6 +5347,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getAvatar: {
@@ -4695,6 +5473,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
@@ -4830,6 +5619,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     publicProfile: {
@@ -4955,6 +5755,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     ratingSummary: {
@@ -5069,6 +5880,17 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;

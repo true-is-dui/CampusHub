@@ -1,6 +1,8 @@
 import type { RouteRecordRaw } from 'vue-router'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '../store/user'
+import { initializeSession } from '../api/session'
+import { showErrorMessage } from '../utils/message'
 
 const routes: RouteRecordRaw[] = [
   { path: '/login', redirect: to => ({ path: '/hall', query: { ...to.query, auth: 'login' } }) },
@@ -46,6 +48,7 @@ const router = createRouter({
 
 router.beforeEach(async (to, _from, next) => {
   const store = useUserStore()
+  try { await initializeSession() } catch { showErrorMessage('登录服务暂时不可用，请稍后重试') }
   // 需要登录但未登录
   if (to.meta.auth && !store.isLoggedIn) {
     return next({ path: '/hall', query: { auth: 'login', redirect: to.fullPath } })

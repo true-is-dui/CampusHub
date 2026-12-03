@@ -6,7 +6,7 @@ import { getMe, getUserAvatar } from '../api/user'
 import { getPointBalance, getPointTransactions, checkIn as submitCheckIn } from '../api/points'
 
 export const useUserStore = defineStore('user', () => {
-  const token = ref(localStorage.getItem('token') || '')
+  const token = ref('')
   const userInfo = ref<Schema<'UserMeResponse'> | null>(null)
   const avatarUrl = ref('')  // 全局头像 Object URL
   const checkedIn = ref(false)
@@ -31,7 +31,10 @@ export const useUserStore = defineStore('user', () => {
     userInfo.value = null
     updateAvatarUrl('')
     token.value = t
-    localStorage.setItem('token', t)
+  }
+
+  function renewToken(value: string) {
+    token.value = value
   }
 
   function clearToken() {
@@ -44,7 +47,6 @@ export const useUserStore = defineStore('user', () => {
     token.value = ''
     userInfo.value = null
     updateAvatarUrl('')
-    localStorage.removeItem('token')
   }
 
   async function fetchUserInfo() {
@@ -55,7 +57,7 @@ export const useUserStore = defineStore('user', () => {
       userInfo.value = res
       return res
     } catch {
-      if (session === sessionVersion) clearToken()
+      // Authentication failures are handled by the request layer.
       return null
     }
   }
@@ -148,6 +150,7 @@ export const useUserStore = defineStore('user', () => {
     fetchPointStatus,
     checkIn,
     setToken,
+    renewToken,
     clearToken,
     fetchUserInfo,
     loadAvatar,

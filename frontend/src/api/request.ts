@@ -1,25 +1,25 @@
-import axios, { AxiosError, type AxiosRequestConfig } from 'axios'
+import axios, { AxiosError } from 'axios'
 import { showErrorMessage } from '../utils/message'
 import router from '../router'
 import { useUserStore } from '../store/user'
+import { invalidateSession, renewSession, sessionIdentity } from './session'
 import { ApiError, errorMessage, type ErrorBody } from './error'
 
-const request = axios.create({ baseURL: '/api/v1', timeout: 10000 })
+const request = axios.create({ baseURL: '/api/v1', timeout: 10000, withXSRFToken: true })
 
-function expireSession(config: AxiosRequestConfig) {
-  const sentToken = config.headers?.Authorization
-  const currentToken = localStorage.getItem('token')
-  if (currentToken && sentToken === `Bearer ${currentToken}`) {
-    useUserStore().clearToken()
-    const current = router.currentRoute.value
-    const redirect = current.fullPath !== '/hall' ? current.fullPath : undefined
-    router.push({ path: '/hall', query: redirect ? { auth: 'login', redirect } : { auth: 'login' } })
-  }
+function promptLogin() {
+  const current = router.currentRoute.value
+  const redirect = current.fullPath !== '/hall' ? current.fullPath : undefined
+  router.push({ path: '/hall', query: redirect ? { auth: 'login', redirect } : { auth: 'login' } })
 }
 
 request.interceptors.request.use(config => {
-  const token = localStorage.getItem('token')
-  if (token) config.headers.Authorization = `Bearer ${token}`
+  config.authSession ??= sessionIdentity()
+  const token = useUserStore().token
+  if (!config.url?.startsWith('/auth/')) {
+    if (token) config.headers.Authorization = `Bearer ${token}`
+    else delete config.headers.Authorization
+  }
   return config
 })
 
@@ -36,6 +36,9 @@ function isErrorBody(body: unknown): body is ErrorBody {
 }
 
 request.interceptors.response.use(response => {
+  if (!response.config.url?.startsWith('/auth/') && response.config.authSession !== sessionIdentity()) {
+    throw new axios.CanceledError('登录会话已变化')
+  }
   if (response.config.responseType === 'blob') return response.data
   const body = response.data
   if (response.status >= 200 && response.status < 300 && body?.code === 'SUCCESS') return body.data
@@ -52,8 +55,29 @@ request.interceptors.response.use(undefined, async (failure: AxiosError<unknown>
   }
   const error = failure instanceof ApiError ? failure
     : isErrorBody(body) ? new ApiError(body, failure.response?.status ?? 0, config) : failure
-  if (error instanceof ApiError && error.code === 'AUTHENTICATION_REQUIRED') expireSession(config)
+  if (error instanceof ApiError && error.code === 'AUTHENTICATION_REQUIRED'
+      && !config.url?.startsWith('/auth/') && !config.authRetried) {
+    const expected = config.authSession ?? ''
+    if (expected !== sessionIdentity()) throw new axios.CanceledError('登录会话已变化')
+    const sentToken = String(config.headers?.Authorization || '').replace(/^Bearer /, '')
+    try {
+      await renewSession(expected, sentToken)
+    } catch (refreshError) {
+      if (refreshError instanceof ApiError && refreshError.code === 'AUTHENTICATION_REQUIRED') promptLogin()
+      if (!config.silentError && !axios.isCancel(refreshError)) {
+        showErrorMessage(refreshError instanceof ApiError ? errorMessage(refreshError) : '请求失败，请稍后重试')
+      }
+      throw refreshError
+    }
+    if (expected !== sessionIdentity()) throw new axios.CanceledError('登录会话已变化')
+    return request({ ...config, authRetried: true })
+  }
   const silent = config.silentError || (error instanceof ApiError && config.silentCodes?.some(code => code === error.code))
+  if (error instanceof ApiError && error.code === 'AUTHENTICATION_REQUIRED' && config.authRetried
+      && config.authSession === sessionIdentity()) {
+    invalidateSession()
+    promptLogin()
+  }
   if (!silent) showErrorMessage(error instanceof ApiError ? errorMessage(error) : '请求失败，请检查网络或稍后重试')
   throw error
 })
