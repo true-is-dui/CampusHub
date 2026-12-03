@@ -159,7 +159,7 @@
                     </includes>
                     <excludes>
                         <exclude>com/campushub/common/Page*</exclude>
-                        <exclude>com/campushub/common/BusinessType*</exclude>
+                        <exclude>com/campushub/common/enums/BusinessType*</exclude>
                     </excludes>
                 </configuration>
                 <executions>

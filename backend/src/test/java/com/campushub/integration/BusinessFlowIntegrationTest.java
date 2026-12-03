@@ -2,35 +2,35 @@ package com.campushub.integration;
 
 import com.campushub.common.PageQuery;
 import com.campushub.common.error.BusinessException;
-import com.campushub.common.error.ErrorCode;
-import com.campushub.evaluation.RatingLevel;
+import com.campushub.common.enums.ErrorCode;
+import com.campushub.evaluation.enums.RatingLevel;
 import com.campushub.evaluation.dto.EvaluationCreateRequest;
 import com.campushub.evaluation.mapper.EvaluationMapper;
 import com.campushub.evaluation.service.EvaluationService;
-import com.campushub.file.FileBusinessType;
-import com.campushub.file.FileUsage;
+import com.campushub.file.enums.FileBusinessType;
+import com.campushub.file.enums.FileUsage;
 import com.campushub.file.mapper.StoredFileMapper;
-import com.campushub.notification.NotificationType;
+import com.campushub.notification.enums.NotificationType;
 import com.campushub.notification.entity.NotificationRecord;
 import com.campushub.notification.mapper.NotificationRecordMapper;
 import com.campushub.notification.service.NotificationService;
-import com.campushub.pickup.PickupParticipantRole;
-import com.campushub.pickup.PickupStatus;
-import com.campushub.pickup.RewardType;
+import com.campushub.pickup.enums.PickupParticipantRole;
+import com.campushub.pickup.enums.PickupStatus;
+import com.campushub.pickup.enums.RewardType;
 import com.campushub.pickup.dto.PickupCreateRequest;
 import com.campushub.pickup.service.PickupService;
-import com.campushub.point.PointTransactionType;
+import com.campushub.point.enums.PointTransactionType;
 import com.campushub.point.entity.PointTransaction;
 import com.campushub.point.mapper.PointTransactionMapper;
 import com.campushub.point.service.PointService;
 import com.campushub.security.CurrentUserContext;
-import com.campushub.user.AuthStatus;
-import com.campushub.user.UserRole;
+import com.campushub.user.enums.AuthStatus;
+import com.campushub.user.enums.UserRole;
 import com.campushub.user.mapper.UserMapper;
 import com.campushub.user.service.AuthService;
 import com.campushub.user.service.UserService;
-import com.campushub.verification.AdminHandleResult;
-import com.campushub.verification.ReviewStatus;
+import com.campushub.verification.enums.AdminHandleResult;
+import com.campushub.verification.enums.ReviewStatus;
 import com.campushub.verification.dto.AdminHandleRequest;
 import com.campushub.verification.mapper.VerificationReviewMapper;
 import com.campushub.verification.service.VerificationReviewService;
@@ -505,13 +505,13 @@ class BusinessFlowIntegrationTest {
         jdbc.update("UPDATE pickup_requests SET campus = 'GULOU' WHERE id = ?", differentCampus);
         PageQuery page = new PageQuery();
         page.setPageSize(1);
-        var hall = pickups.queryHall(com.campushub.pickup.Campus.XIANLIN, RewardType.PAID, page);
+        var hall = pickups.queryHall(com.campushub.pickup.enums.Campus.XIANLIN, RewardType.PAID, page);
         assertThat(hall.getTotal()).isEqualTo(2);
         assertThat(hall.getList()).singleElement().satisfies(item -> assertThat(item.getPickupId()).isEqualTo(second));
         page.setPage(2);
-        assertThat(pickups.queryHall(com.campushub.pickup.Campus.XIANLIN, RewardType.PAID, page).getList())
+        assertThat(pickups.queryHall(com.campushub.pickup.enums.Campus.XIANLIN, RewardType.PAID, page).getList())
                 .singleElement().satisfies(item -> assertThat(item.getPickupId()).isEqualTo(first));
-        assertThat(pickups.queryHall(com.campushub.pickup.Campus.XIANLIN, RewardType.UNPAID, page).getTotal()).isZero();
+        assertThat(pickups.queryHall(com.campushub.pickup.enums.Campus.XIANLIN, RewardType.UNPAID, page).getTotal()).isZero();
         pickups.acceptPickup(first, other);
         assertThat(pickups.queryMyPublished(publisher, PickupStatus.IN_PROGRESS, new PageQuery()).getList())
                 .singleElement().satisfies(item -> assertThat(item.getPickupId()).isEqualTo(first));
@@ -640,7 +640,7 @@ class BusinessFlowIntegrationTest {
     }
     private long publish(long publisher, int amount) {
         PickupCreateRequest request = new PickupCreateRequest();
-        request.setCampus(com.campushub.pickup.Campus.XIANLIN);
+        request.setCampus(com.campushub.pickup.enums.Campus.XIANLIN);
         request.setPickupLocation("校园驿站");
         request.setDeliveryLocation("宿舍楼");
         request.setItemDescription("测试包裹");

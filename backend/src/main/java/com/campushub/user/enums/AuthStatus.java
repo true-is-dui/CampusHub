@@ -1,4 +1,4 @@
-package com.campushub.user;
+package com.campushub.user.enums;
 
 /**
  * 用户实名认证状态，对应 users.auth_status。

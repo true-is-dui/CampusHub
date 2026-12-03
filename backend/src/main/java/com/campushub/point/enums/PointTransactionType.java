@@ -1,4 +1,4 @@
-package com.campushub.point;
+package com.campushub.point.enums;
 
 /**
  * 积分流水类型，对应 point_transactions.type（见 P3 数据库设计 §7.5）。

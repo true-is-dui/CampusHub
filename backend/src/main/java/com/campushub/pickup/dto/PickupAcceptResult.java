@@ -1,7 +1,7 @@
 package com.campushub.pickup.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import com.campushub.pickup.PickupStatus;
+import com.campushub.pickup.enums.PickupStatus;
 import lombok.Builder;
 import lombok.Getter;
 

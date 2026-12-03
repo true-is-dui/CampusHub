@@ -1,4 +1,4 @@
-package com.campushub.pickup;
+package com.campushub.pickup.enums;
 
 /**
  * 代取请求取消原因，对应 pickup_requests.cancel_reason。

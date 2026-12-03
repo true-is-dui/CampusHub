@@ -1,4 +1,4 @@
-package com.campushub.notification;
+package com.campushub.notification.enums;
 
 /**
  * 站内通知类型，对应 notifications.type（见 P3 数据库设计 §7.9）。

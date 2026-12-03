@@ -1,6 +1,6 @@
 package com.campushub.evaluation.validation;
 
-import com.campushub.evaluation.RatingLevel;
+import com.campushub.evaluation.enums.RatingLevel;
 import com.campushub.evaluation.dto.EvaluationCreateRequest;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;

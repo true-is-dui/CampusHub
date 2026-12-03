@@ -1,6 +1,6 @@
-package com.campushub.file;
+package com.campushub.file.enums;
 
-import com.campushub.common.BusinessType;
+import com.campushub.common.enums.BusinessType;
 
 /**
  * 文件上传溯源的业务类型，写入 stored_files.business_type。

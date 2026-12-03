@@ -1,8 +1,8 @@
 package com.campushub.notification.dto;
 
-import com.campushub.common.BusinessType;
-import com.campushub.notification.NotificationType;
-import com.campushub.notification.ReadStatus;
+import com.campushub.common.enums.BusinessType;
+import com.campushub.notification.enums.NotificationType;
+import com.campushub.notification.enums.ReadStatus;
 import com.campushub.notification.entity.NotificationRecord;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;

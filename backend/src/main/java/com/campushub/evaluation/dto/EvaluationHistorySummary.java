@@ -1,8 +1,8 @@
 package com.campushub.evaluation.dto;
 
-import com.campushub.evaluation.RatingLevel;
+import com.campushub.evaluation.enums.RatingLevel;
 import com.campushub.evaluation.entity.Evaluation;
-import com.campushub.pickup.PickupParticipantRole;
+import com.campushub.pickup.enums.PickupParticipantRole;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;

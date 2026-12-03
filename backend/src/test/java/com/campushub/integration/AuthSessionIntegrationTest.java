@@ -1,12 +1,12 @@
 package com.campushub.integration;
 
 import com.campushub.common.error.BusinessException;
-import com.campushub.common.error.ErrorCode;
+import com.campushub.common.enums.ErrorCode;
 import com.campushub.notification.service.NotificationService;
 import com.campushub.pickup.service.PickupService;
 import com.campushub.security.SessionCookie;
-import com.campushub.user.AuthStatus;
-import com.campushub.user.UserRole;
+import com.campushub.user.enums.AuthStatus;
+import com.campushub.user.enums.UserRole;
 import com.campushub.user.entity.User;
 import com.campushub.user.mapper.UserMapper;
 import com.campushub.user.service.AccessTokenService;

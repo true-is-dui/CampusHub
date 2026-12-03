@@ -1,6 +1,6 @@
 package com.campushub.common.web;
 
-import com.campushub.common.error.ErrorCode;
+import com.campushub.common.enums.ErrorCode;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;

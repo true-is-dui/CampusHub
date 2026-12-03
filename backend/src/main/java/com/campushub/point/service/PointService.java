@@ -3,7 +3,7 @@ package com.campushub.point.service;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import com.campushub.pickup.service.PickupService;
-import com.campushub.point.PointTransactionType;
+import com.campushub.point.enums.PointTransactionType;
 import com.campushub.point.dto.CheckInResult;
 import com.campushub.point.dto.PointTransactionItem;
 

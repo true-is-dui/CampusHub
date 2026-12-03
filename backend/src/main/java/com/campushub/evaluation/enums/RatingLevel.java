@@ -1,4 +1,4 @@
-package com.campushub.evaluation;
+package com.campushub.evaluation.enums;
 
 /**
  * 评价等级，对应 evaluations.rating_level。

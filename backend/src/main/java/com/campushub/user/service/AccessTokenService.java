@@ -1,8 +1,8 @@
 package com.campushub.user.service;
 
 import com.campushub.config.JwtProperties;
-import com.campushub.user.AuthStatus;
-import com.campushub.user.UserRole;
+import com.campushub.user.enums.AuthStatus;
+import com.campushub.user.enums.UserRole;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

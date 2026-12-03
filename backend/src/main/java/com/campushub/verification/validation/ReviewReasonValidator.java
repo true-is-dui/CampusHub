@@ -1,6 +1,6 @@
 package com.campushub.verification.validation;
 
-import com.campushub.verification.AdminHandleResult;
+import com.campushub.verification.enums.AdminHandleResult;
 import com.campushub.verification.dto.AdminHandleRequest;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;

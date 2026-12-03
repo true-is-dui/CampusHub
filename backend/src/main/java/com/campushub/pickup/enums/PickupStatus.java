@@ -1,4 +1,4 @@
-package com.campushub.pickup;
+package com.campushub.pickup.enums;
 
 /**
  * 代取请求状态，对应 pickup_requests.status。

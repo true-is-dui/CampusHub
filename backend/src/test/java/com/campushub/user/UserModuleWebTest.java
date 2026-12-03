@@ -1,8 +1,11 @@
 package com.campushub.user;
 
+import com.campushub.user.enums.AuthStatus;
+import com.campushub.user.enums.UserRole;
+
 import com.campushub.common.PageResult;
-import com.campushub.pickup.PickupParticipantRole;
-import com.campushub.pickup.PickupStatus;
+import com.campushub.pickup.enums.PickupParticipantRole;
+import com.campushub.pickup.enums.PickupStatus;
 import com.campushub.pickup.dto.PickupSummary;
 import com.campushub.pickup.service.PickupService;
 import com.campushub.security.CurrentUserContext;

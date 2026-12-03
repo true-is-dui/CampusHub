@@ -3,7 +3,7 @@ package com.campushub.point.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.campushub.point.PointTransactionType;
+import com.campushub.point.enums.PointTransactionType;
 import com.campushub.point.entity.PointTransaction;
 import org.apache.ibatis.annotations.Mapper;
 

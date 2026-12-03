@@ -1,7 +1,7 @@
 package com.campushub.pickup.dto;
 
-import com.campushub.pickup.Campus;
-import com.campushub.pickup.RewardType;
+import com.campushub.pickup.enums.Campus;
+import com.campushub.pickup.enums.RewardType;
 import com.campushub.pickup.validation.ValidPickupReward;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Future;

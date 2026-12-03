@@ -3,7 +3,7 @@ package com.campushub.verification.dto;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
-import com.campushub.verification.ReviewStatus;
+import com.campushub.verification.enums.ReviewStatus;
 import lombok.Builder;
 import lombok.Getter;
 

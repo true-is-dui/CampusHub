@@ -3,7 +3,7 @@ package com.campushub.verification.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.campushub.verification.ReviewStatus;
+import com.campushub.verification.enums.ReviewStatus;
 import com.campushub.verification.entity.VerificationReview;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;

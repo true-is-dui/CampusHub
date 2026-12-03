@@ -1,12 +1,12 @@
 package com.campushub.user.service.impl;
 
 import com.campushub.common.error.BusinessException;
-import com.campushub.common.error.ErrorCode;
-import com.campushub.file.FileBusinessType;
-import com.campushub.file.FileUsage;
+import com.campushub.common.enums.ErrorCode;
+import com.campushub.file.enums.FileBusinessType;
+import com.campushub.file.enums.FileUsage;
 import com.campushub.file.dto.StoredFileContent;
 import com.campushub.file.service.FileStorageService;
-import com.campushub.user.AuthStatus;
+import com.campushub.user.enums.AuthStatus;
 import com.campushub.user.StudentIdMasker;
 import com.campushub.user.dto.UserBrief;
 import com.campushub.user.dto.UserMeResponse;

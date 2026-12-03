@@ -1,7 +1,7 @@
 package com.campushub.user.store;
 
 import com.campushub.common.error.BusinessException;
-import com.campushub.common.error.ErrorCode;
+import com.campushub.common.enums.ErrorCode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

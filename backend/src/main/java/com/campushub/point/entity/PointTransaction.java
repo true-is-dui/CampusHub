@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.campushub.point.PointTransactionType;
+import com.campushub.point.enums.PointTransactionType;
 import com.campushub.point.service.PointService;
 import java.time.LocalDateTime;
 import lombok.Data;

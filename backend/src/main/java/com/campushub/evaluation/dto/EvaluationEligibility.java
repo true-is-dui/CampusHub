@@ -1,7 +1,7 @@
 package com.campushub.evaluation.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import com.campushub.evaluation.EvaluationEligibilityReason;
+import com.campushub.evaluation.enums.EvaluationEligibilityReason;
 
 import com.campushub.user.dto.UserSummary;
 import lombok.Builder;

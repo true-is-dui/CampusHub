@@ -1,4 +1,4 @@
-package com.campushub.verification;
+package com.campushub.verification.enums;
 
 /**
  * 实名认证审核状态，对应 verification_reviews.status。

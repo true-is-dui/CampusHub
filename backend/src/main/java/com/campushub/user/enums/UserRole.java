@@ -1,4 +1,4 @@
-package com.campushub.user;
+package com.campushub.user.enums;
 
 /**
  * 用户角色，对应 users.role。

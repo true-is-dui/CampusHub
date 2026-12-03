@@ -5,8 +5,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.campushub.common.BusinessType;
-import com.campushub.notification.NotificationType;
+import com.campushub.common.enums.BusinessType;
+import com.campushub.notification.enums.NotificationType;
 import java.time.LocalDateTime;
 import lombok.Data;
 

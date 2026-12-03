@@ -1,7 +1,7 @@
 package com.campushub.evaluation.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import com.campushub.pickup.PickupParticipantRole;
+import com.campushub.pickup.enums.PickupParticipantRole;
 import lombok.Builder;
 import lombok.Getter;
 

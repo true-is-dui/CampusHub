@@ -1,7 +1,7 @@
 package com.campushub.security;
 
-import com.campushub.user.AuthStatus;
-import com.campushub.user.UserRole;
+import com.campushub.user.enums.AuthStatus;
+import com.campushub.user.enums.UserRole;
 import com.campushub.user.dto.LoginSession;
 import com.campushub.user.session.SessionTokens;
 import java.time.Instant;

@@ -1,6 +1,6 @@
 package com.campushub.pickup.dto;
 
-import com.campushub.pickup.PickupStatus;
+import com.campushub.pickup.enums.PickupStatus;
 import com.campushub.pickup.entity.PickupRequest;
 import com.campushub.pickup.service.PickupService;
 import lombok.Builder;

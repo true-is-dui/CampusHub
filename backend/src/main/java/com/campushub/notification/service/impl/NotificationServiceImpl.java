@@ -1,12 +1,12 @@
 package com.campushub.notification.service.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.campushub.common.BusinessType;
+import com.campushub.common.enums.BusinessType;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import com.campushub.common.error.BusinessException;
-import com.campushub.common.error.ErrorCode;
-import com.campushub.notification.NotificationType;
+import com.campushub.common.enums.ErrorCode;
+import com.campushub.notification.enums.NotificationType;
 import com.campushub.notification.dto.NotificationItem;
 import com.campushub.notification.dto.NotificationUpdate;
 import com.campushub.notification.entity.NotificationRecord;

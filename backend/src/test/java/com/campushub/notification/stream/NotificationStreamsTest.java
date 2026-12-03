@@ -1,7 +1,7 @@
 package com.campushub.notification.stream;
 
 import com.campushub.common.error.BusinessException;
-import com.campushub.common.error.ErrorCode;
+import com.campushub.common.enums.ErrorCode;
 import com.campushub.notification.dto.NotificationUpdate;
 import com.campushub.notification.event.NotificationChanged;
 import com.campushub.notification.service.NotificationService;

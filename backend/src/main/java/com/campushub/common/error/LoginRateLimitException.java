@@ -1,5 +1,7 @@
 package com.campushub.common.error;
 
+import com.campushub.common.enums.ErrorCode;
+
 import lombok.Getter;
 
 @Getter

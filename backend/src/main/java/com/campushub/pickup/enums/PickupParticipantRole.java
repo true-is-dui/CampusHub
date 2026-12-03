@@ -1,4 +1,4 @@
-package com.campushub.pickup;
+package com.campushub.pickup.enums;
 
 /**
  * 被评价者在代取服务中的角色，对应 evaluations.reviewee_role。

@@ -1,6 +1,6 @@
 package com.campushub.pickup.validation;
 
-import com.campushub.pickup.RewardType;
+import com.campushub.pickup.enums.RewardType;
 import com.campushub.pickup.dto.PickupCreateRequest;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;

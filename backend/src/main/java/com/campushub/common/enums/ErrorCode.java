@@ -1,4 +1,4 @@
-package com.campushub.common.error;
+package com.campushub.common.enums;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

@@ -1,7 +1,7 @@
 package com.campushub.file.service;
 
-import com.campushub.file.FileBusinessType;
-import com.campushub.file.FileUsage;
+import com.campushub.file.enums.FileBusinessType;
+import com.campushub.file.enums.FileUsage;
 import com.campushub.file.dto.StoredFileContent;
 import org.springframework.web.multipart.MultipartFile;
 

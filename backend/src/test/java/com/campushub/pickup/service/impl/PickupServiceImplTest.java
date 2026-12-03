@@ -1,14 +1,14 @@
 package com.campushub.pickup.service.impl;
 
 import com.campushub.common.error.BusinessException;
-import com.campushub.common.error.ErrorCode;
-import com.campushub.file.FileUsage;
+import com.campushub.common.enums.ErrorCode;
+import com.campushub.file.enums.FileUsage;
 import com.campushub.file.service.FileStorageService;
-import com.campushub.notification.NotificationType;
+import com.campushub.notification.enums.NotificationType;
 import com.campushub.notification.service.NotificationService;
-import com.campushub.pickup.PickupCancelReason;
-import com.campushub.pickup.PickupStatus;
-import com.campushub.pickup.RewardType;
+import com.campushub.pickup.enums.PickupCancelReason;
+import com.campushub.pickup.enums.PickupStatus;
+import com.campushub.pickup.enums.RewardType;
 import com.campushub.pickup.dto.PickupAcceptResult;
 import com.campushub.pickup.dto.PickupCreateRequest;
 import com.campushub.pickup.dto.PickupCreateResult;
@@ -67,7 +67,7 @@ class PickupServiceImplTest {
 
     private PickupCreateRequest createRequest(RewardType type, Integer amount) {
         PickupCreateRequest r = new PickupCreateRequest();
-        r.setCampus(com.campushub.pickup.Campus.XIANLIN);
+        r.setCampus(com.campushub.pickup.enums.Campus.XIANLIN);
         r.setPickupLocation("A");
         r.setDeliveryLocation("B");
         r.setItemDescription("desc");

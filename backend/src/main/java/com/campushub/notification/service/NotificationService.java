@@ -1,9 +1,9 @@
 package com.campushub.notification.service;
 
-import com.campushub.common.BusinessType;
+import com.campushub.common.enums.BusinessType;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
-import com.campushub.notification.NotificationType;
+import com.campushub.notification.enums.NotificationType;
 import com.campushub.notification.dto.NotificationItem;
 import com.campushub.notification.dto.NotificationUpdate;
 

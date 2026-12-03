@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.campushub.verification.ReviewStatus;
+import com.campushub.verification.enums.ReviewStatus;
 import java.time.LocalDateTime;
 import lombok.Data;
 

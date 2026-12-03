@@ -1,7 +1,7 @@
 package com.campushub.notification.service;
 
-import com.campushub.common.BusinessType;
-import com.campushub.notification.NotificationType;
+import com.campushub.common.enums.BusinessType;
+import com.campushub.notification.enums.NotificationType;
 import com.campushub.notification.entity.NotificationRecord;
 import com.campushub.notification.event.NotificationRequested;
 import com.campushub.notification.mapper.NotificationRecordMapper;

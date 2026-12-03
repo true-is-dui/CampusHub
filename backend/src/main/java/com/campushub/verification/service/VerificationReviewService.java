@@ -3,7 +3,7 @@ package com.campushub.verification.service;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import com.campushub.file.dto.StoredFileContent;
-import com.campushub.verification.ReviewStatus;
+import com.campushub.verification.enums.ReviewStatus;
 import com.campushub.verification.dto.AdminHandleRequest;
 import com.campushub.verification.dto.VerificationReviewSummary;
 import com.campushub.verification.dto.VerificationSubmitResponse;

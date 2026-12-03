@@ -3,10 +3,10 @@ package com.campushub.pickup.dto;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
-import com.campushub.pickup.PickupCancelReason;
-import com.campushub.pickup.PickupStatus;
-import com.campushub.pickup.RewardType;
-import com.campushub.pickup.Campus;
+import com.campushub.pickup.enums.PickupCancelReason;
+import com.campushub.pickup.enums.PickupStatus;
+import com.campushub.pickup.enums.RewardType;
+import com.campushub.pickup.enums.Campus;
 import lombok.Builder;
 import lombok.Getter;
 

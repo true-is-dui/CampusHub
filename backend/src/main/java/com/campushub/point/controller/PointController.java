@@ -4,7 +4,7 @@ import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import com.campushub.common.web.ApiResponse;
 import com.campushub.common.web.RequestIdFilter;
-import com.campushub.point.PointTransactionType;
+import com.campushub.point.enums.PointTransactionType;
 import com.campushub.point.dto.CheckInResult;
 import com.campushub.point.dto.PointBalanceResponse;
 import com.campushub.point.dto.PointTransactionItem;

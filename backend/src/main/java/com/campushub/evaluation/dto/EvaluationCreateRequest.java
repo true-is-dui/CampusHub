@@ -1,6 +1,6 @@
 package com.campushub.evaluation.dto;
 
-import com.campushub.evaluation.RatingLevel;
+import com.campushub.evaluation.enums.RatingLevel;
 import com.campushub.evaluation.validation.ValidEvaluationContent;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;

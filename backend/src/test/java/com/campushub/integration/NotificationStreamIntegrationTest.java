@@ -1,6 +1,6 @@
 package com.campushub.integration;
 
-import com.campushub.notification.NotificationType;
+import com.campushub.notification.enums.NotificationType;
 import com.campushub.notification.dto.NotificationUpdate;
 import com.campushub.notification.service.NotificationService;
 import com.campushub.user.mapper.UserMapper;

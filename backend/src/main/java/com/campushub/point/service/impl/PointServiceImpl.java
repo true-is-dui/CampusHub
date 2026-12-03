@@ -3,7 +3,7 @@ package com.campushub.point.service.impl;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
-import com.campushub.point.PointTransactionType;
+import com.campushub.point.enums.PointTransactionType;
 import com.campushub.point.dto.CheckInResult;
 import com.campushub.point.dto.PointTransactionItem;
 import com.campushub.point.entity.PointTransaction;

@@ -3,7 +3,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import com.campushub.common.error.BusinessException;
-import com.campushub.common.error.ErrorCode;
+import com.campushub.common.enums.ErrorCode;
 import com.campushub.common.error.LoginRateLimitException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;

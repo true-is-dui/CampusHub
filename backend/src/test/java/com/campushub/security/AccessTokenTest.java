@@ -2,8 +2,8 @@ package com.campushub.security;
 
 import com.campushub.config.JwtConfiguration;
 import com.campushub.config.JwtProperties;
-import com.campushub.user.AuthStatus;
-import com.campushub.user.UserRole;
+import com.campushub.user.enums.AuthStatus;
+import com.campushub.user.enums.UserRole;
 import com.campushub.user.service.AccessTokenService;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;

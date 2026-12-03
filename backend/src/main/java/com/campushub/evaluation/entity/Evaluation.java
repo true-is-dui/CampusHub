@@ -5,9 +5,9 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.campushub.common.BusinessType;
-import com.campushub.evaluation.RatingLevel;
-import com.campushub.pickup.PickupParticipantRole;
+import com.campushub.common.enums.BusinessType;
+import com.campushub.evaluation.enums.RatingLevel;
+import com.campushub.pickup.enums.PickupParticipantRole;
 import java.time.LocalDateTime;
 import lombok.Data;
 

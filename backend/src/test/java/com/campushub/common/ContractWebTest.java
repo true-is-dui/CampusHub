@@ -1,7 +1,7 @@
 package com.campushub.common;
 
 import com.campushub.common.error.BusinessException;
-import com.campushub.common.error.ErrorCode;
+import com.campushub.common.enums.ErrorCode;
 import com.campushub.common.web.ApiResponse;
 import com.campushub.common.web.GlobalExceptionHandler;
 import com.campushub.common.web.RequestIdFilter;

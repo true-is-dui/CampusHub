@@ -3,7 +3,7 @@
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.campushub.evaluation.mapper.EvaluationMapper">
 
-    <select id="selectReceivedRatingCounts" resultType="com.campushub.evaluation.mapper.RatingCounts">
+    <select id="selectReceivedRatingCounts" resultType="com.campushub.evaluation.dto.RatingCounts">
         SELECT reviewee_role AS role,
                SUM(CASE WHEN rating_level = 'GOOD' THEN 1 ELSE 0 END) AS positive_count,
                SUM(CASE WHEN rating_level = 'NEUTRAL' THEN 1 ELSE 0 END) AS neutral_count,

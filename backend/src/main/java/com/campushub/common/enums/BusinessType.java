@@ -1,4 +1,4 @@
-package com.campushub.common;
+package com.campushub.common.enums;
 
 /**
  * 业务类型，对应 payment_records.business_type、evaluations.business_type。

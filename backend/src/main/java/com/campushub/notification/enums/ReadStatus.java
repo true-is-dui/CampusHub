@@ -1,4 +1,4 @@
-package com.campushub.notification;
+package com.campushub.notification.enums;
 
 import com.campushub.notification.dto.NotificationItem;
 

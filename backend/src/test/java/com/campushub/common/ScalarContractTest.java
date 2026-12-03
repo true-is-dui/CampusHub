@@ -2,7 +2,7 @@ package com.campushub.common;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.config.JsonConfig;
-import com.campushub.pickup.Campus;
+import com.campushub.pickup.enums.Campus;
 import com.campushub.pickup.dto.PickupSummary;
 import com.campushub.user.dto.UserMeResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;

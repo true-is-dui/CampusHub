@@ -2,8 +2,8 @@ package com.campushub.config;
 
 import com.campushub.security.CurrentUserContext;
 import com.campushub.security.SecurityErrorHandler;
-import com.campushub.user.AuthStatus;
-import com.campushub.user.UserRole;
+import com.campushub.user.enums.AuthStatus;
+import com.campushub.user.enums.UserRole;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

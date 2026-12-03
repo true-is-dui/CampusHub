@@ -1,4 +1,4 @@
-package com.campushub.file;
+package com.campushub.file.enums;
 
 /**
  * 文件用途，对应 stored_files.file_usage。

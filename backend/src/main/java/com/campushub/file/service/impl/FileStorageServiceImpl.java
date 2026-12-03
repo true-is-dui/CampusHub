@@ -1,10 +1,10 @@
 package com.campushub.file.service.impl;
 
 import com.campushub.common.error.BusinessException;
-import com.campushub.common.error.ErrorCode;
+import com.campushub.common.enums.ErrorCode;
 import com.campushub.config.FileStorageProperties;
-import com.campushub.file.FileBusinessType;
-import com.campushub.file.FileUsage;
+import com.campushub.file.enums.FileBusinessType;
+import com.campushub.file.enums.FileUsage;
 import com.campushub.file.dto.StoredFileContent;
 import com.campushub.file.entity.StoredFile;
 import com.campushub.file.mapper.StoredFileMapper;

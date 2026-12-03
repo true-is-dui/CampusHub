@@ -1,6 +1,6 @@
 package com.campushub.security;
 
-import com.campushub.common.error.ErrorCode;
+import com.campushub.common.enums.ErrorCode;
 import com.campushub.common.web.ErrorResponse;
 import com.campushub.common.web.RequestIdFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;

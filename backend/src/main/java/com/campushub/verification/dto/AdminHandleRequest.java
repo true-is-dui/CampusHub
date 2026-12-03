@@ -1,6 +1,6 @@
 package com.campushub.verification.dto;
 
-import com.campushub.verification.AdminHandleResult;
+import com.campushub.verification.enums.AdminHandleResult;
 import com.campushub.verification.validation.ValidReviewReason;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
