@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 @Mapper
 public interface PickupRequestMapper extends BaseMapper<PickupRequest> {
@@ -41,6 +42,9 @@ public interface PickupRequestMapper extends BaseMapper<PickupRequest> {
                 .eq(status != null, PickupRequest::getStatus, status)
                 .orderByDesc(PickupRequest::getCreatedAt));
     }
+
+    @Select("SELECT * FROM pickup_requests WHERE id = #{pickupId} FOR UPDATE")
+    PickupRequest selectForUpdate(@Param("pickupId") Long pickupId);
 
     int acceptWaiting(@Param("pickup") PickupRequest pickup);
 

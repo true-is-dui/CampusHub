@@ -22,6 +22,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
@@ -38,6 +43,7 @@ public class FileStorageServiceImpl implements FileStorageService {
 
     private final StoredFileMapper storedFileMapper;
     private final FileStorageProperties properties;
+    private final PlatformTransactionManager transactionManager;
 
     @Override
     public Long uploadImage(MultipartFile file, Long uploaderId, FileUsage fileUsage,
@@ -95,6 +101,31 @@ public class FileStorageServiceImpl implements FileStorageService {
         }
         return new StoredFileContent(new FileSystemResource(path), storedFile.getMimeType(),
                 storedFile.getFileSize());
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void deleteAfterCommit(Long fileId) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    var transaction = new TransactionTemplate(transactionManager);
+                    transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+                    Path path = transaction.execute(status -> {
+                        StoredFile old = storedFileMapper.selectById(fileId);
+                        if (old == null) return null;
+                        Path storedPath = resolveStoragePath(old.getStoragePath());
+                        // 外键约束阻止删除仍被引用的元数据；提交成功后才删除磁盘内容。
+                        storedFileMapper.deleteById(fileId);
+                        return storedPath;
+                    });
+                    if (path != null) deleteQuietly(path);
+                } catch (RuntimeException exception) {
+                    log.warn("清理已替换文件失败，fileId={}", fileId, exception);
+                }
+            }
+        });
     }
 
     @Override
@@ -161,7 +192,7 @@ public class FileStorageServiceImpl implements FileStorageService {
         try {
             Files.deleteIfExists(path);
         } catch (IOException ex) {
-            log.warn("删除未提交的上传文件失败: {}", path, ex);
+            log.warn("删除存储文件失败: {}", path, ex);
         }
     }
 }

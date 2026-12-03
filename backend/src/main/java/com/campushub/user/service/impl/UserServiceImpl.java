@@ -65,28 +65,22 @@ public class UserServiceImpl implements UserService {
     public void updateProfile(Long userId, String nickname, MultipartFile avatar,
                               String college, String contact) {
 
-        User user = requireUser(userId);
-        String nextNickname = user.getNickname();
-        Long nextAvatarFileId = user.getAvatarFileId();
-        String nextCollege = user.getCollege();
-        String nextContact = user.getContact();
-
-        if (nickname != null) {
-            nextNickname = nickname.trim();
+        User user = userMapper.selectForUpdate(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "用户不存在");
         }
-        if (college != null) {
-            nextCollege = normalizeOptionalText(college);
+        Long avatarFileId = avatar == null ? null : fileStorageService.uploadImage(
+                avatar, userId, FileUsage.AVATAR, FileBusinessType.USER_AVATAR, userId);
+        int affected = userMapper.updateProfile(userId,
+                nickname == null ? null : nickname.trim(), avatarFileId,
+                college == null ? null : college.trim(), contact == null ? null : contact.trim());
+        if (affected != 1) {
+            throw new IllegalStateException("用户资料更新未生效");
         }
-        if (contact != null) {
-            nextContact = normalizeOptionalText(contact);
+        if (avatarFileId != null && user.getAvatarFileId() != null
+                && !avatarFileId.equals(user.getAvatarFileId())) {
+            fileStorageService.deleteAfterCommit(user.getAvatarFileId());
         }
-        if (avatar != null) {
-            nextAvatarFileId = fileStorageService.uploadImage(
-                    avatar, userId, FileUsage.AVATAR, FileBusinessType.USER_AVATAR, userId);
-        }
-
-        user.updateProfile(nextNickname, nextAvatarFileId, nextCollege, nextContact);
-        userMapper.updateProfile(user);
     }
 
     @Override
@@ -225,9 +219,4 @@ public class UserServiceImpl implements UserService {
         return user;
     }
 
-    /** 可选文本字段归一化：trim 后空串视为「清空」转 null。长度约束由请求 DTO 保证。 */
-    private String normalizeOptionalText(String value) {
-        String normalized = value.trim();
-        return normalized.isEmpty() ? null : normalized;
-    }
 }

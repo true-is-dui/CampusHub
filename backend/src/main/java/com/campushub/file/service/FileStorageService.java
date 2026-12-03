@@ -36,6 +36,9 @@ public interface FileStorageService {
      */
     StoredFileContent loadFile(Long fileId);
 
+    /** 业务引用替换成功后调用；事务提交后清理旧文件及元数据，回滚时保留旧文件。 */
+    void deleteAfterCommit(Long fileId);
+
     /** 回填上传溯源业务对象 ID，不改变文件真实业务归属。 */
     void updateBusinessTrace(Long fileId, FileBusinessType businessType, Long businessId);
 }

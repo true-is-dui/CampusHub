@@ -13,13 +13,11 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockMultipartFile;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -42,24 +40,44 @@ class UserServiceImplTest {
     }
 
     @Test
-    void updateProfile_partiallyUpdatesFieldsAndAvatar() {
+    void updateProfile_passesOnlySubmittedFieldsAndSchedulesReplacedAvatar() {
         User user = user(7L, AuthStatus.UNVERIFIED);
-        user.setCollege("old");
-        user.setContact("old-contact");
-        when(userMapper.selectById(any(Long.class))).thenReturn(user);
+        user.setAvatarFileId(20L);
+        when(userMapper.selectForUpdate(7L)).thenReturn(user);
         MockMultipartFile file = new MockMultipartFile("avatar", "a.png", "image/png", new byte[]{1});
         when(fileStorageService.uploadImage(eq(file), eq(7L), eq(FileUsage.AVATAR),
                 eq(FileBusinessType.USER_AVATAR), eq(7L))).thenReturn(99L);
+        when(userMapper.updateProfile(7L, "新昵称", 99L, "", null)).thenReturn(1);
 
-        service.updateProfile(7L, "新昵称", file, "", "wx123");
+        service.updateProfile(7L, " 新昵称 ", file, " ", null);
 
-        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
-        verify(userMapper).updateProfile(captor.capture());
-        User updated = captor.getValue();
-        assertThat(updated.getNickname()).isEqualTo("新昵称");
-        assertThat(updated.getAvatarFileId()).isEqualTo(99L);
-        assertThat(updated.getCollege()).isNull();
-        assertThat(updated.getContact()).isEqualTo("wx123");
+        verify(userMapper).updateProfile(7L, "新昵称", 99L, "", null);
+        verify(fileStorageService).deleteAfterCommit(20L);
+    }
+
+    @Test
+    void updateProfile_withoutAvatarKeepsTheExistingFile() {
+        User user = user(7L, AuthStatus.UNVERIFIED);
+        user.setAvatarFileId(20L);
+        when(userMapper.selectForUpdate(7L)).thenReturn(user);
+        when(userMapper.updateProfile(7L, "新昵称", null, null, null)).thenReturn(1);
+
+        service.updateProfile(7L, "新昵称", null, null, null);
+
+        verify(fileStorageService, never()).deleteAfterCommit(any());
+    }
+
+    @Test
+    void updateProfile_failedReferenceUpdateDoesNotScheduleCleanup() {
+        User user = user(7L, AuthStatus.UNVERIFIED);
+        user.setAvatarFileId(20L);
+        when(userMapper.selectForUpdate(7L)).thenReturn(user);
+        when(fileStorageService.uploadImage(any(), any(), any(), any(), any())).thenReturn(99L);
+
+        assertThatThrownBy(() -> service.updateProfile(7L, null,
+                new MockMultipartFile("avatar", new byte[]{1}), null, null))
+                .isInstanceOf(IllegalStateException.class);
+        verify(fileStorageService, never()).deleteAfterCommit(any());
     }
 
     @Test

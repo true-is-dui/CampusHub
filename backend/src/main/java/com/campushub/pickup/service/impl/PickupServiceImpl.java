@@ -212,7 +212,10 @@ public class PickupServiceImpl implements PickupService {
     @Override
     @Transactional
     public void uploadCompletionProof(Long pickupId, Long currentUserId, MultipartFile proofImage) {
-        PickupRequest pickup = requirePickup(pickupId);
+        PickupRequest pickup = pickupRequestMapper.selectForUpdate(pickupId);
+        if (pickup == null) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "代取服务不存在");
+        }
         if (!pickup.isAcceptor(currentUserId)) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
@@ -220,11 +223,15 @@ public class PickupServiceImpl implements PickupService {
             throw new BusinessException(ErrorCode.PICKUP_STATE_CONFLICT);
         }
 
+        Long previousProofId = pickup.getCompletionProofFileId();
         Long proofFileId = fileStorageService.uploadImage(
                 proofImage, currentUserId, FileUsage.COMPLETION_PROOF,
                 FileBusinessType.PICKUP_REQUEST, pickupId);
         pickup.recordCompletionProof(proofFileId);
         requireAffected(pickupRequestMapper.updateCompletionProof(pickup));
+        if (previousProofId != null && !previousProofId.equals(proofFileId)) {
+            fileStorageService.deleteAfterCommit(previousProofId);
+        }
         notificationService.createNotice(pickup.getPublisherId(), NotificationType.PICKUP,
                 "完成凭证已上传", "接单方已上传完成凭证，请查看并确认完成。",
                 BusinessType.PICKUP_REQUEST, pickup.getId());

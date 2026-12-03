@@ -36,12 +36,12 @@ public interface UserMapper extends BaseMapper<User> {
         return update(identity, Wrappers.<User>lambdaUpdate().eq(User::getId, userId));
     }
 
-    default int updateProfile(User user) {
-        return update(null, Wrappers.<User>lambdaUpdate().eq(User::getId, user.getId())
-                .set(User::getNickname, user.getNickname())
-                .set(User::getAvatarFileId, user.getAvatarFileId())
-                .set(User::getCollege, user.getCollege())
-                .set(User::getContact, user.getContact())
+    default int updateProfile(Long userId, String nickname, Long avatarFileId, String college, String contact) {
+        return update(null, Wrappers.<User>lambdaUpdate().eq(User::getId, userId)
+                .set(nickname != null, User::getNickname, nickname)
+                .set(avatarFileId != null, User::getAvatarFileId, avatarFileId)
+                .set(college != null, User::getCollege, "".equals(college) ? null : college)
+                .set(contact != null, User::getContact, "".equals(contact) ? null : contact)
                 .set(User::getUpdatedAt, LocalDateTime.now()));
     }
 

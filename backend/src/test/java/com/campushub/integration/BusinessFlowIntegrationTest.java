@@ -106,7 +106,7 @@ class BusinessFlowIntegrationTest {
         properties.add("file.storage.root", uploads::toString);
     }
     @Autowired PlatformTransactionManager transactionManager;
-    @Autowired StoredFileMapper storedFiles;
+    @MockitoSpyBean StoredFileMapper storedFiles;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
@@ -152,7 +152,7 @@ class BusinessFlowIntegrationTest {
     }
 
     @AfterEach void cleanup() {
-        reset(ledger, reviewRows, notificationRows);
+        reset(ledger, reviewRows, notificationRows, storedFiles);
         if (userIds.isEmpty()) return;
         String ids = userIds.stream().map(String::valueOf).collect(Collectors.joining(","));
         jdbc.update("DELETE FROM evaluations WHERE reviewer_id IN (" + ids + ") OR reviewee_id IN (" + ids + ")");
@@ -324,6 +324,9 @@ class BusinessFlowIntegrationTest {
                 yield () -> pickups.uploadCompletionProof(pickup, acceptor, image("proofImage"));
             }
         };
+        Long replacedId = usage == FileUsage.AVATAR || usage == FileUsage.COMPLETION_PROOF
+                ? jdbc.queryForObject("SELECT MAX(id) FROM stored_files", Long.class) : null;
+        Path replacedPath = replacedId == null ? null : uploads.resolve(storedFiles.selectById(replacedId).getStoragePath());
         Set<Path> diskBefore = uploadedFiles();
         long metadataBefore = count("SELECT COUNT(*) FROM stored_files");
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
@@ -336,10 +339,22 @@ class BusinessFlowIntegrationTest {
         assertThat(uploadedFiles()).isEqualTo(diskBefore);
         assertThat(count("SELECT COUNT(*) FROM stored_files")).isEqualTo(metadataBefore);
 
-        transaction.executeWithoutResult(status -> upload.run());
+        transaction.executeWithoutResult(status -> {
+            upload.run();
+            if (replacedId != null) {
+                assertThat(storedFiles.selectById(replacedId)).isNotNull();
+                assertThat(replacedPath).exists();
+            }
+        });
 
-        assertThat(uploadedFiles()).containsAll(diskBefore).hasSize(diskBefore.size() + 1);
-        assertThat(count("SELECT COUNT(*) FROM stored_files")).isEqualTo(metadataBefore + 1);
+        Set<Path> retained = new java.util.HashSet<>(diskBefore);
+        if (replacedId != null) {
+            retained.remove(replacedPath);
+            assertThat(storedFiles.selectById(replacedId)).isNull();
+            assertThat(replacedPath).doesNotExist();
+        }
+        assertThat(uploadedFiles()).containsAll(retained).hasSize(retained.size() + 1);
+        assertThat(count("SELECT COUNT(*) FROM stored_files")).isEqualTo(metadataBefore + (replacedId == null ? 1 : 0));
         long fileId = jdbc.queryForObject("SELECT MAX(id) FROM stored_files", Long.class);
         var saved = storedFiles.selectById(fileId);
         assertThat(saved.getFileUsage()).isEqualTo(usage);
@@ -565,10 +580,8 @@ class BusinessFlowIntegrationTest {
     @Test void profileUpdatePreservesNewBalanceAndSupportsClearingOptionalFields() {
         long id = certified();
         users.updateProfile(id, null, null, "学院", "联系方式");
-        var earlierProfile = userRows.selectById(id);
         points.checkIn(id);
-        earlierProfile.updateProfile("新昵称", earlierProfile.getAvatarFileId(), null, null);
-        assertThat(userRows.updateProfile(earlierProfile)).isEqualTo(1);
+        users.updateProfile(id, "新昵称", null, "", "");
         var current = users.getCurrentUser(id);
         assertThat(current.getPointBalance()).isEqualTo(105);
         assertThat(current.getAuthStatus()).isEqualTo(AuthStatus.APPROVED);
@@ -576,6 +589,85 @@ class BusinessFlowIntegrationTest {
         assertThat(current.getCollege()).isNull();
         assertThat(current.getContact()).isNull();
         assertThatThrownBy(() -> points.checkIn(id)).isInstanceOf(BusinessException.class);
+    }
+
+    @Test void concurrentProfileUpdatesPreserveBothSubmittedFields() throws Exception {
+        long id = register();
+        assertThat(race(() -> { users.updateProfile(id, "新昵称", null, null, null); return null; },
+                () -> { users.updateProfile(id, null, null, null, "新联系方式"); return null; }))
+                .containsOnlyNulls();
+        var profile = users.getCurrentUser(id);
+        assertThat(profile.getNickname()).isEqualTo("新昵称");
+        assertThat(profile.getContact()).isEqualTo("新联系方式");
+    }
+
+    @Test void simultaneousAvatarReplacementsKeepOnlyTheCurrentFile() throws Exception {
+        long id = register();
+        assertThat(race(() -> { users.updateProfile(id, null, image("avatar"), null, null); return null; },
+                () -> { users.updateProfile(id, null, image("avatar"), null, null); return null; }))
+                .containsOnlyNulls();
+        assertThat(count("SELECT COUNT(*) FROM stored_files WHERE uploader_id = ?", id)).isEqualTo(1);
+        long avatarId = jdbc.queryForObject("SELECT avatar_file_id FROM users WHERE id = ?", Long.class, id);
+        var avatar = storedFiles.selectById(avatarId);
+        assertThat(uploads.resolve(avatar.getStoragePath())).exists();
+        users.updateProfile(id, "新昵称", null, null, null);
+        assertThat(storedFiles.selectById(avatarId)).isNotNull();
+        assertThat(uploads.resolve(avatar.getStoragePath())).exists();
+    }
+
+    @Test void simultaneousProofReplacementsRemoveBothSupersededFiles() throws Exception {
+        long publisher = certified(), acceptor = certified();
+        long pickup = inProgress(publisher, acceptor);
+        Set<Path> before = uploadedFiles();
+        long oldId = jdbc.queryForObject("SELECT completion_proof_file_id FROM pickup_requests WHERE id = ?", Long.class, pickup);
+        Path oldPath = uploads.resolve(storedFiles.selectById(oldId).getStoragePath());
+        assertThat(race(() -> { pickups.uploadCompletionProof(pickup, acceptor, image("proofImage")); return null; },
+                () -> { pickups.uploadCompletionProof(pickup, acceptor, image("proofImage")); return null; }))
+                .containsOnlyNulls();
+        assertThat(count("SELECT COUNT(*) FROM stored_files WHERE file_usage = 'COMPLETION_PROOF' AND business_id = ?", pickup)).isEqualTo(1);
+        assertThat(storedFiles.selectById(oldId)).isNull();
+        assertThat(oldPath).doesNotExist();
+        assertThat(uploadedFiles()).hasSize(before.size());
+    }
+
+    @Test void cleanupCommitFailurePreservesOldFileAndCommittedReplacement() {
+        long id = register();
+        users.updateProfile(id, null, image("avatar"), null, null);
+        long oldId = jdbc.queryForObject("SELECT avatar_file_id FROM users WHERE id = ?", Long.class, id);
+        Path oldPath = uploads.resolve(storedFiles.selectById(oldId).getStoragePath());
+        doAnswer(invocation -> {
+            int affected = sql.getMapper(StoredFileMapper.class).deleteById(oldId);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void beforeCommit(boolean readOnly) {
+                    throw new IllegalStateException("cleanup commit failed");
+                }
+            });
+            return affected;
+        }).when(storedFiles).deleteById(oldId);
+
+        users.updateProfile(id, null, image("avatar"), null, null);
+
+        long currentId = jdbc.queryForObject("SELECT avatar_file_id FROM users WHERE id = ?", Long.class, id);
+        assertThat(currentId).isNotEqualTo(oldId);
+        assertThat(uploads.resolve(storedFiles.selectById(currentId).getStoragePath())).exists();
+        assertThat(storedFiles.selectById(oldId)).isNotNull();
+        assertThat(oldPath).exists();
+    }
+
+    @Test void proofReplacementAndCompletionRespectTheSameLockOrder() throws Exception {
+        long publisher = certified(), acceptor = certified();
+        long pickup = inProgress(publisher, acceptor);
+        var results = race(() -> { pickups.uploadCompletionProof(pickup, acceptor, image("proofImage")); return null; },
+                () -> pickups.confirmComplete(pickup, publisher));
+        assertThat(results.get(1)).isNull();
+        if (results.get(0) != null) {
+            assertThat(results.get(0)).isInstanceOf(BusinessException.class)
+                    .extracting(error -> ((BusinessException) error).getErrorCode())
+                    .isEqualTo(ErrorCode.PICKUP_STATE_CONFLICT);
+        }
+        assertThat(state(pickup)).isEqualTo("COMPLETED");
+        assertThat(points.getBalance(acceptor)).isEqualTo(120);
+        assertThat(count("SELECT COUNT(*) FROM stored_files WHERE file_usage = 'COMPLETION_PROOF' AND business_id = ?", pickup)).isEqualTo(1);
     }
 
     @Test

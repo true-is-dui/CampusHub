@@ -104,14 +104,6 @@ public class User {
         this.authStatus = AuthStatus.REJECTED;
     }
 
-    /** 更新公开资料；传入 null 表示该项不修改由 Service 决定，本方法直接赋值 */
-    public void updateProfile(String nickname, Long avatarFileId, String college, String contact) {
-        this.nickname = nickname;
-        this.avatarFileId = avatarFileId;
-        this.college = college;
-        this.contact = contact;
-    }
-
     /** 是否已认证通过、可参与代取业务 */
     public boolean canParticipatePickup() {
         return this.authStatus == AuthStatus.APPROVED;
