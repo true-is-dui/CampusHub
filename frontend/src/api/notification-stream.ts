@@ -8,6 +8,7 @@ class StopSubscription extends Error {}
 export function subscribeNotifications(handlers: {
   ready: () => void
   update: (data: Schema<'NotificationUpdate'>) => void
+  connecting: () => void
   disconnected: () => void
 }) {
   const user = useUserStore()
@@ -66,7 +67,7 @@ export function subscribeNotifications(handlers: {
     },
     onerror(error) {
       if (!active() || error instanceof StopSubscription) throw error
-      handlers.disconnected()
+      handlers.connecting()
     }
   }).catch(() => { if (active()) handlers.disconnected() })
 

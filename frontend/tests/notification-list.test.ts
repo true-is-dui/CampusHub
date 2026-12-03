@@ -116,3 +116,13 @@ it('resynchronizes instead of letting an old query erase an update received in f
   expect(wrapper.findAll('.notification-item')).toHaveLength(2)
   expect(wrapper.text()).toContain('通知2')
 })
+it('shows a stopped connection distinctly from a reconnecting connection', async () => {
+  const feed = mountList()
+  feed.status = 'disconnected'
+  await flushPromises()
+  expect(wrapper.text()).toContain('连接已断开')
+  expect(wrapper.text()).not.toContain('正在连接')
+  feed.status = 'connecting'
+  await flushPromises()
+  expect(wrapper.text()).toContain('正在连接')
+})

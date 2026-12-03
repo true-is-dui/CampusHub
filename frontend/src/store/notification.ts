@@ -7,7 +7,7 @@ import { useUserStore } from './user'
 
 export const useNotificationStore = defineStore('notification', () => {
   const unreadCount = ref(0)
-  const connected = ref(false)
+  const status = ref<'connecting' | 'connected' | 'disconnected'>('disconnected')
   const revision = ref(0)
   const synchronization = ref(0)
   const latest = shallowRef<Schema<'NotificationUpdate'> | null>(null)
@@ -35,18 +35,18 @@ export const useNotificationStore = defineStore('notification', () => {
     unsubscribe = undefined
     countRequest++
     unreadCount.value = 0
-    connected.value = false
+    status.value = 'disconnected'
     latest.value = null
     revision.value++
   }
 
   function connect() {
     unsubscribe?.()
-    connected.value = false
+    status.value = 'connecting'
     void refreshUnreadCount()
     unsubscribe = subscribeNotifications({
       ready() {
-        connected.value = true
+        status.value = 'connected'
         synchronization.value++
         void refreshUnreadCount()
       },
@@ -55,9 +55,10 @@ export const useNotificationStore = defineStore('notification', () => {
         revision.value++
         latest.value = data
       },
-      disconnected() { connected.value = false }
+      connecting() { status.value = 'connecting' },
+      disconnected() { status.value = 'disconnected' }
     })
   }
 
-  return { unreadCount, connected, revision, synchronization, latest, refreshUnreadCount, connect, stop }
+  return { unreadCount, status, revision, synchronization, latest, refreshUnreadCount, connect, stop }
 })

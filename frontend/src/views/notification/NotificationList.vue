@@ -3,7 +3,7 @@
     <div class="notification-toolbar">
       <div>
         <div class="notification-heading">消息通知</div>
-        <div class="notification-subtitle">{{ total }} 条通知{{ feed.connected ? '' : ' · 正在连接' }}</div>
+        <div class="notification-subtitle">{{ total }} 条通知{{ connectionLabels[feed.status] }}</div>
       </div>
       <el-button :loading="loading" circle @click="refreshNotifications" aria-label="刷新消息通知">
         <el-icon><Refresh /></el-icon>
@@ -64,6 +64,7 @@ const emit = defineEmits(['navigate'])
 const router = useRouter()
 const loading = ref(false)
 const feed = useNotificationStore()
+const connectionLabels = { connecting: ' · 正在连接', connected: '', disconnected: ' · 连接已断开' }
 const user = useUserStore()
 const notifications = ref<Schema<'NotificationItem'>[]>([])
 const total = ref(0)
