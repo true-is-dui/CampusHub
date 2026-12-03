@@ -202,7 +202,7 @@
 
 ## 11. 通知事件流
 
-通知订阅使用 Bearer 认证，成功响应为 `text/event-stream`，事件的 `data` 是有明确类型的 JSON。连接建立前的认证和业务错误使用统一 JSON 错误结构；响应开始后通过结束连接表达传输失败。请求编号由响应头携带。
+通知订阅在建立和重连时使用 Bearer 认证，访问令牌携带稳定的登录会话标识，服务端校验 Redis 会话归属与有效性。连接随所属会话撤销或最终到期而结束。成功响应为 `text/event-stream`，事件的 `data` 是有明确类型的 JSON。连接建立前的认证和业务错误使用统一 JSON 错误结构；响应开始后通过结束连接表达传输失败。请求编号由响应头携带。
 
 `notification.ready` 表示当前用户的订阅已登记，`data` 固定为 JSON 布尔值 `true`；客户端收到后查询当前通知页及未读数。`notification.updated` 携带完整的当前通知 `notification`、通知总数 `total` 和未读数量 `unreadCount`。通知字段沿用列表项 DTO。心跳使用 SSE 注释，不改变通知状态。
 
