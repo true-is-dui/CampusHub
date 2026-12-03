@@ -76,6 +76,7 @@ services:
       REDIS_HOST: redis
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       SESSION_COOKIE_SECURE: "false"
+      SERVER_FORWARD_HEADERS_STRATEGY: native
       JWT_SECRET: ${JWT_SECRET}
       FILE_STORAGE_ROOT: ${FILE_STORAGE_ROOT}
       TZ: Asia/Shanghai

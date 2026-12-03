@@ -92,10 +92,18 @@ public class OpenApiConfig {
                 });
             }
             for (ErrorCode error : ErrorCode.values()) {
+                if (error == ErrorCode.LOGIN_RATE_LIMITED && !(handlerMethod.getBeanType() == AuthController.class
+                        && "login".equals(handlerMethod.getMethod().getName()))) continue;
                 operation.getResponses().addApiResponse(Integer.toString(error.getHttpStatus().value()),
                         new ApiResponse().description(error.getHttpStatus().getReasonPhrase())
                                 .content(new Content().addMediaType("application/json", new MediaType()
                                         .schema(new Schema<>().$ref("#/components/schemas/ErrorResponse")))));
+            }
+            if (operation.getResponses().containsKey("429")) {
+                operation.getResponses().get("429").addHeaderObject("Retry-After",
+                        new Header().required(true).description("再次尝试登录前应等待的整数秒数")
+                                .schema(new Schema<>().types(Set.of("integer")).format("int64")
+                                        .minimum(java.math.BigDecimal.ONE)));
             }
             operation.getResponses().values().forEach(response -> response.addHeaderObject(RequestIdFilter.HEADER,
                     new Header().description("服务端生成的请求编号，与 JSON 响应中的 requestId 一致")

@@ -90,6 +90,7 @@ class AuthSessionIntegrationTest {
     @AfterEach
     void cleanup() {
         keys.forEach(redis::delete);
+        redis.delete(redis.keys("campushub:login:*"));
     }
 
     @Test

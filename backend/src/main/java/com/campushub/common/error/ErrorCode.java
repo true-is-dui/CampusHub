@@ -12,6 +12,7 @@ public enum ErrorCode {
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "请检查填写内容"),
     AUTHENTICATION_REQUIRED(HttpStatus.UNAUTHORIZED, "请登录后再操作"),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "用户名或密码错误"),
+    LOGIN_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "登录尝试过于频繁，请稍后重试"),
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "无权执行此操作"),
     CSRF_VALIDATION_FAILED(HttpStatus.FORBIDDEN, "请求校验失败，请刷新页面后重试"),
     AUTH_SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "登录服务暂时不可用，请稍后重试"),

@@ -747,7 +747,7 @@ export interface components {
         };
         ErrorResponse: {
             /** @enum {string} */
-            code: "INVALID_REQUEST" | "VALIDATION_FAILED" | "AUTHENTICATION_REQUIRED" | "INVALID_CREDENTIALS" | "ACCESS_DENIED" | "CSRF_VALIDATION_FAILED" | "AUTH_SERVICE_UNAVAILABLE" | "RESOURCE_NOT_FOUND" | "METHOD_NOT_ALLOWED" | "REQUEST_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "USERNAME_ALREADY_EXISTS" | "VERIFICATION_REQUIRED" | "VERIFICATION_SUBMISSION_NOT_ALLOWED" | "STUDENT_ID_ALREADY_VERIFIED" | "VERIFICATION_REVIEW_ALREADY_HANDLED" | "SELF_ACCEPT_NOT_ALLOWED" | "PICKUP_STATE_CONFLICT" | "ACCEPT_DEADLINE_EXPIRED" | "COMPLETION_PROOF_NOT_AVAILABLE" | "PICKUP_NOT_COMPLETED" | "ALREADY_EVALUATED" | "INSUFFICIENT_POINTS" | "ALREADY_CHECKED_IN_TODAY" | "POINT_BALANCE_CONFLICT";
+            code: "INVALID_REQUEST" | "VALIDATION_FAILED" | "AUTHENTICATION_REQUIRED" | "INVALID_CREDENTIALS" | "LOGIN_RATE_LIMITED" | "ACCESS_DENIED" | "CSRF_VALIDATION_FAILED" | "AUTH_SERVICE_UNAVAILABLE" | "RESOURCE_NOT_FOUND" | "METHOD_NOT_ALLOWED" | "REQUEST_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_ERROR" | "USERNAME_ALREADY_EXISTS" | "VERIFICATION_REQUIRED" | "VERIFICATION_SUBMISSION_NOT_ALLOWED" | "STUDENT_ID_ALREADY_VERIFIED" | "VERIFICATION_REVIEW_ALREADY_HANDLED" | "SELF_ACCEPT_NOT_ALLOWED" | "PICKUP_STATE_CONFLICT" | "ACCEPT_DEADLINE_EXPIRED" | "COMPLETION_PROOF_NOT_AVAILABLE" | "PICKUP_NOT_COMPLETED" | "ALREADY_EVALUATED" | "INSUFFICIENT_POINTS" | "ALREADY_CHECKED_IN_TODAY" | "POINT_BALANCE_CONFLICT";
             /** @description 固定为 null */
             data: null;
             errors: components["schemas"]["ValidationError"][];
@@ -1784,6 +1784,19 @@ export interface operations {
             /** @description Unsupported Media Type */
             415: {
                 headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    /** @description 再次尝试登录前应等待的整数秒数 */
+                    "Retry-After": number;
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
                     "X-Request-Id"?: unknown;
                     [name: string]: unknown;

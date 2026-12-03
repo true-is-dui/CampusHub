@@ -51,6 +51,7 @@ class AuthServiceImplTest {
     private AccessTokenService accessTokens;
     @Mock private AuthenticationManager authenticationManager;
     @Mock private RefreshSessionStore sessions;
+    @Mock private com.campushub.user.LoginAttemptStore attempts;
     @Spy private JwtProperties jwtProperties = new JwtProperties();
     @Spy private SessionProperties sessionProperties = new SessionProperties();
     @Mock
@@ -136,5 +137,27 @@ class AuthServiceImplTest {
         // 服务将凭据校验交给 AuthenticationManager，认证失败时不签发令牌。
         verify(passwordEncoder, never()).matches(anyString(), anyString());
         verify(accessTokens, never()).generateToken(any(), any(), any());
+    }
+
+    @Test
+    void authenticationInfrastructureFailureDoesNotCountAsWrongPassword() {
+        when(authenticationManager.authenticate(any())).thenThrow(
+                new org.springframework.security.authentication.AuthenticationServiceException("unavailable"));
+        assertThatThrownBy(() -> authService.login("alice", "Passw0rd", null))
+                .isInstanceOf(org.springframework.security.authentication.AuthenticationServiceException.class);
+        verify(attempts, never()).recordFailure(anyString());
+        verify(attempts, never()).clearFailures(anyString());
+        verify(sessions, never()).create(any(), org.mockito.ArgumentMatchers.anyLong(), any());
+    }
+
+    @Test
+    void cooldownRejectsBeforePasswordVerificationOrSessionReplacement() {
+        org.mockito.Mockito.doThrow(new com.campushub.common.error.LoginRateLimitException(60))
+                .when(attempts).checkAccount(anyString());
+        assertThatThrownBy(() -> authService.login("alice", "Passw0rd", "previous"))
+                .isInstanceOf(com.campushub.common.error.LoginRateLimitException.class);
+        verify(authenticationManager, never()).authenticate(any());
+        verify(sessions, never()).revoke(any());
+        verify(sessions, never()).create(any(), org.mockito.ArgumentMatchers.anyLong(), any());
     }
 }

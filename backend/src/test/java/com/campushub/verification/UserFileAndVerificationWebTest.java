@@ -41,6 +41,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @org.springframework.context.annotation.Import({com.campushub.config.SecurityConfig.class, com.campushub.user.SessionCookie.class})
 @WebMvcTest(controllers = {UserController.class, AdminVerificationReviewController.class, VerificationController.class})
 class UserFileAndVerificationWebTest {
+    @MockitoBean private com.campushub.user.LoginAttemptStore loginAttempts;
+
 
     @Autowired
     private MockMvc mockMvc;

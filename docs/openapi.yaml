@@ -696,6 +696,24 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Too Many Requests
+          headers:
+            Retry-After:
+              description: 再次尝试登录前应等待的整数秒数
+              required: true
+              schema:
+                type: integer
+                format: int64
+                minimum: 1
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
         "500":
           content:
             application/json:
@@ -5496,6 +5514,7 @@ components:
           - VALIDATION_FAILED
           - AUTHENTICATION_REQUIRED
           - INVALID_CREDENTIALS
+          - LOGIN_RATE_LIMITED
           - ACCESS_DENIED
           - CSRF_VALIDATION_FAILED
           - AUTH_SERVICE_UNAVAILABLE

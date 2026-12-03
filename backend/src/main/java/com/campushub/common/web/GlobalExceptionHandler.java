@@ -4,6 +4,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
+import com.campushub.common.error.LoginRateLimitException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +26,13 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+    @ExceptionHandler(LoginRateLimitException.class)
+    public ResponseEntity<Object> handleLoginRateLimit(LoginRateLimitException ex, HttpServletRequest request) {
+        return ResponseEntity.status(ex.getErrorCode().getHttpStatus())
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(ex.getRetryAfterSeconds()))
+                .body(ErrorResponse.of(ex.getErrorCode(), ex.getMessage(), RequestIdFilter.requestId(request)));
+    }
+
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Object> handleBusiness(BusinessException ex, HttpServletRequest request) {
         return ResponseEntity.status(ex.getErrorCode().getHttpStatus())

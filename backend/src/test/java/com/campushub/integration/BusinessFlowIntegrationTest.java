@@ -114,6 +114,7 @@ class BusinessFlowIntegrationTest {
     @Autowired PointService points;
     @Autowired EvaluationService evaluations;
     @Autowired EvaluationMapper evaluationRows;
+    @Autowired com.campushub.user.LoginAttemptStore loginAttempts;
     @MockitoSpyBean PointTransactionMapper ledger;
     @MockitoSpyBean VerificationReviewMapper reviewRows;
     private final List<Long> userIds = new ArrayList<>();
@@ -123,6 +124,24 @@ class BusinessFlowIntegrationTest {
         long id = register();
         jdbc.update("UPDATE users SET role = 'ADMIN' WHERE id = ?", id);
         admin = new CurrentUserContext(id, UserRole.ADMIN, AuthStatus.UNVERIFIED);
+    }
+
+    @Test
+    void databaseEquivalentUsernamesShareLoginFailureLimit() {
+        long id = register();
+        String name = jdbc.queryForObject("SELECT username FROM users WHERE id = ?", String.class, id);
+        try {
+            for (String variant : List.of(name, name.toUpperCase(java.util.Locale.ROOT), name + " ", name)) {
+                assertThatThrownBy(() -> auth.login(variant, "wrong", null))
+                        .isInstanceOf(org.springframework.security.authentication.BadCredentialsException.class);
+            }
+            assertThatThrownBy(() -> auth.login(name.toUpperCase(java.util.Locale.ROOT), "wrong", null))
+                    .isInstanceOf(com.campushub.common.error.LoginRateLimitException.class);
+            assertThatThrownBy(() -> auth.login(name, PASSWORD, null))
+                    .isInstanceOf(com.campushub.common.error.LoginRateLimitException.class);
+        } finally {
+            loginAttempts.clearFailures("user:" + id);
+        }
     }
 
     @AfterEach void cleanup() {

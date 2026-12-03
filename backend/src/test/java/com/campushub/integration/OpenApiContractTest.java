@@ -45,6 +45,7 @@ class OpenApiContractTest {
     @Autowired @Qualifier("requestMappingHandlerMapping")
     private RequestMappingHandlerMapping mappings;
     @MockitoBean private AuthService authService;
+    @MockitoBean private com.campushub.user.LoginAttemptStore loginAttempts;
     @MockitoBean private UserService userService;
     @MockitoBean private VerificationReviewService verificationReviewService;
     @MockitoBean private PickupService pickupService;
@@ -66,6 +67,11 @@ class OpenApiContractTest {
         assertThat(spec.at("/components/securitySchemes/bearerAuth/scheme").asText()).isEqualTo("bearer");
         assertThat(spec.at("/paths/~1auth~1refresh/post/parameters").toString()).contains("X-XSRF-TOKEN", "campushub-refresh");
         assertThat(spec.at("/components/schemas/LoginSession/properties/expiresIn/type").asText()).isEqualTo("integer");
+        assertThat(spec.at("/paths/~1auth~1login/post/responses/429/headers/Retry-After/schema/type").asText())
+                .isEqualTo("integer");
+        assertThat(spec.at("/paths/~1auth~1login/post/responses/429/headers/Retry-After/schema/minimum").asInt())
+                .isEqualTo(1);
+        assertThat(spec.at("/paths/~1auth~1refresh/post/responses/429").isMissingNode()).isTrue();
         Set<String> mappedOperations = new HashSet<>();
         mappings.getHandlerMethods().forEach((mapping, handler) -> {
             if (!handler.getBeanType().getPackageName().startsWith("com.campushub.")) return;

@@ -10,6 +10,7 @@ import com.campushub.notification.NotificationType;
 import com.campushub.user.AccessTokenService;
 import com.campushub.user.AuthService;
 import com.campushub.user.AuthStatus;
+import com.campushub.user.LoginAttemptStore;
 import com.campushub.user.RefreshCredential;
 import com.campushub.user.RefreshSessionStore;
 import com.campushub.user.SessionTokens;
@@ -19,9 +20,12 @@ import com.campushub.user.UserPrincipal;
 import com.campushub.user.UserRole;
 import com.campushub.user.dto.LoginSession;
 import java.time.Instant;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -46,6 +50,7 @@ public class AuthServiceImpl implements AuthService {
     private final AccessTokenService accessTokens;
     private final AuthenticationManager authenticationManager;
     private final RefreshSessionStore sessions;
+    private final LoginAttemptStore attempts;
     private final JwtProperties jwtProperties;
     private final SessionProperties sessionProperties;
     private final NotificationService notificationService;
@@ -81,8 +86,19 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public SessionTokens login(String username, String rawPassword, String previousRefreshToken) {
-        var authentication = authenticationManager.authenticate(
-                UsernamePasswordAuthenticationToken.unauthenticated(username, rawPassword));
+        // 以数据库识别出的账号归并限流，保持与用户名唯一索引的比较规则一致。
+        User account = userMapper.selectByUsername(username);
+        String subject = account == null ? "username:" + username.toLowerCase(Locale.ROOT) : "user:" + account.getId();
+        attempts.checkAccount(subject);
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(username, rawPassword));
+        } catch (BadCredentialsException exception) {
+            attempts.recordFailure(subject);
+            throw exception;
+        }
+        attempts.clearFailures(subject);
         var user = (UserPrincipal) authentication.getPrincipal();
         logout(previousRefreshToken);
         var credential = RefreshCredential.create();
