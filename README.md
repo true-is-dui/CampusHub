@@ -12,9 +12,9 @@
 
 ## 本地开发
 
-需要 Java 17、Node.js 20 和 MySQL 8.0；下面使用 Maven Wrapper 和 Docker Compose。命令从仓库根目录执行。
+需要 Java 17、Node.js 20、MySQL 8.0 和 Redis 8.2；下面使用 Maven Wrapper 和 Docker Compose。命令从仓库根目录执行。
 
-1. 复制 `deploy/dev/.env.example` 为同目录的 `.env`，按模板填写本机数据库配置，然后启动开发数据库：
+1. 复制 `deploy/dev/.env.example` 为同目录的 `.env`，填写 MySQL 与 Redis 密码，然后启动开发依赖：
 
    ```sh
    docker compose --env-file deploy/dev/.env -f deploy/dev/docker-compose.yml up -d
@@ -22,7 +22,7 @@
 
    初始化 SQL 和演示数据只在空数据卷首次启动时执行。已有数据库不会因为重启容器重新导入。演示账号与数据说明见[开发种子脚本](deploy/dev/mysql/init/02-seed-dev.sql)。
 
-2. 复制 `backend/src/main/resources/application-example.yaml` 为同目录的 `application-local.yaml`，填写本机数据库连接与独立 JWT 密钥，再启动后端：
+2. 复制 `backend/src/main/resources/application-example.yaml` 为同目录的 `application-local.yaml`，填写对应的 MySQL、Redis 连接与独立 JWT 密钥，再启动后端：
 
    ```sh
    cd backend
@@ -41,13 +41,13 @@
 
 ## 验证
 
-从仓库根目录创建临时 MySQL 并执行全部后端验证：
+从仓库根目录创建临时 MySQL、Redis 并执行全部后端验证：
 
 ```sh
-bash backend/test-mysql.sh
+bash backend/test-integration.sh
 ```
 
-脚本使用正式 Schema 初始化一次性测试库，分配临时端口，退出时删除容器；不读取私有数据库配置。CI 使用同一入口。可以追加 Maven 参数，例如 `bash backend/test-mysql.sh -Dtest=PickupExpiryTransactionTest -Djacoco.skip=true`。
+脚本使用正式 Schema 初始化一次性 MySQL，并启动独立 Redis；两者分配临时端口，退出时删除容器，不读取私有数据库配置。CI 使用同一入口。可以追加 Maven 参数，例如 `bash backend/test-integration.sh -Dtest=PickupExpiryTransactionTest -Djacoco.skip=true`。
 
 不需要数据库的快速验证，在 `backend/` 中运行：
 
@@ -57,7 +57,7 @@ bash backend/test-mysql.sh
 
 该命令运行单元测试、Web 层测试、OpenAPI 一致性检查和覆盖率检查。设置 `CAMPUSHUB_TEST_DB_URL`、`CAMPUSHUB_TEST_DB_USERNAME`、`CAMPUSHUB_TEST_DB_PASSWORD` 后，才会额外执行真实 MySQL 事务测试；未设置连接时这些测试跳过。事务测试需要以 [Schema](backend/src/main/resources/schema.sql) 初始化的独立测试库，会清理测试数据，不应连接日常开发或部署数据库。CI 提供隔离 MySQL 执行这些测试。
 
-真实 MySQL 测试覆盖注册、实名认证、发布、接单、完成与评价的业务链，以及并发审核、签到、扣分、接单、结算和事务回滚。Web 层测试负责输入、授权与响应契约。
+真实 MySQL 测试覆盖注册、实名认证、发布、接单、完成与评价的业务链，以及并发审核、签到、扣分、接单、结算和事务回滚。Redis 测试覆盖会话轮换、重放撤销、过期及并发退出；Web 层测试负责输入、授权与响应契约。
 
 前端在 `frontend/` 中运行：
 

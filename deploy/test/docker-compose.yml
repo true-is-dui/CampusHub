@@ -1,4 +1,22 @@
 services:
+  redis:
+    image: redis:8.2-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+      TZ: Asia/Shanghai
+    command: ["sh", "-c", 'exec redis-server /usr/local/etc/redis/redis.conf --requirepass "$$REDIS_PASSWORD"']
+    volumes:
+      - redis-data:/data
+      - ../redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - campushub-net-test
+
   mysql:
     image: mysql:8.0
     container_name: campushub-mysql-test
@@ -55,6 +73,9 @@ services:
       DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
       DB_USERNAME: ${MYSQL_USER}
       DB_PASSWORD: ${MYSQL_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      SESSION_COOKIE_SECURE: "false"
       JWT_SECRET: ${JWT_SECRET}
       FILE_STORAGE_ROOT: ${FILE_STORAGE_ROOT}
       TZ: Asia/Shanghai
@@ -63,6 +84,8 @@ services:
       - backend-file-root-test:${FILE_STORAGE_ROOT}
 
     depends_on:
+      redis:
+        condition: service_healthy
       mysql:
         condition: service_healthy
 
@@ -93,6 +116,7 @@ services:
       - campushub-net-test
 
 volumes:
+  redis-data:
   mysql-data-test:
   backend-file-root-test:
 

@@ -1,6 +1,24 @@
 name: campushub-prod
 
 services:
+  redis:
+    image: redis:8.2-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+      TZ: Asia/Shanghai
+    command: ["sh", "-c", 'exec redis-server /usr/local/etc/redis/redis.conf --requirepass "$$REDIS_PASSWORD"']
+    volumes:
+      - redis-data:/data
+      - ../redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - default
+
   frontend:
     image: ${FRONTEND_IMAGE}
     restart: unless-stopped
@@ -21,9 +39,14 @@ services:
       DB_URL: jdbc:mysql://campushub-mysql:3306/campushub?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
       DB_USERNAME: campushub
       DB_PASSWORD: ${MYSQL_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
       FILE_STORAGE_ROOT: /app/uploads
       TZ: Asia/Shanghai
+    depends_on:
+      redis:
+        condition: service_healthy
     volumes:
       - uploads:/app/uploads
     networks:
@@ -37,6 +60,7 @@ services:
       start_period: 60s
 
 volumes:
+  redis-data:
   uploads:
 
 networks:
