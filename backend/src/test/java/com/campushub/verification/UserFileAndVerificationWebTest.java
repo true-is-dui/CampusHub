@@ -105,11 +105,25 @@ class UserFileAndVerificationWebTest {
     }
 
     @Test
+    void updateProfile_rejectsDisguisedImageBeforeSaving() throws Exception {
+        when(jwtDecoder.decode("VALID"))
+                .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.APPROVED));
+        mockMvc.perform(multipart("/users/me/profile")
+                        .file(new MockMultipartFile("avatar", "avatar.png", "image/png", "not an image".getBytes()))
+                        .header("Authorization", "Bearer VALID")
+                        .with(request -> { request.setMethod("PUT"); return request; }))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[?(@.field == 'avatar')].message").isNotEmpty());
+        verifyNoInteractions(userService);
+    }
+
+    @Test
     void updateProfile_acceptsMultipartPut() throws Exception {
         when(jwtDecoder.decode("VALID"))
                 .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.APPROVED));
         MockMultipartFile avatar = new MockMultipartFile(
-                "avatar", "avatar.png", "image/png", new byte[]{1});
+                "avatar", "avatar.png", "image/png", com.campushub.file.TestImages.bytes("png"));
         MockMultipartHttpServletRequestBuilder request = multipart("/users/me/profile");
         request.file(avatar)
                 .param("nickname", "alice")
@@ -185,7 +199,7 @@ class UserFileAndVerificationWebTest {
         when(verificationReviewService.submitVerification(eq(7L), eq("20260001"), eq("张三"), any()))
                 .thenReturn(new VerificationSubmitResponse(AuthStatus.REVIEWING));
         MockMultipartFile image = new MockMultipartFile(
-                "verificationImage", "card.jpg", "image/jpeg", new byte[]{1});
+                "verificationImage", "card.jpg", "image/jpeg", com.campushub.file.TestImages.bytes("jpeg"));
 
         mockMvc.perform(multipart("/users/me/verification")
                         .file(image)

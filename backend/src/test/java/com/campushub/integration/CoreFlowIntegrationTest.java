@@ -117,7 +117,7 @@ class CoreFlowIntegrationTest {
 
         mockMvc.perform(multipart("/pickup-requests")
                         .file(new org.springframework.mock.web.MockMultipartFile(
-                                "pickupCredential", "pickup.png", "image/png", new byte[]{1, 2, 3}))
+                                "pickupCredential", "pickup.png", "image/png", com.campushub.file.TestImages.bytes("png")))
                         .param("campus", "XIANLIN")
                         .param("pickupLocation", "菜鸟驿站")
                         .param("deliveryLocation", "教学楼A")
@@ -142,7 +142,7 @@ class CoreFlowIntegrationTest {
 
         mockMvc.perform(multipart("/pickup-requests/101/completion-proof")
                         .file(new org.springframework.mock.web.MockMultipartFile(
-                                "proofImage", "proof.png", "image/png", new byte[]{9, 9, 9}))
+                                "proofImage", "proof.png", "image/png", com.campushub.file.TestImages.bytes("png")))
                         .header("Authorization", "Bearer " + acceptorToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("SUCCESS"));
@@ -157,7 +157,7 @@ class CoreFlowIntegrationTest {
     void abnormalFlow_publishWithoutLogin_returns401() throws Exception {
         mockMvc.perform(multipart("/pickup-requests")
                         .file(new org.springframework.mock.web.MockMultipartFile(
-                                "pickupCredential", "pickup.png", "image/png", new byte[]{1}))
+                                "pickupCredential", "pickup.png", "image/png", com.campushub.file.TestImages.bytes("png")))
                         .param("campus", "XIANLIN")
                         .param("pickupLocation", "A")
                         .param("deliveryLocation", "B")
@@ -174,7 +174,7 @@ class CoreFlowIntegrationTest {
 
         mockMvc.perform(multipart("/pickup-requests")
                         .file(new org.springframework.mock.web.MockMultipartFile(
-                                "pickupCredential", "pickup.png", "image/png", new byte[]{1}))
+                                "pickupCredential", "pickup.png", "image/png", com.campushub.file.TestImages.bytes("png")))
                         .param("campus", "XIANLIN")
                         .param("pickupLocation", "A")
                         .param("deliveryLocation", "B")

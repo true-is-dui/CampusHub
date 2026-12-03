@@ -134,7 +134,7 @@ class PickupModuleWebTest {
     void publish_validatesRewardFields(String rewardType, String rewardAmount,
                                       int expectedStatus, String errorField) throws Exception {
         var request = multipart("/pickup-requests")
-                        .file(new MockMultipartFile("pickupCredential", "pickup.png", "image/png", new byte[]{1}))
+                        .file(new MockMultipartFile("pickupCredential", "pickup.png", "image/png", com.campushub.file.TestImages.bytes("png")))
                         .param("campus", "XIANLIN")
                         .param("pickupLocation", "快递站")
                         .param("deliveryLocation", "宿舍楼")

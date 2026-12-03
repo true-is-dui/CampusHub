@@ -39,7 +39,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -99,8 +98,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class BusinessFlowIntegrationTest {
     private static final String PASSWORD = "TestPass123";
-    private static final byte[] PNG = Base64.getDecoder().decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=");
+    private static final byte[] PNG = com.campushub.file.TestImages.bytes("png");
     @TempDir static Path uploads;
     @DynamicPropertySource static void files(DynamicPropertyRegistry properties) {
         properties.add("file.storage.root", uploads::toString);
