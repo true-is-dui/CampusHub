@@ -15,6 +15,6 @@ public interface PointTransactionMapper extends BaseMapper<PointTransaction> {
         return selectPage(page, Wrappers.<PointTransaction>lambdaQuery()
                 .eq(PointTransaction::getUserId, userId)
                 .eq(type != null, PointTransaction::getType, type)
-                .orderByDesc(PointTransaction::getCreatedAt));
+                .orderByDesc(PointTransaction::getCreatedAt, PointTransaction::getId));
     }
 }

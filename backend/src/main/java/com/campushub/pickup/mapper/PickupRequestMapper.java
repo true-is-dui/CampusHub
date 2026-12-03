@@ -24,7 +24,7 @@ public interface PickupRequestMapper extends BaseMapper<PickupRequest> {
                 .gt(PickupRequest::getAcceptDeadline, now)
                 .eq(campus != null, PickupRequest::getCampus, campus)
                 .eq(rewardType != null, PickupRequest::getRewardType, rewardType)
-                .orderByDesc(PickupRequest::getCreatedAt));
+                .orderByDesc(PickupRequest::getCreatedAt, PickupRequest::getId));
     }
 
     default List<PickupRequest> selectExpiredCandidates(LocalDateTime now, int limit) {
@@ -40,7 +40,7 @@ public interface PickupRequestMapper extends BaseMapper<PickupRequest> {
         return selectPage(page, Wrappers.<PickupRequest>lambdaQuery()
                 .eq(role == PickupParticipantRole.PUBLISHER ? PickupRequest::getPublisherId : PickupRequest::getAcceptorId, userId)
                 .eq(status != null, PickupRequest::getStatus, status)
-                .orderByDesc(PickupRequest::getCreatedAt));
+                .orderByDesc(PickupRequest::getCreatedAt, PickupRequest::getId));
     }
 
     @Select("SELECT * FROM pickup_requests WHERE id = #{pickupId} FOR UPDATE")

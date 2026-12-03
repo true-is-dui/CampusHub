@@ -16,7 +16,7 @@ public interface EvaluationMapper extends BaseMapper<Evaluation> {
 
     default Page<Evaluation> selectReceivedPage(Page<Evaluation> page, Long userId) {
         return selectPage(page, Wrappers.<Evaluation>lambdaQuery()
-                .eq(Evaluation::getRevieweeId, userId).orderByDesc(Evaluation::getCreatedAt));
+                .eq(Evaluation::getRevieweeId, userId).orderByDesc(Evaluation::getCreatedAt, Evaluation::getId));
     }
 
     default Evaluation selectReceivedForPickup(Long pickupId, Long userId) {
@@ -28,7 +28,7 @@ public interface EvaluationMapper extends BaseMapper<Evaluation> {
     default List<Evaluation> selectForPickup(Long pickupId) {
         return selectList(Wrappers.<Evaluation>lambdaQuery()
                 .eq(Evaluation::getBusinessType, BusinessType.PICKUP_REQUEST)
-                .eq(Evaluation::getBusinessId, pickupId).orderByAsc(Evaluation::getCreatedAt));
+                .eq(Evaluation::getBusinessId, pickupId).orderByAsc(Evaluation::getCreatedAt, Evaluation::getId));
     }
 
     default long countByReviewer(Long pickupId, Long reviewerId) {

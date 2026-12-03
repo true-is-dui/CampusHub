@@ -20,7 +20,7 @@ public interface VerificationReviewMapper extends BaseMapper<VerificationReview>
     default Page<VerificationReview> selectReviewPage(Page<VerificationReview> page, ReviewStatus status) {
         return selectPage(page, Wrappers.<VerificationReview>lambdaQuery()
                 .eq(status != null, VerificationReview::getStatus, status)
-                .orderByDesc(VerificationReview::getCreatedAt));
+                .orderByDesc(VerificationReview::getCreatedAt, VerificationReview::getId));
     }
 
     int updatePendingReview(@Param("review") VerificationReview review);

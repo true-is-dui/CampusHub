@@ -538,7 +538,8 @@ class BusinessFlowIntegrationTest {
         long publisher = certified(), other = certified();
         long first = publish(publisher, 10), second = publish(publisher, 10);
         long expired = publish(publisher, 10), differentCampus = publish(other, 10);
-        jdbc.update("UPDATE pickup_requests SET created_at = ? WHERE id = ?", LocalDateTime.now().minusMinutes(2), first);
+        jdbc.update("UPDATE pickup_requests SET created_at = ? WHERE id IN (?, ?)",
+                LocalDateTime.now().minusMinutes(2).withNano(0), first, second);
         jdbc.update("UPDATE pickup_requests SET accept_deadline = ? WHERE id = ?", LocalDateTime.now().minusMinutes(1), expired);
         jdbc.update("UPDATE pickup_requests SET campus = 'GULOU' WHERE id = ?", differentCampus);
         PageQuery page = new PageQuery();
