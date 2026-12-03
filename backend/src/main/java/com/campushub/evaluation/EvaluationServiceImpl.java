@@ -42,7 +42,7 @@ import java.util.stream.Collectors;
  * 应用层先 {@code selectCount} 预检 + 兜底 {@link DuplicateKeyException}（并发下两请求同时通过预检时）。
  *
  * <p>被评价人不信任前端传入：由 {@link PickupService#queryPickupEvaluationContext} 取发布方/接单方/状态，
- * 据当前用户推导（我是发布方→评接单方，反之亦然）。好评率动态聚合、不缓存（DB 设计 §5.1）。
+ * 据当前用户推导（我是发布方→评接单方，反之亦然）。数据库按角色汇总评价等级计数，业务层计算好评率。
  */
 @Service
 @RequiredArgsConstructor
@@ -129,12 +129,12 @@ public class EvaluationServiceImpl implements EvaluationService {
 
     @Override
     public RatingSummary queryUserRatingSummary(Long userId) {
-        List<Evaluation> received = evaluationMapper.selectReceivedRatings(userId);
+        List<RatingCounts> counts = evaluationMapper.selectReceivedRatingCounts(userId);
 
         return RatingSummary.builder()
                 .userId(userId)
-                .publisherRoleSummary(aggregate(received, PickupParticipantRole.PUBLISHER))
-                .acceptorRoleSummary(aggregate(received, PickupParticipantRole.ACCEPTOR))
+                .publisherRoleSummary(summarize(counts, PickupParticipantRole.PUBLISHER))
+                .acceptorRoleSummary(summarize(counts, PickupParticipantRole.ACCEPTOR))
                 .build();
     }
 
@@ -253,30 +253,16 @@ public class EvaluationServiceImpl implements EvaluationService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
-    /** 按角色聚合好评率：分母为 0 时各计数为 0、positiveRate 为 0.0。 */
-    private RatingRoleSummary aggregate(List<Evaluation> received, PickupParticipantRole role) {
-        int good = 0;
-        int neutral = 0;
-        int bad = 0;
-        for (Evaluation e : received) {
-            if (e.getRevieweeRole() != role) {
-                continue;
-            }
-            if (e.getRatingLevel() == RatingLevel.GOOD) {
-                good++;
-            } else if (e.getRatingLevel() == RatingLevel.NEUTRAL) {
-                neutral++;
-            } else if (e.getRatingLevel() == RatingLevel.BAD) {
-                bad++;
-            }
-        }
-        int total = good + neutral + bad;
-        double positiveRate = total == 0 ? 0.0 : (double) good / total;
+    private RatingRoleSummary summarize(List<RatingCounts> counts, PickupParticipantRole role) {
+        RatingCounts count = counts.stream().filter(item -> item.role() == role).findFirst()
+                .orElse(new RatingCounts(role, 0, 0, 0));
+        int total = count.positiveCount() + count.neutralCount() + count.negativeCount();
+        double positiveRate = total == 0 ? 0.0 : (double) count.positiveCount() / total;
         return RatingRoleSummary.builder()
                 .revieweeRoleInBusiness(role)
-                .positiveCount(good)
-                .neutralCount(neutral)
-                .negativeCount(bad)
+                .positiveCount(count.positiveCount())
+                .neutralCount(count.neutralCount())
+                .negativeCount(count.negativeCount())
                 .totalCount(total)
                 .positiveRate(positiveRate)
                 .build();

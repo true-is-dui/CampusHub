@@ -10,11 +10,7 @@ import java.util.List;
 @Mapper
 public interface EvaluationMapper extends BaseMapper<Evaluation> {
 
-    default List<Evaluation> selectReceivedRatings(Long userId) {
-        return selectList(Wrappers.<Evaluation>lambdaQuery()
-                .select(Evaluation::getRevieweeRole, Evaluation::getRatingLevel)
-                .eq(Evaluation::getRevieweeId, userId));
-    }
+    List<RatingCounts> selectReceivedRatingCounts(Long userId);
 
     default Page<Evaluation> selectReceivedPage(Page<Evaluation> page, Long userId) {
         return selectPage(page, Wrappers.<Evaluation>lambdaQuery()

@@ -225,13 +225,11 @@ class EvaluationServiceImplTest {
     // ---------------- 好评率聚合 ----------------
 
     @Test
-    void ratingSummary_aggregatesByRoleAndLevel() {
+    void ratingSummary_calculatesRatesFromRoleCounts() {
         // 用户 9L：作为接单方收到 2 好评 + 1 差评；作为发布方收到 1 中评。
-        when(evaluationMapper.selectReceivedRatings(any())).thenReturn(List.of(
-                eval(PickupParticipantRole.ACCEPTOR, RatingLevel.GOOD),
-                eval(PickupParticipantRole.ACCEPTOR, RatingLevel.GOOD),
-                eval(PickupParticipantRole.ACCEPTOR, RatingLevel.BAD),
-                eval(PickupParticipantRole.PUBLISHER, RatingLevel.NEUTRAL)));
+        when(evaluationMapper.selectReceivedRatingCounts(9L)).thenReturn(List.of(
+                new RatingCounts(PickupParticipantRole.ACCEPTOR, 2, 0, 1),
+                new RatingCounts(PickupParticipantRole.PUBLISHER, 0, 1, 0)));
 
         RatingSummary summary = evaluationService.queryUserRatingSummary(9L);
 
@@ -248,7 +246,7 @@ class EvaluationServiceImplTest {
 
     @Test
     void ratingSummary_noEvaluations_zeroRate() {
-        when(evaluationMapper.selectReceivedRatings(any())).thenReturn(List.of());
+        when(evaluationMapper.selectReceivedRatingCounts(9L)).thenReturn(List.of());
 
         RatingSummary summary = evaluationService.queryUserRatingSummary(9L);
 
@@ -338,10 +336,4 @@ class EvaluationServiceImplTest {
                 .extracting("errorCode").isEqualTo(ErrorCode.ACCESS_DENIED);
     }
 
-    private Evaluation eval(PickupParticipantRole role, RatingLevel level) {
-        Evaluation e = new Evaluation();
-        e.setRevieweeRole(role);
-        e.setRatingLevel(level);
-        return e;
-    }
 }

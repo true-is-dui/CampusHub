@@ -22,6 +22,8 @@ import com.campushub.point.PointTransactionMapper;
 import com.campushub.verification.VerificationReviewMapper;
 import com.campushub.user.AuthService;
 import com.campushub.evaluation.EvaluationService;
+import com.campushub.evaluation.EvaluationMapper;
+import com.campushub.pickup.PickupParticipantRole;
 import com.campushub.pickup.PickupService;
 import com.campushub.point.PointService;
 import com.campushub.user.UserService;
@@ -111,6 +113,7 @@ class BusinessFlowIntegrationTest {
     @Autowired PickupService pickups;
     @Autowired PointService points;
     @Autowired EvaluationService evaluations;
+    @Autowired EvaluationMapper evaluationRows;
     @MockitoSpyBean PointTransactionMapper ledger;
     @MockitoSpyBean VerificationReviewMapper reviewRows;
     private final List<Long> userIds = new ArrayList<>();
@@ -460,6 +463,54 @@ class BusinessFlowIntegrationTest {
         assertThat(current.getCollege()).isNull();
         assertThat(current.getContact()).isNull();
         assertThatThrownBy(() -> points.checkIn(id)).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void ratingSummaryAggregatesOnlyTheRequestedUserAndKeepsMissingRolesAtZero() {
+        long target = register();
+        long reviewer = register();
+        long other = register();
+        assertThat(evaluationRows.selectReceivedRatingCounts(target)).isEmpty();
+        var empty = evaluations.queryUserRatingSummary(target);
+        for (var role : List.of(empty.getPublisherRoleSummary(), empty.getAcceptorRoleSummary())) {
+            assertThat(role.getPositiveCount()).isZero();
+            assertThat(role.getNeutralCount()).isZero();
+            assertThat(role.getNegativeCount()).isZero();
+            assertThat(role.getTotalCount()).isZero();
+            assertThat(role.getPositiveRate()).isZero();
+        }
+
+        String insert = """
+                INSERT INTO evaluations (business_id, reviewer_id, reviewee_id, reviewee_role, rating_level, content)
+                VALUES (?, ?, ?, ?, ?, 'rating summary fixture')
+                """;
+        jdbc.batchUpdate(insert, List.of(
+                new Object[]{1L, reviewer, target, "ACCEPTOR", "GOOD"},
+                new Object[]{2L, reviewer, target, "ACCEPTOR", "GOOD"},
+                new Object[]{3L, reviewer, target, "ACCEPTOR", "BAD"},
+                new Object[]{4L, reviewer, other, "PUBLISHER", "GOOD"}));
+        assertThat(evaluationRows.selectReceivedRatingCounts(target)).singleElement().satisfies(count -> {
+            assertThat(count.role()).isEqualTo(PickupParticipantRole.ACCEPTOR);
+            assertThat(count.positiveCount()).isEqualTo(2);
+            assertThat(count.neutralCount()).isZero();
+            assertThat(count.negativeCount()).isEqualTo(1);
+        });
+        var oneRole = evaluations.queryUserRatingSummary(target);
+        assertThat(oneRole.getPublisherRoleSummary().getRevieweeRoleInBusiness()).isEqualTo(PickupParticipantRole.PUBLISHER);
+        assertThat(oneRole.getPublisherRoleSummary().getTotalCount()).isZero();
+        assertThat(oneRole.getPublisherRoleSummary().getPositiveRate()).isZero();
+        assertThat(oneRole.getAcceptorRoleSummary().getTotalCount()).isEqualTo(3);
+        assertThat(oneRole.getAcceptorRoleSummary().getPositiveRate()).isEqualTo(2.0 / 3.0);
+
+        jdbc.update(insert, 5L, reviewer, target, "PUBLISHER", "NEUTRAL");
+        assertThat(evaluationRows.selectReceivedRatingCounts(target)).hasSize(2);
+        var bothRoles = evaluations.queryUserRatingSummary(target);
+        assertThat(bothRoles.getPublisherRoleSummary().getPositiveCount()).isZero();
+        assertThat(bothRoles.getPublisherRoleSummary().getNeutralCount()).isEqualTo(1);
+        assertThat(bothRoles.getPublisherRoleSummary().getNegativeCount()).isZero();
+        assertThat(bothRoles.getPublisherRoleSummary().getTotalCount()).isEqualTo(1);
+        assertThat(bothRoles.getPublisherRoleSummary().getPositiveRate()).isZero();
+        assertThat(bothRoles.getAcceptorRoleSummary().getPositiveRate()).isEqualTo(2.0 / 3.0);
     }
 
     private long register() {
