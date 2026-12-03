@@ -4,15 +4,7 @@ import com.campushub.user.AuthStatus;
 import com.campushub.user.UserRole;
 import lombok.Getter;
 
-/**
- * 当前登录用户上下文，对应 {@code class_design.md} 中的 CurrentUserContext。
- *
- * <p>由 JWT 拦截器解析 Token 后生成并放入请求，再经 {@code @CurrentUser} 注入到
- * Controller 方法参数。业务服务只从这里读取身份，<b>不信任前端传入的用户 ID</b>，
- * 以此杜绝越权伪造。
- *
- * <p>不可变值对象：三个字段均为 {@code final}，构造后不可改，天然线程安全。
- */
+/** Spring Security 中的业务身份，通过 AuthenticationPrincipal 注入 Controller。 */
 @Getter
 public class CurrentUserContext {
 

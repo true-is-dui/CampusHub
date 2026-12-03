@@ -1,35 +1,41 @@
 package com.campushub.user.impl;
 
+import com.campushub.common.CurrentUserContext;
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
-import com.campushub.user.dto.LoginSession;
-import com.campushub.user.User;
-import com.campushub.user.AuthStatus;
-import com.campushub.notification.NotificationType;
-import com.campushub.user.UserRole;
-import com.campushub.user.UserMapper;
-import com.campushub.security.JwtUtil;
-import com.campushub.user.AuthService;
+import com.campushub.config.JwtProperties;
+import com.campushub.config.SessionProperties;
 import com.campushub.notification.NotificationService;
+import com.campushub.notification.NotificationType;
+import com.campushub.user.AccessTokenService;
+import com.campushub.user.AuthService;
+import com.campushub.user.AuthStatus;
+import com.campushub.user.RefreshCredential;
+import com.campushub.user.RefreshSessionStore;
+import com.campushub.user.SessionTokens;
+import com.campushub.user.User;
+import com.campushub.user.UserMapper;
+import com.campushub.user.UserPrincipal;
+import com.campushub.user.UserRole;
+import com.campushub.user.dto.LoginSession;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * {@link AuthService} 实现：注册与登录。
+ * 账号注册与令牌会话管理。
  *
  * <p>注册：先查用户名是否占用（{@code selectCount} 只问存在性，不取整行），命中即抛
  * 409；并发下两个请求同时通过预检时，由 users 表唯一约束 {@code uk_users_username}
  * 兜底，捕获 {@link DuplicateKeyException} 同样翻成 409。密码以 BCrypt 加盐哈希存储。
  *
- * <p>登录：用户名查用户，再用 {@link PasswordEncoder#matches} 比对密码哈希。无论
- * "用户不存在"还是"密码不符"，都返回同一个 401 + {@code INVALID_CREDENTIALS}，
- * 不区分两者以避免账号枚举攻击。校验通过后由 {@link JwtUtil} 签发携带身份快照的令牌。
- *
- * <p>依赖通过 Lombok {@code @RequiredArgsConstructor} 生成的构造器注入（final 字段），
- * 注入的是接口/Bean 类型，便于测试替换为 mock。
+ * <p>AuthenticationManager 校验登录凭据；认证成功后创建刷新会话并签发访问令牌。
+ * 刷新会话轮换时读取当前用户身份，退出时撤销对应会话。
  */
 @Service
 @RequiredArgsConstructor
@@ -37,7 +43,11 @@ public class AuthServiceImpl implements AuthService {
 
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
-    private final JwtUtil jwtUtil;
+    private final AccessTokenService accessTokens;
+    private final AuthenticationManager authenticationManager;
+    private final RefreshSessionStore sessions;
+    private final JwtProperties jwtProperties;
+    private final SessionProperties sessionProperties;
     private final NotificationService notificationService;
 
     @Override
@@ -70,13 +80,41 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public LoginSession login(String username, String rawPassword) {
-        User user = userMapper.selectByUsername(username);
-        // 用户不存在与密码错误返回一致的错误，避免账号枚举
-        if (user == null || !passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
-            throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
-        }
-        String token = jwtUtil.generateToken(user.getId(), user.getRole(), user.getAuthStatus());
-        return new LoginSession(token);
+    public SessionTokens login(String username, String rawPassword, String previousRefreshToken) {
+        var authentication = authenticationManager.authenticate(
+                UsernamePasswordAuthenticationToken.unauthenticated(username, rawPassword));
+        var user = (UserPrincipal) authentication.getPrincipal();
+        logout(previousRefreshToken);
+        var credential = RefreshCredential.create();
+        Instant expiresAt = Instant.now().plus(sessionProperties.getLifetime());
+        sessions.create(credential, user.getCurrentUserId(), expiresAt);
+        return tokens(user, credential, expiresAt);
     }
+
+    @Override
+    public SessionTokens refresh(String refreshToken) {
+        var previous = RefreshCredential.parse(refreshToken);
+        if (previous == null) throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
+        var next = RefreshCredential.next(previous.sessionId());
+        var session = sessions.rotate(previous, next);
+        User user = userMapper.selectById(session.userId());
+        if (user == null) {
+            sessions.revoke(next);
+            throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
+        }
+        return tokens(new CurrentUserContext(user.getId(), user.getRole(), user.getAuthStatus()), next, session.expiresAt());
+    }
+
+    @Override
+    public void logout(String refreshToken) {
+        var credential = RefreshCredential.parse(refreshToken);
+        if (credential != null) sessions.revoke(credential);
+    }
+
+    private SessionTokens tokens(CurrentUserContext user, RefreshCredential credential, Instant expiresAt) {
+        var access = new LoginSession(accessTokens.generateToken(user.getCurrentUserId(), user.getRole(), user.getAuthStatus()),
+                jwtProperties.getExpiration().toSeconds());
+        return new SessionTokens(access, credential.value(), expiresAt);
+    }
+
 }

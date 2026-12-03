@@ -9,7 +9,7 @@ import com.campushub.verification.dto.VerificationReviewSummary;
 import com.campushub.verification.dto.VerificationSubmitResponse;
 import com.campushub.user.AuthStatus;
 import com.campushub.user.UserRole;
-import com.campushub.security.JwtUtil;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import com.campushub.file.StoredFileContent;
 import com.campushub.user.UserService;
 import org.junit.jupiter.api.Test;
@@ -38,6 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@org.springframework.context.annotation.Import({com.campushub.config.SecurityConfig.class, com.campushub.user.SessionCookie.class})
 @WebMvcTest(controllers = {UserController.class, AdminVerificationReviewController.class, VerificationController.class})
 class UserFileAndVerificationWebTest {
 
@@ -57,12 +58,12 @@ class UserFileAndVerificationWebTest {
     @MockitoBean
     private com.campushub.point.PointService pointService;
     @MockitoBean
-    private JwtUtil jwtUtil;
+    private JwtDecoder jwtDecoder;
 
     @Test
     void emptyProfileUpdateReturnsAnObjectValidationError() throws Exception {
-        when(jwtUtil.parse("VALID"))
-                .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
+        when(jwtDecoder.decode("VALID"))
+                .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.APPROVED));
         mockMvc.perform(multipart("/users/me/profile").header("Authorization", "Bearer VALID")
                         .with(request -> { request.setMethod("PUT"); return request; }))
                 .andExpect(status().isBadRequest())
@@ -74,8 +75,8 @@ class UserFileAndVerificationWebTest {
 
     @Test
     void invalidAvatarIsBoundToItsActualField() throws Exception {
-        when(jwtUtil.parse("VALID"))
-                .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
+        when(jwtDecoder.decode("VALID"))
+                .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.APPROVED));
         mockMvc.perform(multipart("/users/me/profile")
                         .file(new MockMultipartFile("avatar", "avatar.gif", "image/gif", new byte[]{1}))
                         .header("Authorization", "Bearer VALID")
@@ -88,8 +89,8 @@ class UserFileAndVerificationWebTest {
 
     @Test
     void invalidVerificationImageIsBoundToItsActualPart() throws Exception {
-        when(jwtUtil.parse("VALID"))
-                .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
+        when(jwtDecoder.decode("VALID"))
+                .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.APPROVED));
         mockMvc.perform(multipart("/users/me/verification")
                         .file(new MockMultipartFile("verificationImage", "proof.gif", "image/gif", new byte[]{1}))
                         .param("studentId", "20260001").param("realName", "小明")
@@ -102,8 +103,8 @@ class UserFileAndVerificationWebTest {
 
     @Test
     void updateProfile_acceptsMultipartPut() throws Exception {
-        when(jwtUtil.parse("VALID"))
-                .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
+        when(jwtDecoder.decode("VALID"))
+                .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.APPROVED));
         MockMultipartFile avatar = new MockMultipartFile(
                 "avatar", "avatar.png", "image/png", new byte[]{1});
         MockMultipartHttpServletRequestBuilder request = multipart("/users/me/profile");
@@ -123,8 +124,8 @@ class UserFileAndVerificationWebTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "   ", "\t\r\n", "\u3000", "\u2003", "\u00a0", "abcdefghijklmnopqrstu"})
     void updateProfile_rejectsInvalidNicknameBeforeSaving(String nickname) throws Exception {
-        when(jwtUtil.parse("VALID"))
-                .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
+        when(jwtDecoder.decode("VALID"))
+                .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.APPROVED));
 
         mockMvc.perform(multipart("/users/me/profile")
                         .param("nickname", nickname)
@@ -142,8 +143,8 @@ class UserFileAndVerificationWebTest {
     @ParameterizedTest
     @ValueSource(strings = {"小明", "  小明  ", "小 明", "abcdefghijklmnopqrst"})
     void updateProfile_acceptsValidNickname(String nickname) throws Exception {
-        when(jwtUtil.parse("VALID"))
-                .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
+        when(jwtDecoder.decode("VALID"))
+                .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.APPROVED));
 
         mockMvc.perform(multipart("/users/me/profile")
                         .param("nickname", nickname)
@@ -159,8 +160,8 @@ class UserFileAndVerificationWebTest {
 
     @Test
     void updateProfile_allowsOmittingNickname() throws Exception {
-        when(jwtUtil.parse("VALID"))
-                .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
+        when(jwtDecoder.decode("VALID"))
+                .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.APPROVED));
 
         mockMvc.perform(multipart("/users/me/profile")
                         .param("college", "软件学院")
@@ -176,8 +177,8 @@ class UserFileAndVerificationWebTest {
 
     @Test
     void submitVerification_returnsReviewing() throws Exception {
-        when(jwtUtil.parse("VALID"))
-                .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.UNVERIFIED));
+        when(jwtDecoder.decode("VALID"))
+                .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.UNVERIFIED));
         when(verificationReviewService.submitVerification(eq(7L), eq("20260001"), eq("张三"), any()))
                 .thenReturn(new VerificationSubmitResponse(AuthStatus.REVIEWING));
         MockMultipartFile image = new MockMultipartFile(
@@ -205,8 +206,8 @@ class UserFileAndVerificationWebTest {
 
     @Test
     void adminCanQueryVerificationReviews() throws Exception {
-        when(jwtUtil.parse("ADMIN"))
-                .thenReturn(new CurrentUserContext(99L, UserRole.ADMIN, AuthStatus.APPROVED));
+        when(jwtDecoder.decode("ADMIN"))
+                .thenReturn(com.campushub.security.TestJwt.identity(99L, UserRole.ADMIN, AuthStatus.APPROVED));
         when(verificationReviewService.queryReviews(any(), any(), any(PageQuery.class)))
                 .thenReturn(PageResult.of(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<VerificationReviewSummary>(1, 20, 0), List.of()));
 
@@ -219,8 +220,8 @@ class UserFileAndVerificationWebTest {
 
     @Test
     void adminHandleRejectValidatesBody() throws Exception {
-        when(jwtUtil.parse("ADMIN"))
-                .thenReturn(new CurrentUserContext(99L, UserRole.ADMIN, AuthStatus.APPROVED));
+        when(jwtDecoder.decode("ADMIN"))
+                .thenReturn(com.campushub.security.TestJwt.identity(99L, UserRole.ADMIN, AuthStatus.APPROVED));
 
         mockMvc.perform(post("/admin/verification-reviews/1/handle")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -237,8 +238,8 @@ class UserFileAndVerificationWebTest {
     @ParameterizedTest
     @ValueSource(strings = {"{\"result\":\"REJECT\"}", "{\"result\":\"REJECT\",\"reason\":\"   \"}"})
     void adminHandleRejectWithoutReason_locatesReasonField(String body) throws Exception {
-        when(jwtUtil.parse("ADMIN"))
-                .thenReturn(new CurrentUserContext(99L, UserRole.ADMIN, AuthStatus.APPROVED));
+        when(jwtDecoder.decode("ADMIN"))
+                .thenReturn(com.campushub.security.TestJwt.identity(99L, UserRole.ADMIN, AuthStatus.APPROVED));
 
         mockMvc.perform(post("/admin/verification-reviews/1/handle")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -254,8 +255,8 @@ class UserFileAndVerificationWebTest {
 
     @Test
     void adminCanLoadReviewImage() throws Exception {
-        when(jwtUtil.parse("ADMIN"))
-                .thenReturn(new CurrentUserContext(99L, UserRole.ADMIN, AuthStatus.APPROVED));
+        when(jwtDecoder.decode("ADMIN"))
+                .thenReturn(com.campushub.security.TestJwt.identity(99L, UserRole.ADMIN, AuthStatus.APPROVED));
         when(verificationReviewService.loadReviewImage(any(), eq(1L))).thenReturn(new StoredFileContent(
                 new ByteArrayResource(new byte[]{4, 5, 6}), "image/jpeg", 3L));
 
@@ -269,8 +270,8 @@ class UserFileAndVerificationWebTest {
     @ParameterizedTest
     @ValueSource(strings = {"{\"result\":\"APPROVE\"}", "{\"result\":\"REJECT\",\"reason\":\"材料不清晰\"}"})
     void adminHandle_acceptsValidReason(String body) throws Exception {
-        when(jwtUtil.parse("ADMIN"))
-                .thenReturn(new CurrentUserContext(99L, UserRole.ADMIN, AuthStatus.APPROVED));
+        when(jwtDecoder.decode("ADMIN"))
+                .thenReturn(com.campushub.security.TestJwt.identity(99L, UserRole.ADMIN, AuthStatus.APPROVED));
 
         mockMvc.perform(post("/admin/verification-reviews/1/handle")
                         .contentType(MediaType.APPLICATION_JSON)

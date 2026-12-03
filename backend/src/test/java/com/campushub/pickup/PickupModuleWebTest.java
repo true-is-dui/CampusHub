@@ -10,7 +10,7 @@ import com.campushub.user.dto.UserSummary;
 import com.campushub.user.AuthStatus;
 import com.campushub.evaluation.RatingLevel;
 import com.campushub.user.UserRole;
-import com.campushub.security.JwtUtil;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -36,8 +36,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * 代取模块 Web 层切片测试：验证路由、公开 / 受保护接口的鉴权拦截、参数校验与统一响应包装。
- * PickupService 与 JwtUtil 以 {@link MockitoBean} 替换，不连数据库。
+ * PickupService 与 JwtDecoder 以 {@link MockitoBean} 替换，不连数据库。
  */
+@org.springframework.context.annotation.Import({com.campushub.config.SecurityConfig.class, com.campushub.user.SessionCookie.class})
 @WebMvcTest(controllers = {PickupController.class, com.campushub.evaluation.PickupEvaluationController.class})
 class PickupModuleWebTest {
 
@@ -49,12 +50,12 @@ class PickupModuleWebTest {
     @MockitoBean
     private com.campushub.evaluation.EvaluationService evaluationService;
     @MockitoBean
-    private JwtUtil jwtUtil;
+    private JwtDecoder jwtDecoder;
 
     @BeforeEach
     void stubToken() {
-        when(jwtUtil.parse("VALID"))
-                .thenReturn(new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED));
+        when(jwtDecoder.decode("VALID"))
+                .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.APPROVED));
     }
 
     @Test

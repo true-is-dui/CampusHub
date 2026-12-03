@@ -1,4 +1,6 @@
 package com.campushub.common.web;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
@@ -27,6 +29,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<Object> handleBusiness(BusinessException ex, HttpServletRequest request) {
         return ResponseEntity.status(ex.getErrorCode().getHttpStatus())
                 .body(ErrorResponse.of(ex.getErrorCode(), ex.getMessage(), RequestIdFilter.requestId(request)));
+    }
+
+    @ExceptionHandler({BadCredentialsException.class,
+            UsernameNotFoundException.class})
+    public ResponseEntity<Object> handleCredentials(Exception ex, HttpServletRequest request) {
+        var code = ErrorCode.INVALID_CREDENTIALS;
+        return ResponseEntity.status(code.getHttpStatus()).body(
+                ErrorResponse.of(code, code.getDefaultMessage(), RequestIdFilter.requestId(request)));
     }
 
     @ExceptionHandler(Exception.class)

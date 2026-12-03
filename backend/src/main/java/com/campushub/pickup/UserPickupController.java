@@ -6,7 +6,7 @@ import com.campushub.common.PageResult;
 import com.campushub.common.web.ApiResponse;
 import com.campushub.common.web.RequestIdFilter;
 import com.campushub.pickup.dto.PickupSummary;
-import com.campushub.security.CurrentUser;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,7 +33,7 @@ public class UserPickupController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询本人代取记录")
     public ApiResponse<PageResult<PickupSummary>> myPickups(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @RequestParam PickupParticipantRole role,
             @RequestParam(required = false) PickupStatus status,
             @Valid PageQuery pageQuery,

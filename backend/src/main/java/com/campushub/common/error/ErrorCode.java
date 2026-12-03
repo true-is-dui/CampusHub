@@ -13,6 +13,8 @@ public enum ErrorCode {
     AUTHENTICATION_REQUIRED(HttpStatus.UNAUTHORIZED, "请登录后再操作"),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "用户名或密码错误"),
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "无权执行此操作"),
+    CSRF_VALIDATION_FAILED(HttpStatus.FORBIDDEN, "请求校验失败，请刷新页面后重试"),
+    AUTH_SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "登录服务暂时不可用，请稍后重试"),
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "请求的资源不存在"),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "该请求方式不受支持"),
     REQUEST_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "请求内容过大"),

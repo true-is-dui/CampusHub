@@ -29,7 +29,7 @@ public class JwtProperties {
 
     /**
      * Token 有效期。Spring Boot 支持 {@code 24h}、{@code 30m} 这类写法自动转 Duration。
-     * 配置缺省值为 24 小时。
+     * 配置缺省值为 15 分钟。
      */
-    private Duration expiration = Duration.ofHours(24);
+    private Duration expiration = Duration.ofMinutes(15);
 }

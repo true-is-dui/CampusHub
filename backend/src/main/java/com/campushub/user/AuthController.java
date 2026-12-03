@@ -8,45 +8,69 @@ import com.campushub.user.dto.RegisterRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * 认证接口：注册与登录。无需登录即可访问（白名单 {@code /auth/**}）。
- *
- * <p>Controller 只负责：触发 {@code @Valid} 入参校验、调用服务、用 {@link ApiResponse}
- * 包装成功响应。参数校验失败与业务异常由 {@code GlobalExceptionHandler} 统一翻译，
- * 此处不写任何错误处理分支。
- */
 @Tag(name = "账号")
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
 public class AuthController {
-
     private final AuthService authService;
+    private final SessionCookie cookie;
+    private final CookieCsrfTokenRepository csrfTokens;
 
-    /** 注册成功不签发 token，返回空 data，前端跳转登录页。 */
-    @PostMapping("/register")
-    @Operation(summary = "注册账号")
-    public ApiResponse<Void> register(
-            @Valid @RequestBody RegisterRequest request,
-            HttpServletRequest httpRequest) {
-        authService.register(request.getUsername(), request.getPassword());
-        return ApiResponse.ok(RequestIdFilter.requestId(httpRequest));
+    @GetMapping("/csrf")
+    @Operation(summary = "获取认证操作的 CSRF Cookie")
+    public ApiResponse<Void> csrf(HttpServletRequest request, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        return ApiResponse.ok(RequestIdFilter.requestId(request));
     }
 
-    /** 登录成功返回会话令牌；完整资料由前端携 token 调 GET /users/me 获取。 */
+    @PostMapping("/register")
+    @Operation(summary = "注册账号")
+    public ApiResponse<Void> register(@Valid @RequestBody RegisterRequest body, HttpServletRequest request) {
+        authService.register(body.getUsername(), body.getPassword());
+        return ApiResponse.ok(RequestIdFilter.requestId(request));
+    }
+
     @PostMapping("/login")
-    @Operation(summary = "登录并获取令牌")
-    public ApiResponse<LoginSession> login(
-            @Valid @RequestBody LoginRequest request,
-            HttpServletRequest httpRequest) {
-        LoginSession session = authService.login(request.getUsername(), request.getPassword());
-        return ApiResponse.ok(session, RequestIdFilter.requestId(httpRequest));
+    @Operation(summary = "登录并创建会话")
+    public ApiResponse<LoginSession> login(@Valid @RequestBody LoginRequest body,
+            @CookieValue(name = SessionCookie.NAME, required = false) String refreshToken,
+            HttpServletRequest request, HttpServletResponse response) {
+        var tokens = authService.login(body.getUsername(), body.getPassword(), refreshToken);
+        csrfTokens.saveToken(null, request, response);
+        cookie.write(response, tokens);
+        return ApiResponse.ok(tokens.access(), RequestIdFilter.requestId(request));
+    }
+
+    @PostMapping("/refresh")
+    @Operation(summary = "轮换刷新凭据并签发访问令牌")
+    public ApiResponse<LoginSession> refresh(
+            @CookieValue(name = SessionCookie.NAME, required = false) String refreshToken,
+            HttpServletRequest request, HttpServletResponse response) {
+        var tokens = authService.refresh(refreshToken);
+        cookie.write(response, tokens);
+        return ApiResponse.ok(tokens.access(), RequestIdFilter.requestId(request));
+    }
+
+    @PostMapping("/logout")
+    @Operation(summary = "撤销当前登录会话")
+    public ApiResponse<Void> logout(
+            @CookieValue(name = SessionCookie.NAME, required = false) String refreshToken,
+            HttpServletRequest request, HttpServletResponse response) {
+        authService.logout(refreshToken);
+        cookie.clear(response);
+        csrfTokens.saveToken(null, request, response);
+        return ApiResponse.ok(RequestIdFilter.requestId(request));
     }
 }

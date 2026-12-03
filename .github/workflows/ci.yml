@@ -47,8 +47,8 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: Verify backend including MySQL transaction tests
-        run: bash backend/test-mysql.sh
+      - name: Verify backend including MySQL and Redis integration tests
+        run: bash backend/test-integration.sh
       - name: Save verified backend artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.backend_image == 'true'
         uses: actions/upload-artifact@v7
@@ -99,7 +99,7 @@ jobs:
           # GitHub 已支持 queue: max，actionlint 1.7.12 尚未识别该字段。
           go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 \
             -ignore '^unexpected key "queue" for "concurrency" section\.'
-          shellcheck .github/scripts/deploy.sh deploy/prod/init-database.sh backend/test-mysql.sh
+          shellcheck .github/scripts/deploy.sh deploy/prod/init-database.sh backend/test-integration.sh
       - name: Validate Compose files with example configuration
         run: |
           for environment in dev test prod; do

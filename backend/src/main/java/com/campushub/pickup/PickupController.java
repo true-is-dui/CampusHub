@@ -15,7 +15,7 @@ import com.campushub.pickup.dto.PickupCreateRequest;
 import com.campushub.pickup.dto.PickupCreateResult;
 import com.campushub.pickup.dto.PickupRequestDetail;
 import com.campushub.pickup.dto.PickupRequestSummary;
-import com.campushub.security.CurrentUser;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -56,7 +56,7 @@ public class PickupController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "发布代取")
     public ApiResponse<PickupCreateResult> publish(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @Valid @ModelAttribute PickupCreateRequest request,
             @ValidImage @RequestPart MultipartFile pickupCredential,
             HttpServletRequest httpRequest) {
@@ -100,7 +100,7 @@ public class PickupController {
                 schema = @Schema(type = "string", format = "binary"))
         })
     public ResponseEntity<Resource> credential(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId) {
         StoredFileContent content = pickupService.loadPickupCredential(pickupId, me.getCurrentUserId());
@@ -114,7 +114,7 @@ public class PickupController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "接单")
     public ApiResponse<PickupAcceptResult> accept(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId,
             HttpServletRequest httpRequest) {
@@ -129,7 +129,7 @@ public class PickupController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "上传完成凭证")
     public ApiResponse<Void> uploadCompletionProof(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId,
             @ValidImage @RequestPart MultipartFile proofImage,
@@ -150,7 +150,7 @@ public class PickupController {
                 schema = @Schema(type = "string", format = "binary"))
         })
     public ResponseEntity<Resource> completionProof(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId) {
         StoredFileContent content = pickupService.loadCompletionProof(pickupId, me.getCurrentUserId());
@@ -162,7 +162,7 @@ public class PickupController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "确认完成并结算")
     public ApiResponse<CompletionConfirmResult> confirmComplete(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId,
             HttpServletRequest httpRequest) {
@@ -176,7 +176,7 @@ public class PickupController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "取消待接单代取")
     public ApiResponse<PickupCancelResult> cancel(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId,
             @Valid @RequestBody(required = false) PickupCancelRequest request,

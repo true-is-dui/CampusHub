@@ -2,22 +2,30 @@ package com.campushub.user.impl;
 
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
-import com.campushub.user.dto.LoginSession;
-import com.campushub.user.User;
-import com.campushub.user.AuthStatus;
-import com.campushub.notification.NotificationType;
-import com.campushub.user.UserRole;
-import com.campushub.user.UserMapper;
-import com.campushub.security.JwtUtil;
+import com.campushub.config.JwtProperties;
+import com.campushub.config.SessionProperties;
 import com.campushub.notification.NotificationService;
+import com.campushub.notification.NotificationType;
+import com.campushub.user.AccessTokenService;
+import com.campushub.user.AuthStatus;
+import com.campushub.user.RefreshSessionStore;
+import com.campushub.user.SessionTokens;
+import com.campushub.user.User;
+import com.campushub.user.UserMapper;
+import com.campushub.user.UserPrincipal;
+import com.campushub.user.UserRole;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -40,7 +48,11 @@ class AuthServiceImplTest {
     @Mock
     private PasswordEncoder passwordEncoder;
     @Mock
-    private JwtUtil jwtUtil;
+    private AccessTokenService accessTokens;
+    @Mock private AuthenticationManager authenticationManager;
+    @Mock private RefreshSessionStore sessions;
+    @Spy private JwtProperties jwtProperties = new JwtProperties();
+    @Spy private SessionProperties sessionProperties = new SessionProperties();
     @Mock
     private NotificationService notificationService;
 
@@ -92,39 +104,37 @@ class AuthServiceImplTest {
         user.setPasswordHash("HASHED");
         user.setRole(UserRole.USER);
         user.setAuthStatus(AuthStatus.APPROVED);
-        when(userMapper.selectByUsername(any())).thenReturn(user);
-        when(passwordEncoder.matches("Passw0rd", "HASHED")).thenReturn(true);
-        when(jwtUtil.generateToken(7L, UserRole.USER, AuthStatus.APPROVED)).thenReturn("JWT");
+        when(authenticationManager.authenticate(any())).thenReturn(
+                UsernamePasswordAuthenticationToken.authenticated(
+                        new UserPrincipal(user), null, List.of()));
+        when(accessTokens.generateToken(7L, UserRole.USER, AuthStatus.APPROVED)).thenReturn("JWT");
 
-        LoginSession session = authService.login("alice", "Passw0rd");
+        SessionTokens session = authService.login("alice", "Passw0rd", null);
 
-        assertThat(session.getToken()).isEqualTo("JWT");
+        assertThat(session.access().getToken()).isEqualTo("JWT");
     }
 
     @Test
     void login_failsWithUnauthenticated_whenPasswordWrong() {
         User user = new User();
         user.setPasswordHash("HASHED");
-        when(userMapper.selectByUsername(any())).thenReturn(user);
-        when(passwordEncoder.matches(anyString(), anyString())).thenReturn(false);
+        when(authenticationManager.authenticate(any())).thenThrow(
+                new BadCredentialsException("Invalid credentials"));
 
-        assertThatThrownBy(() -> authService.login("alice", "wrongpass"))
-                .isInstanceOf(BusinessException.class)
-                .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.INVALID_CREDENTIALS);
-        verify(jwtUtil, never()).generateToken(any(), any(), any());
+        assertThatThrownBy(() -> authService.login("alice", "wrongpass", null))
+                .isInstanceOf(BadCredentialsException.class);
+        verify(accessTokens, never()).generateToken(any(), any(), any());
     }
 
     @Test
     void login_failsWithUnauthenticated_whenUserNotFound() {
-        when(userMapper.selectByUsername(any())).thenReturn(null);
+        when(authenticationManager.authenticate(any())).thenThrow(
+                new BadCredentialsException("Invalid credentials"));
 
-        assertThatThrownBy(() -> authService.login("ghost", "Passw0rd"))
-                .isInstanceOf(BusinessException.class)
-                .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.INVALID_CREDENTIALS);
-        // 用户不存在时不应调用密码比对（短路），也不签发令牌
+        assertThatThrownBy(() -> authService.login("ghost", "Passw0rd", null))
+                .isInstanceOf(BadCredentialsException.class);
+        // 服务将凭据校验交给 AuthenticationManager，认证失败时不签发令牌。
         verify(passwordEncoder, never()).matches(anyString(), anyString());
-        verify(jwtUtil, never()).generateToken(any(), any(), any());
+        verify(accessTokens, never()).generateToken(any(), any(), any());
     }
 }

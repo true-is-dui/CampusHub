@@ -6,7 +6,7 @@ import com.campushub.common.web.RequestIdFilter;
 import com.campushub.evaluation.EvaluationService;
 import com.campushub.evaluation.dto.RatingSummary;
 import com.campushub.file.StoredFileContent;
-import com.campushub.security.CurrentUser;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.campushub.user.dto.UpdateProfileRequest;
 import com.campushub.user.dto.UserMeResponse;
 import com.campushub.user.dto.UserPublicProfile;
@@ -46,7 +46,7 @@ public class UserController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询本人资料")
     public ApiResponse<UserMeResponse> getCurrentUser(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             HttpServletRequest httpRequest) {
         return ApiResponse.ok(
                 userService.getCurrentUser(me.getCurrentUserId()),
@@ -58,7 +58,7 @@ public class UserController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "编辑个人资料")
     public ApiResponse<Void> updateProfile(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @Valid @ModelAttribute UpdateProfileRequest request,
             HttpServletRequest httpRequest) {
         userService.updateProfile(me.getCurrentUserId(), request.getNickname(), request.getAvatar(),

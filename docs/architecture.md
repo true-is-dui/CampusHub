@@ -124,7 +124,7 @@ Spring 定时调度默认每 30 秒调用代取服务，一轮按截止时间和
 
 访问令牌使用 Bearer 请求头。Spring Security 的过滤器链与 JWT Resource Server 完成验签、有效期检查和身份恢复，当前用户来自 SecurityContext。安全配置按 HTTP 方法与路径声明公开访问、登录和管理员权限，业务服务判断实时认证状态与资源参与关系。注册、登录、会话刷新、头像，以及大厅、详情和公开信誉等读接口允许匿名进入；会话刷新独立校验刷新凭据。密码使用 BCrypt 哈希。
 
-访问令牌为有效期 15 分钟的 JWT，携带用户编号和身份快照；登录与刷新时读取当前用户状态后签发。前端只在内存中保存访问令牌。认证与授权失败由安全框架的响应入口输出公共错误结构，请求编号在安全过滤器链之前生成。
+用户名密码校验由 AuthenticationManager、DaoAuthenticationProvider 和 UserDetailsService 协作完成，Controller 使用 AuthenticationPrincipal 注入业务身份。访问令牌为有效期 15 分钟的 JWT，携带用户编号和身份快照；登录与刷新时读取当前用户状态后，通过框架 JwtEncoder 签发，由 JwtDecoder 验证。前端只在内存中保存访问令牌。认证与授权失败由安全框架的响应入口输出公共错误结构，请求编号在安全过滤器链之前生成。
 
 ### 5.2 刷新会话
 
@@ -134,7 +134,7 @@ Spring 定时调度默认每 30 秒调用代取服务，一轮按截止时间和
 
 刷新时原子校验当前凭据、记录其已使用状态并写入新凭据哈希；已使用凭据重放时原子撤销整个会话。无法匹配的随机凭据只导致认证失败。退出校验所属会话凭据后撤销会话；同一浏览器重新登录时替换原会话。数据库用户读取与 Redis 会话操作按顺序执行，核心业务事务仍由 MySQL 管理。
 
-刷新凭据由 HttpOnly、Secure、SameSite=Strict、限定认证路径且无 Domain 属性的 Cookie 携带。认证写操作使用 Spring Security 的 Cookie CSRF 机制，客户端获取 CSRF 令牌并通过请求头提交。开发环境通过配置适配本机 HTTP；生产环境通过 HTTPS 访问。认证凭据响应使用 Cache-Control: no-store。
+刷新凭据由 HttpOnly、Secure、SameSite=Strict、限定认证路径且无 Domain 属性的 Cookie 携带。认证写操作使用 Spring Security 的 Cookie CSRF 机制，CSRF Cookie 可由浏览器脚本读取，Axios 自动通过请求头提交。开发环境通过配置适配本机 HTTP；生产环境通过 HTTPS 访问。认证凭据响应使用 Cache-Control: no-store。
 
 前端在同一页面内合并续期请求，并通过 Web Locks 串行化同源标签页的登录、续期和退出操作。标签页通过会话变更通知同步登录、切换账号和退出；通知只传递会话变更标识。请求绑定发起时的登录会话，自动续期只重试尚未进入业务处理的认证失败请求一次。网络超时与业务失败按原请求结果处理。
 

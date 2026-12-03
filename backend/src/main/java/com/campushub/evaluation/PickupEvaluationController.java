@@ -8,7 +8,7 @@ import com.campushub.evaluation.dto.EvaluationEligibility;
 import com.campushub.evaluation.dto.EvaluationSubmitResult;
 import com.campushub.evaluation.dto.PickupEvaluationItem;
 import com.campushub.evaluation.dto.ReceivedEvaluationDetail;
-import com.campushub.security.CurrentUser;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -41,7 +41,7 @@ public class PickupEvaluationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "评价另一参与者")
     public ApiResponse<EvaluationSubmitResult> submitEvaluation(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId,
             @Valid @RequestBody EvaluationCreateRequest request,
@@ -56,7 +56,7 @@ public class PickupEvaluationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询双方完整评价")
     public ApiResponse<List<PickupEvaluationItem>> pickupEvaluations(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId,
             HttpServletRequest httpRequest) {
@@ -70,7 +70,7 @@ public class PickupEvaluationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询评价资格")
     public ApiResponse<EvaluationEligibility> evaluationEligibility(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId,
             HttpServletRequest httpRequest) {
@@ -84,7 +84,7 @@ public class PickupEvaluationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询本人收到的评价")
     public ApiResponse<ReceivedEvaluationDetail> receivedEvaluation(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId,
             HttpServletRequest httpRequest) {

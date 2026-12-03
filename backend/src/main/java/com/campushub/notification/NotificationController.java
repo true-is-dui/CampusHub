@@ -5,7 +5,7 @@ import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import com.campushub.common.web.ApiResponse;
 import com.campushub.common.web.RequestIdFilter;
-import com.campushub.security.CurrentUser;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -36,7 +36,7 @@ public class NotificationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询本人通知")
     public ApiResponse<PageResult<NotificationItem>> myNotifications(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @Valid PageQuery pageQuery,
             HttpServletRequest httpRequest) {
         return ApiResponse.ok(
@@ -49,7 +49,7 @@ public class NotificationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询未读通知数量")
     public ApiResponse<UnreadCountResponse> unreadCount(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             HttpServletRequest httpRequest) {
         long count = notificationService.countUnread(me.getCurrentUserId());
         return ApiResponse.ok(new UnreadCountResponse(count), RequestIdFilter.requestId(httpRequest));
@@ -60,7 +60,7 @@ public class NotificationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "标记指定通知已读")
     public ApiResponse<Void> markNotificationRead(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long notificationId,
             HttpServletRequest httpRequest) {

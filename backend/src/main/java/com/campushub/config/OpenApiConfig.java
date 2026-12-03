@@ -3,6 +3,7 @@ package com.campushub.config;
 import com.campushub.common.error.ErrorCode;
 import com.campushub.common.web.ErrorResponse;
 import com.campushub.common.web.RequestIdFilter;
+import com.campushub.user.AuthController;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.util.Json;
@@ -14,6 +15,7 @@ import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import org.springdoc.core.customizers.OperationCustomizer;
@@ -24,6 +26,7 @@ import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 
 @Configuration(proxyBeanMethods = false)
@@ -45,6 +48,13 @@ public class OpenApiConfig {
     @Bean
     OperationCustomizer operationContract() {
         return (operation, handlerMethod) -> {
+            if (handlerMethod.getBeanType() == AuthController.class
+                    && handlerMethod.hasMethodAnnotation(PostMapping.class)) {
+                operation.addParametersItem(new Parameter()
+                        .name("X-XSRF-TOKEN").in("header").required(true)
+                        .description("XSRF-TOKEN Cookie 中的 CSRF 令牌")
+                        .schema(new Schema<>().type("string")));
+            }
             if (operation.getParameters() != null) {
                 operation.getParameters().forEach(parameter -> {
                     Schema<?> schema = parameter.getSchema();

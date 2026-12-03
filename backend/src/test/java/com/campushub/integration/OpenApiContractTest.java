@@ -1,6 +1,6 @@
 package com.campushub.integration;
 
-import com.campushub.security.CurrentUser;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.campushub.user.AuthService;
 import com.campushub.evaluation.EvaluationService;
 import com.campushub.notification.NotificationService;
@@ -40,6 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 class OpenApiContractTest {
+    @MockitoBean private org.springframework.security.core.userdetails.UserDetailsService identityLoader;
 
     @Autowired private MockMvc mvc;
     @Autowired @Qualifier("requestMappingHandlerMapping")
@@ -64,11 +65,13 @@ class OpenApiContractTest {
 
         assertThat(spec.at("/servers/0/url").asText()).isEqualTo("/api/v1");
         assertThat(spec.at("/components/securitySchemes/bearerAuth/scheme").asText()).isEqualTo("bearer");
+        assertThat(spec.at("/paths/~1auth~1refresh/post/parameters").toString()).contains("X-XSRF-TOKEN", "campushub-refresh");
+        assertThat(spec.at("/components/schemas/LoginSession/properties/expiresIn/type").asText()).isEqualTo("integer");
         Set<String> mappedOperations = new HashSet<>();
         mappings.getHandlerMethods().forEach((mapping, handler) -> {
             if (!handler.getBeanType().getPackageName().startsWith("com.campushub.")) return;
             boolean authenticated = Arrays.stream(handler.getMethodParameters())
-                    .anyMatch(parameter -> parameter.hasParameterAnnotation(CurrentUser.class));
+                    .anyMatch(parameter -> parameter.hasParameterAnnotation(AuthenticationPrincipal.class));
             for (String path : mapping.getPatternValues()) {
                 mapping.getMethodsCondition().getMethods().forEach(method -> {
                     String verb = method.name().toLowerCase();

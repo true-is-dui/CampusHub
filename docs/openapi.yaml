@@ -147,6 +147,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       security:
       - bearerAuth: []
       summary: 查询实名认证申请
@@ -274,6 +285,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
           headers:
             X-Request-Id:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
@@ -410,14 +432,164 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       security:
       - bearerAuth: []
       summary: 读取认证材料
       tags:
       - 实名审核
+  /auth/csrf:
+    get:
+      operationId: csrf
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseVoid"
+          description: OK
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Bad Request
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unauthorized
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Forbidden
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Not Found
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Conflict
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+      summary: 获取认证操作的 CSRF Cookie
+      tags:
+      - 账号
   /auth/login:
     post:
       operationId: login
+      parameters:
+      - in: cookie
+        name: campushub-refresh
+        required: false
+        schema:
+          type: string
+      - description: XSRF-TOKEN Cookie 中的 CSRF 令牌
+        in: header
+        name: X-XSRF-TOKEN
+        required: true
+        schema: {}
       requestBody:
         content:
           application/json:
@@ -535,12 +707,307 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
-      summary: 登录并获取令牌
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+      summary: 登录并创建会话
+      tags:
+      - 账号
+  /auth/logout:
+    post:
+      operationId: logout
+      parameters:
+      - in: cookie
+        name: campushub-refresh
+        required: false
+        schema:
+          type: string
+      - description: XSRF-TOKEN Cookie 中的 CSRF 令牌
+        in: header
+        name: X-XSRF-TOKEN
+        required: true
+        schema: {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseVoid"
+          description: OK
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Bad Request
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unauthorized
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Forbidden
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Not Found
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Conflict
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+      summary: 撤销当前登录会话
+      tags:
+      - 账号
+  /auth/refresh:
+    post:
+      operationId: refresh
+      parameters:
+      - in: cookie
+        name: campushub-refresh
+        required: false
+        schema:
+          type: string
+      - description: XSRF-TOKEN Cookie 中的 CSRF 令牌
+        in: header
+        name: X-XSRF-TOKEN
+        required: true
+        schema: {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseLoginSession"
+          description: OK
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Bad Request
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unauthorized
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Forbidden
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Not Found
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Conflict
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+      summary: 轮换刷新凭据并签发访问令牌
       tags:
       - 账号
   /auth/register:
     post:
       operationId: register
+      parameters:
+      - description: XSRF-TOKEN Cookie 中的 CSRF 令牌
+        in: header
+        name: X-XSRF-TOKEN
+        required: true
+        schema: {}
       requestBody:
         content:
           application/json:
@@ -653,6 +1120,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
           headers:
             X-Request-Id:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
@@ -806,6 +1284,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
           headers:
             X-Request-Id:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
@@ -979,6 +1468,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       security:
       - bearerAuth: []
       summary: 发布代取
@@ -1105,6 +1605,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       summary: 查看代取详情
       tags:
       - 代取
@@ -1224,6 +1735,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
           headers:
             X-Request-Id:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
@@ -1360,6 +1882,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       security:
       - bearerAuth: []
       summary: 取消待接单代取
@@ -1481,6 +2014,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
           headers:
             X-Request-Id:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
@@ -1612,6 +2156,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
           headers:
             X-Request-Id:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
@@ -1754,6 +2309,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       security:
       - bearerAuth: []
       summary: 上传完成凭证
@@ -1885,6 +2451,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       security:
       - bearerAuth: []
       summary: 读取取件凭证
@@ -2011,6 +2588,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       security:
       - bearerAuth: []
       summary: 查询评价资格
@@ -2132,6 +2720,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
           headers:
             X-Request-Id:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
@@ -2268,6 +2867,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       security:
       - bearerAuth: []
       summary: 评价另一参与者
@@ -2394,6 +3004,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       security:
       - bearerAuth: []
       summary: 查询本人收到的评价
@@ -2513,6 +3134,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       security:
       - bearerAuth: []
       summary: 查询本人资料
@@ -2627,6 +3259,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
           headers:
             X-Request-Id:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
@@ -2769,6 +3412,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       security:
       - bearerAuth: []
       summary: 查询本人通知
@@ -2883,6 +3537,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
           headers:
             X-Request-Id:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
@@ -3009,6 +3674,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
           headers:
             X-Request-Id:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
@@ -3169,6 +3845,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       security:
       - bearerAuth: []
       summary: 查询本人代取记录
@@ -3283,6 +3970,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
           headers:
             X-Request-Id:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
@@ -3436,6 +4134,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       security:
       - bearerAuth: []
       summary: 查询积分流水
@@ -3555,6 +4264,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
           headers:
             X-Request-Id:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
@@ -3701,6 +4421,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       security:
       - bearerAuth: []
       summary: 提交实名认证
@@ -3827,6 +4558,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
           headers:
             X-Request-Id:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
@@ -3973,6 +4715,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       summary: 查询公开评价摘要
       tags:
       - 评价
@@ -4103,6 +4856,17 @@ paths:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
               schema:
                 format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
       summary: 查询公开资料
       tags:
       - 用户
@@ -4222,6 +4986,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
           headers:
             X-Request-Id:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
@@ -4722,6 +5497,8 @@ components:
           - AUTHENTICATION_REQUIRED
           - INVALID_CREDENTIALS
           - ACCESS_DENIED
+          - CSRF_VALIDATION_FAILED
+          - AUTH_SERVICE_UNAVAILABLE
           - RESOURCE_NOT_FOUND
           - METHOD_NOT_ALLOWED
           - REQUEST_TOO_LARGE
@@ -4850,9 +5627,14 @@ components:
     LoginSession:
       type: object
       properties:
+        expiresIn:
+          type: integer
+          format: int64
+          description: 访问令牌有效期，单位为秒
         token:
           type: string
       required:
+      - expiresIn
       - token
     NotificationItem:
       type: object

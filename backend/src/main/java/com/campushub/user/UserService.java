@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * 用户服务，负责当前用户资料读取与维护，对应 {@code class_design.md} 的 {@code UserService}。
  *
- * <p>方法签名显式收 {@code userId}（由拦截器从 JWT 解析、经 {@code @CurrentUser}
+ * <p>方法签名显式收 {@code userId}（由 Spring Security 从 JWT 恢复、经 {@code @AuthenticationPrincipal}
  * 注入），不信任前端传入的用户标识。
  *
  * <p>用户实体的读取与认证状态变更统一从本服务出口，其他模块（如实名审核）不直接访问

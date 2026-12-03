@@ -1,5 +1,5 @@
 backend:
-  - 'backend/test-mysql.sh'
+  - 'backend/test-integration.sh'
   - 'backend/src/**'
   - 'backend/pom.xml'
   - 'backend/.mvn/**'
@@ -9,6 +9,7 @@ backend:
   - 'docs/openapi.yaml'
   - 'deploy/**/mysql/init/**'
   - 'deploy/migrations/**'
+  - 'deploy/redis/**'
 
 frontend:
   - 'docs/openapi.yaml'
@@ -46,7 +47,7 @@ frontend_image:
   - 'frontend/.env.example'
 
 config:
-  - 'backend/test-mysql.sh'
+  - 'backend/test-integration.sh'
   - '.github/**'
   - 'backend/Dockerfile*'
   - 'frontend/Dockerfile*'

@@ -4,17 +4,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-/**
- * 登录成功后签发的访问令牌。
- *
- * <p>认证接口只返回会话令牌，完整用户资料由前端携带 token 调用 {@code GET /users/me}
- * 获取。设计为不可变对象（{@code final} 字段 + Lombok 生成的全参构造），令牌签发后不再变更。
- */
 @Getter
 @RequiredArgsConstructor
-@Schema(requiredProperties = {"token"})
+@Schema(requiredProperties = {"token", "expiresIn"})
 public class LoginSession {
-
-    /** 会话令牌（JWT）。 */
     private final String token;
+    @Schema(description = "访问令牌有效期，单位为秒")
+    private final long expiresIn;
 }

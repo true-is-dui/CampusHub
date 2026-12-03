@@ -22,6 +22,14 @@ spring:
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:}
 
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      connect-timeout: 2s
+      timeout: 2s
+
   servlet:
     multipart:
       # 单张图片上限 5MB，应用超限响应为 HTTP 413。
@@ -41,7 +49,7 @@ mybatis-plus:
 # expiration 支持 24h / 30m 等写法。
 jwt:
   secret: ${JWT_SECRET:}
-  expiration: ${JWT_EXPIRATION:24h}
+  expiration: ${JWT_EXPIRATION:15m}
 
 file:
   storage:
@@ -59,3 +67,8 @@ springdoc:
 logging:
   pattern:
     level: "%5p [requestId=%X{requestId}]"
+
+campushub:
+  session:
+    lifetime: ${SESSION_LIFETIME:7d}
+    cookie-secure: ${SESSION_COOKIE_SECURE:true}

@@ -1,9 +1,9 @@
 package com.campushub.user;
 
-import com.campushub.user.dto.LoginSession;
+
 
 /**
- * 认证服务，负责注册与登录，对应 {@code class_design.md} 的 {@code AuthService}。
+ * 认证服务，负责注册与登录。
  *
  * <p>签名以原始字段入参（而非 Web 请求 DTO），使服务层与具体接口请求对象解耦：
  * Controller 完成 {@code @Valid} 参数校验后，取出用户名密码调用本服务。
@@ -24,7 +24,11 @@ public interface AuthService {
      *
      * @param username    登录账号
      * @param rawPassword 原始密码，与存储的哈希比对
-     * @return 含会话令牌的 {@link LoginSession}
+     * @return 访问令牌和刷新会话凭据
      */
-    LoginSession login(String username, String rawPassword);
+    SessionTokens login(String username, String rawPassword, String previousRefreshToken);
+
+    SessionTokens refresh(String refreshToken);
+
+    void logout(String refreshToken);
 }

@@ -2,7 +2,7 @@
 # application-local.yaml 已被 .gitignore 忽略，不会提交。
 #
 # 也可以不建 application-local.yaml，改为在启动环境中设置以下环境变量：
-#   DB_URL / DB_USERNAME / DB_PASSWORD / JWT_SECRET
+#   DB_URL / DB_USERNAME / DB_PASSWORD / JWT_SECRET / REDIS_PASSWORD
 #
 # Spring Boot 会自动加载 application-local.yaml（如存在）并覆盖 application.yaml 中的同名项。
 
@@ -11,6 +11,9 @@ spring:
 #    url: ${DB_URL:jdbc:mysql://localhost:3306/你的数据库名称?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
 #    username: ${DB_USERNAME:你的用户名}
     password: ${DB_PASSWORD:你的数据库密码}
+  data:
+    redis:
+      password: ${REDIS_PASSWORD:与开发Redis容器一致的密码}
 
 # JWT 签名密钥：HS256 要求至少 32 字节（32 个 ASCII 字符即可）。
 # 自行生成一串足够长的随机字符串填入，切勿提交真实值。
@@ -21,3 +24,7 @@ jwt:
 #file:
 #  storage:
 #    root: ${FILE_STORAGE_ROOT:后端文件存储目录}
+
+campushub:
+  session:
+    cookie-secure: false

@@ -5,7 +5,7 @@ import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import com.campushub.common.web.ApiResponse;
 import com.campushub.common.web.RequestIdFilter;
-import com.campushub.security.CurrentUser;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,7 +31,7 @@ public class PointController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询积分余额")
     public ApiResponse<PointBalanceResponse> pointBalance(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             HttpServletRequest httpRequest) {
         long balance = pointService.getBalance(me.getCurrentUserId());
         return ApiResponse.ok(new PointBalanceResponse(balance), RequestIdFilter.requestId(httpRequest));
@@ -42,7 +42,7 @@ public class PointController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "每日签到")
     public ApiResponse<CheckInResult> checkIn(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             HttpServletRequest httpRequest) {
         return ApiResponse.ok(
                 pointService.checkIn(me.getCurrentUserId()),
@@ -57,7 +57,7 @@ public class PointController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询积分流水")
     public ApiResponse<PageResult<PointTransactionItem>> pointTransactions(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @RequestParam(required = false) PointTransactionType type,
             @Valid PageQuery pageQuery,
             HttpServletRequest httpRequest) {

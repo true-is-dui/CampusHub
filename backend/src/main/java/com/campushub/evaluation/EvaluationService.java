@@ -20,7 +20,7 @@ import java.util.List;
  * 评价服务（Should 级能力），对应 {@code class_design.md} 的 {@code EvaluationService}：
  * 代取服务完成后双方互评，并按被评价人在服务中的角色（发布方 / 接单方）动态聚合好评率。
  *
- * <p>方法签名显式收 {@code currentUserId}（由 {@code @CurrentUser} 注入），不信任前端传入身份；
+ * <p>方法签名显式收 {@code currentUserId}（由 {@code @AuthenticationPrincipal} 注入），不信任前端传入身份；
  * 被评价人不由前端提交，统一由 {@code pickupId} + 当前用户推导。评价上下文经
  * {@link PickupService#queryPickupEvaluationContext}（owner service，不传 entity），
  * 昵称经 {@link UserService#getUserBriefs}。

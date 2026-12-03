@@ -6,7 +6,7 @@ import com.campushub.common.PageResult;
 import com.campushub.common.web.ApiResponse;
 import com.campushub.common.web.RequestIdFilter;
 import com.campushub.file.StoredFileContent;
-import com.campushub.security.CurrentUser;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.campushub.verification.dto.AdminHandleRequest;
 import com.campushub.verification.dto.VerificationReviewSummary;
 import io.swagger.v3.oas.annotations.Operation;
@@ -45,7 +45,7 @@ public class AdminVerificationReviewController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询实名认证申请")
     public ApiResponse<PageResult<VerificationReviewSummary>> queryReviews(
-            @CurrentUser CurrentUserContext admin,
+            @AuthenticationPrincipal CurrentUserContext admin,
             @RequestParam(required = false) ReviewStatus status,
             @Valid PageQuery pageQuery,
             HttpServletRequest httpRequest) {
@@ -58,7 +58,7 @@ public class AdminVerificationReviewController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "审核实名认证")
     public ApiResponse<Void> handleReview(
-            @CurrentUser CurrentUserContext admin,
+            @AuthenticationPrincipal CurrentUserContext admin,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long reviewId,
             @Valid @RequestBody AdminHandleRequest request,
@@ -78,7 +78,7 @@ public class AdminVerificationReviewController {
                 schema = @Schema(type = "string", format = "binary"))
         })
     public ResponseEntity<Resource> getReviewImage(
-            @CurrentUser CurrentUserContext admin,
+            @AuthenticationPrincipal CurrentUserContext admin,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long reviewId) {
         StoredFileContent content = verificationReviewService.loadReviewImage(admin, reviewId);

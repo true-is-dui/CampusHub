@@ -20,7 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
  * 以及与积分 / 文件 / 通知模块的协作。代取业务状态以 {@code PickupRequest.status} 为准，
  * 各方法内部按 {@code PickupStatus} 做前置校验。
  *
- * <p>方法签名显式收 {@code currentUserId}（由 {@code @CurrentUser} 注入），不信任前端传入身份。
+ * <p>方法签名显式收 {@code currentUserId}（由 {@code @AuthenticationPrincipal} 注入），不信任前端传入身份。
  * 有报酬服务的报酬以平台积分计价：发布即扣减发布方积分、完成转入接单方、待接单阶段取消退回，
  * 积分变动经 {@code PointService}（同一事务内完成）。
  */

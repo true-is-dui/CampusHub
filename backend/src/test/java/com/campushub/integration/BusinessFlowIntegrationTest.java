@@ -471,7 +471,7 @@ class BusinessFlowIntegrationTest {
     }
     private long registerOverHttp() throws Exception {
         String name = "flow_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
-        mvc.perform(post("/auth/register").contentType(APPLICATION_JSON)
+        mvc.perform(post("/auth/register").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).contentType(APPLICATION_JSON)
                         .content(json.writeValueAsString(java.util.Map.of("username", name, "password", PASSWORD))))
                 .andExpect(status().isOk());
         long id = jdbc.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, name);
@@ -479,7 +479,7 @@ class BusinessFlowIntegrationTest {
         return id;
     }
     private String token(long id) {
-        return auth.login(jdbc.queryForObject("SELECT username FROM users WHERE id = ?", String.class, id), PASSWORD).getToken();
+        return auth.login(jdbc.queryForObject("SELECT username FROM users WHERE id = ?", String.class, id), PASSWORD, null).access().getToken();
     }
     private String studentId(long id) { return "2026" + String.format("%012d", id); }
     private long reviewId(long id) {

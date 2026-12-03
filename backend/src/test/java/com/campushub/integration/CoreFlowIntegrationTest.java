@@ -10,7 +10,7 @@ import com.campushub.user.dto.UserMeResponse;
 import com.campushub.user.AuthStatus;
 import com.campushub.pickup.PickupStatus;
 import com.campushub.user.UserRole;
-import com.campushub.security.JwtUtil;
+import com.campushub.user.AccessTokenService;
 import com.campushub.user.AuthService;
 import com.campushub.pickup.PickupService;
 import com.campushub.user.UserService;
@@ -48,12 +48,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 class CoreFlowIntegrationTest {
+    @MockitoBean private org.springframework.security.core.userdetails.UserDetailsService identityLoader;
 
     @Autowired
     private MockMvc mockMvc;
 
     @Autowired
-    private JwtUtil jwtUtil;
+    private AccessTokenService accessTokens;
 
     @MockitoBean
     private AuthService authService;
@@ -72,11 +73,11 @@ class CoreFlowIntegrationTest {
 
     @Test
     void normalFlow_registerLoginPublishAcceptUploadProofAndComplete() throws Exception {
-        String publisherToken = jwtUtil.generateToken(7L, UserRole.USER, AuthStatus.APPROVED);
-        String acceptorToken = jwtUtil.generateToken(8L, UserRole.USER, AuthStatus.APPROVED);
+        String publisherToken = accessTokens.generateToken(7L, UserRole.USER, AuthStatus.APPROVED);
+        String acceptorToken = accessTokens.generateToken(8L, UserRole.USER, AuthStatus.APPROVED);
 
-        when(authService.login("publisher", "Passw0rd")).thenReturn(new LoginSession(publisherToken));
-        when(authService.login("runner", "Passw0rd")).thenReturn(new LoginSession(acceptorToken));
+        when(authService.login("publisher", "Passw0rd", null)).thenReturn(com.campushub.security.TestJwt.session(publisherToken));
+        when(authService.login("runner", "Passw0rd", null)).thenReturn(com.campushub.security.TestJwt.session(acceptorToken));
         when(userService.getCurrentUser(7L)).thenReturn(UserMeResponse.builder()
                 .userId(7L)
                 .username("publisher")
@@ -97,13 +98,13 @@ class CoreFlowIntegrationTest {
                 .completedAt(LocalDateTime.now())
                 .build());
 
-        mockMvc.perform(post("/auth/register")
+        mockMvc.perform(post("/auth/register").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(APPLICATION_JSON)
                         .content("{\"username\":\"publisher\",\"password\":\"Passw0rd\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("SUCCESS"));
 
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/auth/login").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(APPLICATION_JSON)
                         .content("{\"username\":\"publisher\",\"password\":\"Passw0rd\"}"))
                 .andExpect(status().isOk())
@@ -127,7 +128,7 @@ class CoreFlowIntegrationTest {
                 .andExpect(jsonPath("$.data.pickupId").value("101"))
                 .andExpect(jsonPath("$.data.status").value("WAITING_ACCEPT"));
 
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/auth/login").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(APPLICATION_JSON)
                         .content("{\"username\":\"runner\",\"password\":\"Passw0rd\"}"))
                 .andExpect(status().isOk())
@@ -168,7 +169,7 @@ class CoreFlowIntegrationTest {
 
     @Test
     void abnormalFlow_publishWithInvalidRewardPayload_returns40001() throws Exception {
-        String publisherToken = jwtUtil.generateToken(7L, UserRole.USER, AuthStatus.APPROVED);
+        String publisherToken = accessTokens.generateToken(7L, UserRole.USER, AuthStatus.APPROVED);
 
         mockMvc.perform(multipart("/pickup-requests")
                         .file(new org.springframework.mock.web.MockMultipartFile(
@@ -187,7 +188,7 @@ class CoreFlowIntegrationTest {
 
     @Test
     void abnormalFlow_duplicateAccept_returns40901() throws Exception {
-        String acceptorToken = jwtUtil.generateToken(8L, UserRole.USER, AuthStatus.APPROVED);
+        String acceptorToken = accessTokens.generateToken(8L, UserRole.USER, AuthStatus.APPROVED);
         doThrow(new BusinessException(ErrorCode.PICKUP_STATE_CONFLICT, "该需求已被其他用户接单"))
                 .when(pickupService).acceptPickup(101L, 8L);
 

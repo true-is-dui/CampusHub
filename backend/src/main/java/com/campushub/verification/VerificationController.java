@@ -4,7 +4,7 @@ import com.campushub.common.CurrentUserContext;
 import com.campushub.common.web.ApiResponse;
 import com.campushub.common.web.RequestIdFilter;
 import com.campushub.file.ValidImage;
-import com.campushub.security.CurrentUser;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.campushub.verification.dto.VerificationSubmitRequest;
 import com.campushub.verification.dto.VerificationSubmitResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,7 +34,7 @@ public class VerificationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "提交实名认证")
     public ApiResponse<VerificationSubmitResponse> submitVerification(
-            @CurrentUser CurrentUserContext me,
+            @AuthenticationPrincipal CurrentUserContext me,
             @Valid @ModelAttribute VerificationSubmitRequest request,
             @ValidImage @RequestPart MultipartFile verificationImage,
             HttpServletRequest httpRequest) {
