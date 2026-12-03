@@ -193,8 +193,8 @@ const canRenderRoute = computed(() => !route.meta?.auth
     || (userStore.isLoggedIn && !!userStore.userInfo && (!route.meta.admin || userStore.isAdmin)))
 const notificationStore = useNotificationStore()
 const { unreadCount } = storeToRefs(notificationStore)
-watch(() => [userStore.token, userStore.sessionVersion] as const, (current, previous) => {
-  if (!previous || current[1] !== previous[1]) notificationStore.stop()
+watch(() => userStore.sessionVersion, () => {
+  notificationStore.stop()
   if (userStore.isLoggedIn) notificationStore.connect()
 }, { immediate: true })
 const userPopoverVisible = ref(false)

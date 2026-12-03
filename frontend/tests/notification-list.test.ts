@@ -93,7 +93,7 @@ it('keeps page three and its rows during token renewal through Layout and real p
   expect(pagination.props('currentPage')).toBe(3)
   expect(wrapper.text()).toContain('通知1')
   expect(feed.unreadCount).toBe(2)
-  expect(subscribeNotifications).toHaveBeenCalledTimes(2)
+  expect(subscribeNotifications).toHaveBeenCalledTimes(1)
   handlers.ready()
   await flushPromises()
   expect(getNotifications).toHaveBeenLastCalledWith({ page: 3, pageSize: 10 })
