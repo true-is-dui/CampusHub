@@ -500,7 +500,23 @@ onMounted(async () => {
 }
 
 .public-info-shell,
+.auth-info-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
 .public-info-content,
+.auth-info-content {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 20px;
+  padding-top: 57px;
+}
+
 .public-info-icon {
   width: 108px;
   height: 108px;
@@ -519,7 +535,18 @@ onMounted(async () => {
 }
 
 .public-info-copy,
+.auth-info-copy {
+  min-width: 0;
+  flex: 1;
+}
+
 .public-info-list,
+.auth-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .public-info-row {
   flex-direction: row;
   align-items: baseline;
