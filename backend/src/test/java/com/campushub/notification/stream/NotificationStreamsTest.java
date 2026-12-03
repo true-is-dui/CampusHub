@@ -1,4 +1,8 @@
-package com.campushub.notification;
+package com.campushub.notification.stream;
+
+import com.campushub.notification.dto.NotificationUpdate;
+import com.campushub.notification.event.NotificationChanged;
+import com.campushub.notification.service.NotificationService;
 
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;

@@ -16,7 +16,7 @@ import com.campushub.pickup.RewardType;
 import com.campushub.pickup.PickupRequestMapper;
 import com.campushub.point.PointTransactionMapper;
 import com.campushub.file.FileStorageService;
-import com.campushub.notification.NotificationService;
+import com.campushub.notification.service.NotificationService;
 import com.campushub.pickup.PickupService;
 import com.campushub.pickup.PickupServiceImpl;
 import com.campushub.point.PointServiceImpl;

@@ -8,7 +8,7 @@ import com.campushub.pickup.dto.PickupCreateResult;
 import com.campushub.file.FileUsage;
 import com.campushub.notification.NotificationType;
 import com.campushub.file.FileStorageService;
-import com.campushub.notification.NotificationService;
+import com.campushub.notification.service.NotificationService;
 import com.campushub.point.PointService;
 import com.campushub.user.UserService;
 import org.junit.jupiter.api.Test;

@@ -13,7 +13,7 @@ import com.campushub.file.FileBusinessType;
 import com.campushub.file.FileUsage;
 import com.campushub.notification.NotificationType;
 import com.campushub.file.FileStorageService;
-import com.campushub.notification.NotificationService;
+import com.campushub.notification.service.NotificationService;
 import com.campushub.user.UserService;
 import com.campushub.user.dto.UserBrief;
 import org.junit.jupiter.api.Test;

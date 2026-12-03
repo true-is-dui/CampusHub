@@ -3,7 +3,7 @@ package com.campushub.integration;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import com.campushub.user.AuthService;
 import com.campushub.evaluation.EvaluationService;
-import com.campushub.notification.NotificationService;
+import com.campushub.notification.service.NotificationService;
 import com.campushub.pickup.PickupService;
 import com.campushub.point.PointService;
 import com.campushub.user.UserService;

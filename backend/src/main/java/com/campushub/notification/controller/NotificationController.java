@@ -1,4 +1,8 @@
-package com.campushub.notification;
+package com.campushub.notification.controller;
+
+import com.campushub.notification.dto.NotificationItem;
+import com.campushub.notification.dto.UnreadCountResponse;
+import com.campushub.notification.service.NotificationService;
 
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
@@ -15,8 +19,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,25 +32,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class NotificationController {
 
     private final NotificationService notificationService;
-    private final NotificationStreams streams;
-
-    @GetMapping(value = "/me/notifications/stream", produces = "text/event-stream")
-    @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "订阅本人通知", description = "首个 notification.ready 事件的 data 为 true，客户端随后查询当前通知页；"
-            + "notification.updated 推送单条通知及当前计数。连接随登录会话撤销或最终到期而结束。")
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
-            description = "SSE 事件流；data 分别为布尔值 true 或 NotificationUpdate",
-            content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "text/event-stream",
-                    schema = @Schema(oneOf = {Boolean.class, NotificationUpdate.class})))
-    public ResponseEntity<SseEmitter> stream(
-            @AuthenticationPrincipal CurrentUserContext me) {
-        String sessionId = me.getSessionId();
-        return ResponseEntity.ok()
-                .header("Cache-Control", "no-store")
-                .header("X-Accel-Buffering", "no")
-                .body(streams.subscribe(me.getCurrentUserId(), sessionId));
-    }
-
     /**
      * 查询当前用户的站内通知列表（分页，按创建时间倒序）。
      */

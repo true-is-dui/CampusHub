@@ -5,7 +5,7 @@ import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
 import com.campushub.config.JwtProperties;
 import com.campushub.config.SessionProperties;
-import com.campushub.notification.NotificationService;
+import com.campushub.notification.service.NotificationService;
 import com.campushub.notification.NotificationType;
 import com.campushub.user.AccessTokenService;
 import com.campushub.user.AuthService;

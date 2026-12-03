@@ -1,4 +1,13 @@
-package com.campushub.notification;
+package com.campushub.notification.service.impl;
+
+import com.campushub.notification.NotificationType;
+import com.campushub.notification.dto.NotificationItem;
+import com.campushub.notification.dto.NotificationUpdate;
+import com.campushub.notification.entity.NotificationRecord;
+import com.campushub.notification.event.NotificationChanged;
+import com.campushub.notification.event.NotificationRequested;
+import com.campushub.notification.mapper.NotificationRecordMapper;
+import com.campushub.notification.service.NotificationService;
 
 import com.campushub.common.BusinessType;
 

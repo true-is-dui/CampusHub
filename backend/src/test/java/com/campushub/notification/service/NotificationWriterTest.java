@@ -1,4 +1,9 @@
-package com.campushub.notification;
+package com.campushub.notification.service;
+
+import com.campushub.notification.NotificationType;
+import com.campushub.notification.entity.NotificationRecord;
+import com.campushub.notification.event.NotificationRequested;
+import com.campushub.notification.mapper.NotificationRecordMapper;
 
 import com.campushub.common.BusinessType;
 import org.junit.jupiter.api.Test;

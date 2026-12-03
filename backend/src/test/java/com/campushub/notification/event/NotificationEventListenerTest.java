@@ -1,4 +1,7 @@
-package com.campushub.notification;
+package com.campushub.notification.event;
+
+import com.campushub.notification.NotificationType;
+import com.campushub.notification.service.NotificationWriter;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

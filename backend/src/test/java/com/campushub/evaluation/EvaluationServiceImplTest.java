@@ -13,7 +13,7 @@ import com.campushub.common.BusinessType;
 import com.campushub.notification.NotificationType;
 import com.campushub.pickup.PickupParticipantRole;
 import com.campushub.pickup.PickupStatus;
-import com.campushub.notification.NotificationService;
+import com.campushub.notification.service.NotificationService;
 import com.campushub.pickup.PickupService;
 import com.campushub.user.UserService;
 import com.campushub.pickup.PickupEvaluationContext;

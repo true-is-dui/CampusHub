@@ -1,9 +1,18 @@
 package com.campushub.integration;
 
+import com.campushub.user.AuthStatus;
+import com.campushub.user.LoginAttemptStore;
+import com.campushub.user.RefreshCredential;
+import com.campushub.user.RefreshSessionStore;
+import com.campushub.user.SessionCookie;
+import com.campushub.user.User;
+import com.campushub.user.UserMapper;
+import com.campushub.user.UserRole;
+import com.campushub.user.UserService;
+
 import com.campushub.common.error.LoginRateLimitException;
-import com.campushub.notification.NotificationService;
+import com.campushub.notification.service.NotificationService;
 import com.campushub.pickup.PickupService;
-import com.campushub.user.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
@@ -59,7 +68,7 @@ class LoginRateLimitIntegrationTest {
     @MockitoBean UserMapper users;
     @MockitoBean UserService userService;
     @MockitoBean NotificationService notices;
-    @MockitoBean com.campushub.notification.NotificationStreams streams;
+    @MockitoBean com.campushub.notification.stream.NotificationStreams streams;
     @MockitoBean PickupService pickups;
     private Cookie csrf;
 

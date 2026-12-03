@@ -48,7 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 class CoreFlowIntegrationTest {
-    @MockitoBean private com.campushub.notification.NotificationStreams streams;
+    @MockitoBean private com.campushub.notification.stream.NotificationStreams streams;
     @MockitoBean private com.campushub.user.LoginAttemptStore loginAttempts;
     @MockitoBean private org.springframework.security.core.userdetails.UserDetailsService identityLoader;
 
@@ -67,7 +67,7 @@ class CoreFlowIntegrationTest {
     @MockitoBean
     private PickupService pickupService;
     @MockitoBean
-    private com.campushub.notification.NotificationService notificationService;
+    private com.campushub.notification.service.NotificationService notificationService;
     @MockitoBean
     private com.campushub.evaluation.EvaluationService evaluationService;
     @MockitoBean

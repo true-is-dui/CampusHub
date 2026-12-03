@@ -1,4 +1,6 @@
-package com.campushub.notification;
+package com.campushub.notification.mapper;
+
+import com.campushub.notification.entity.NotificationRecord;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;

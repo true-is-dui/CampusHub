@@ -54,7 +54,7 @@ class UserFileAndVerificationWebTest {
     @MockitoBean
     private com.campushub.pickup.PickupService pickupService;
     @MockitoBean
-    private com.campushub.notification.NotificationService notificationService;
+    private com.campushub.notification.service.NotificationService notificationService;
     @MockitoBean
     private com.campushub.evaluation.EvaluationService evaluationService;
     @MockitoBean

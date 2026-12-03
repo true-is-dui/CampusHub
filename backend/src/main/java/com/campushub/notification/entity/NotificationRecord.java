@@ -1,4 +1,6 @@
-package com.campushub.notification;
+package com.campushub.notification.entity;
+
+import com.campushub.notification.NotificationType;
 
 import com.campushub.common.BusinessType;
 
