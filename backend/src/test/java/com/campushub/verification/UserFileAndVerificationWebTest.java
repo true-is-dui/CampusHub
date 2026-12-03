@@ -205,10 +205,27 @@ class UserFileAndVerificationWebTest {
     }
 
     @Test
+    void securityRejectsAnonymousAndNonAdminReviewAccess() throws Exception {
+        when(jwtDecoder.decode("USER"))
+                .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.APPROVED));
+        var requests = List.of(get("/admin/verification-reviews"),
+                get("/admin/verification-reviews/1/image"),
+                post("/admin/verification-reviews/1/handle").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"result\":\"APPROVE\"}"));
+        for (var request : requests) {
+            mockMvc.perform(request).andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+            mockMvc.perform(request.header("Authorization", "Bearer USER")).andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+        }
+        verifyNoInteractions(verificationReviewService);
+    }
+
+    @Test
     void adminCanQueryVerificationReviews() throws Exception {
         when(jwtDecoder.decode("ADMIN"))
                 .thenReturn(com.campushub.security.TestJwt.identity(99L, UserRole.ADMIN, AuthStatus.APPROVED));
-        when(verificationReviewService.queryReviews(any(), any(), any(PageQuery.class)))
+        when(verificationReviewService.queryReviews(any(), any(PageQuery.class)))
                 .thenReturn(PageResult.of(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<VerificationReviewSummary>(1, 20, 0), List.of()));
 
         mockMvc.perform(get("/admin/verification-reviews")
@@ -257,7 +274,7 @@ class UserFileAndVerificationWebTest {
     void adminCanLoadReviewImage() throws Exception {
         when(jwtDecoder.decode("ADMIN"))
                 .thenReturn(com.campushub.security.TestJwt.identity(99L, UserRole.ADMIN, AuthStatus.APPROVED));
-        when(verificationReviewService.loadReviewImage(any(), eq(1L))).thenReturn(new StoredFileContent(
+        when(verificationReviewService.loadReviewImage(1L)).thenReturn(new StoredFileContent(
                 new ByteArrayResource(new byte[]{4, 5, 6}), "image/jpeg", 3L));
 
         mockMvc.perform(get("/admin/verification-reviews/1/image")

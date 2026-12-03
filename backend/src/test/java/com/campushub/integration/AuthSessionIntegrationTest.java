@@ -5,6 +5,8 @@ import com.campushub.common.error.ErrorCode;
 import com.campushub.notification.NotificationService;
 import com.campushub.pickup.PickupService;
 import com.campushub.user.AuthStatus;
+import com.campushub.user.AuthService;
+import com.campushub.user.AccessTokenService;
 import com.campushub.user.RefreshCredential;
 import com.campushub.user.RefreshSessionStore;
 import com.campushub.user.SessionCookie;
@@ -23,16 +25,23 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.dao.TransientDataAccessResourceException;
+import org.springframework.context.ApplicationContext;
+import javax.sql.DataSource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -41,7 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "spring.config.location=file:src/main/resources/application.yaml,classpath:application.yaml",
         "spring.config.import=",
-        "spring.autoconfigure.exclude=DataSourceAutoConfiguration,"
+        "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,"
                 + "com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration"
 })
 @AutoConfigureMockMvc
@@ -53,6 +62,9 @@ class AuthSessionIntegrationTest {
     @Autowired PasswordEncoder passwords;
     @Autowired RefreshSessionStore sessions;
     @Autowired JwtDecoder decoder;
+    @Autowired AuthService auth;
+    @Autowired ApplicationContext context;
+    @MockitoSpyBean AccessTokenService accessTokens;
     @MockitoBean UserMapper users;
     @MockitoBean UserService userService;
     @MockitoBean NotificationService notices;
@@ -78,6 +90,51 @@ class AuthSessionIntegrationTest {
     @AfterEach
     void cleanup() {
         keys.forEach(redis::delete);
+    }
+
+    @Test
+    void userLookupFailureLeavesCredentialAvailableForRetry() {
+        var credential = createSession();
+        User current = users.selectById(7L);
+        when(users.selectById(7L)).thenThrow(new TransientDataAccessResourceException("temporary outage"))
+                .thenReturn(current);
+        assertThatThrownBy(() -> auth.refresh(credential.value()))
+                .isInstanceOf(TransientDataAccessResourceException.class);
+        assertThat(auth.refresh(credential.value()).refreshToken()).isNotEqualTo(credential.value());
+    }
+
+    @Test
+    void signingFailureLeavesCredentialAvailableForRetry() {
+        var credential = createSession();
+        doThrow(new IllegalStateException("signing failed")).doCallRealMethod()
+                .when(accessTokens).generateToken(any(), any(), any());
+        assertThatThrownBy(() -> auth.refresh(credential.value())).isInstanceOf(IllegalStateException.class);
+        assertThat(auth.refresh(credential.value()).refreshToken()).isNotEqualTo(credential.value());
+    }
+
+    @Test
+    void logoutDuringTokenPreparationPreventsRefreshCompletion() {
+        var credential = createSession();
+        doAnswer(invocation -> {
+            auth.logout(credential.value());
+            return invocation.callRealMethod();
+        }).when(accessTokens).generateToken(any(), any(), any());
+        assertThatThrownBy(() -> auth.refresh(credential.value())).isInstanceOf(BusinessException.class)
+                .extracting(exception -> ((BusinessException) exception).getErrorCode())
+                .isEqualTo(ErrorCode.AUTHENTICATION_REQUIRED);
+        assertThat(redis.hasKey("campushub:refresh:" + credential.sessionId())).isFalse();
+    }
+
+    @Test
+    void redisTestsExcludeJdbcDataSource() {
+        assertThat(context.getBeanNamesForType(DataSource.class, false, false)).isEmpty();
+    }
+
+    private RefreshCredential createSession() {
+        var credential = RefreshCredential.create();
+        keys.add("campushub:refresh:" + credential.sessionId());
+        sessions.create(credential, 7L, java.time.Instant.now().plusSeconds(600));
+        return credential;
     }
 
     @Test

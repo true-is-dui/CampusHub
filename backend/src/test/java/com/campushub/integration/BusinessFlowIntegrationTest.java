@@ -294,7 +294,7 @@ class BusinessFlowIntegrationTest {
         long id = register();
         long review = submit(id);
         failLedger();
-        assertThatThrownBy(() -> reviews.handleReview(admin, review, approve())).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> reviews.handleReview(admin.getCurrentUserId(), review, approve())).isInstanceOf(IllegalStateException.class);
         assertThat(jdbc.queryForObject("SELECT auth_status FROM users WHERE id = ?", String.class, id)).isEqualTo("REVIEWING");
         assertThat(jdbc.queryForObject("SELECT status FROM verification_reviews WHERE id = ?", String.class, review)).isEqualTo("PENDING");
         assertThat(points.getBalance(id)).isZero();
@@ -311,8 +311,8 @@ class BusinessFlowIntegrationTest {
             assertThat(bothRead.await(10, TimeUnit.SECONDS)).isTrue();
             return value;
         }).when(reviewRows).selectById(eq(review));
-        assertOneSuccess(ErrorCode.VERIFICATION_REVIEW_ALREADY_HANDLED, race(() -> { reviews.handleReview(admin, review, approve()); return null; },
-                () -> { reviews.handleReview(admin, review, approve()); return null; }));
+        assertOneSuccess(ErrorCode.VERIFICATION_REVIEW_ALREADY_HANDLED, race(() -> { reviews.handleReview(admin.getCurrentUserId(), review, approve()); return null; },
+                () -> { reviews.handleReview(admin.getCurrentUserId(), review, approve()); return null; }));
         assertThat(points.getBalance(id)).isEqualTo(100);
         assertThat(ledgerCount(id, "EARN_VERIFICATION")).isEqualTo(1);
     }
@@ -434,16 +434,16 @@ class BusinessFlowIntegrationTest {
         var reject = new AdminHandleRequest();
         reject.setResult(AdminHandleResult.REJECT);
         reject.setReason("材料不清晰");
-        reviews.handleReview(admin, review, reject);
+        reviews.handleReview(admin.getCurrentUserId(), review, reject);
         assertThat(users.getCurrentUser(id).getAuthStatus()).isEqualTo(AuthStatus.REJECTED);
         long replacement = submit(id);
-        var pending = reviews.queryReviews(admin, ReviewStatus.PENDING, new PageQuery());
+        var pending = reviews.queryReviews( ReviewStatus.PENDING, new PageQuery());
         assertThat(pending.getList()).singleElement().satisfies(item -> assertThat(item.getId()).isEqualTo(replacement));
-        assertThat(reviews.queryReviews(admin, ReviewStatus.REJECTED, new PageQuery()).getList())
+        assertThat(reviews.queryReviews( ReviewStatus.REJECTED, new PageQuery()).getList())
                 .singleElement().satisfies(item -> assertThat(item.getId()).isEqualTo(review));
-        reviews.handleReview(admin, replacement, approve());
+        reviews.handleReview(admin.getCurrentUserId(), replacement, approve());
         assertThat(points.getBalance(id)).isEqualTo(100);
-        assertThat(reviews.queryReviews(admin, ReviewStatus.PENDING, new PageQuery()).getTotal()).isZero();
+        assertThat(reviews.queryReviews( ReviewStatus.PENDING, new PageQuery()).getTotal()).isZero();
     }
 
     @Test void profileUpdatePreservesNewBalanceAndSupportsClearingOptionalFields() {
@@ -491,7 +491,7 @@ class BusinessFlowIntegrationTest {
     }
     private long certified() {
         long id = register();
-        reviews.handleReview(admin, submit(id), approve());
+        reviews.handleReview(admin.getCurrentUserId(), submit(id), approve());
         return id;
     }
     private AdminHandleRequest approve() {

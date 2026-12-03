@@ -1,18 +1,17 @@
 package com.campushub.verification;
 
+import com.campushub.user.AuthStatus;
+
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.error.BusinessException;
-import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import com.campushub.verification.dto.AdminHandleRequest;
 import com.campushub.verification.dto.VerificationReviewSummary;
 import com.campushub.verification.dto.VerificationSubmitResponse;
-import com.campushub.user.AuthStatus;
 import com.campushub.file.FileBusinessType;
 import com.campushub.file.FileUsage;
 import com.campushub.notification.NotificationType;
-import com.campushub.user.UserRole;
 import com.campushub.file.FileStorageService;
 import com.campushub.notification.NotificationService;
 import com.campushub.user.UserService;
@@ -89,7 +88,7 @@ class VerificationReviewServiceImplTest {
         AdminHandleRequest request = new AdminHandleRequest();
         request.setResult(AdminHandleResult.APPROVE);
 
-        service.handleReview(admin(), 1L, request);
+        service.handleReview(99L, 1L, request);
 
         assertThat(review.getStatus()).isEqualTo(ReviewStatus.APPROVED);
         assertThat(review.getReviewerId()).isEqualTo(99L);
@@ -110,7 +109,7 @@ class VerificationReviewServiceImplTest {
         request.setResult(AdminHandleResult.REJECT);
         request.setReason("  材料模糊  ");
 
-        service.handleReview(admin(), 1L, request);
+        service.handleReview(99L, 1L, request);
 
         assertThat(review.getStatus()).isEqualTo(ReviewStatus.REJECTED);
         assertThat(review.getReviewerId()).isEqualTo(99L);
@@ -121,13 +120,6 @@ class VerificationReviewServiceImplTest {
         verify(pointService, never()).grantInitialPoints(any());
         verify(notificationService).createNotice(eq(7L), eq(NotificationType.VERIFICATION),
                 any(), any(), any(), any());
-    }
-
-    @Test
-    void nonAdminCannotQueryReviews() {
-        assertThatThrownBy(() -> service.queryReviews(
-                new CurrentUserContext(7L, UserRole.USER, AuthStatus.APPROVED), null, new com.campushub.common.PageQuery()))
-                .isInstanceOf(BusinessException.class);
     }
 
     @Test
@@ -144,17 +136,13 @@ class VerificationReviewServiceImplTest {
                 .build()));
 
         PageResult<VerificationReviewSummary> result =
-                service.queryReviews(admin(), ReviewStatus.PENDING, new PageQuery());
+                service.queryReviews( ReviewStatus.PENDING, new PageQuery());
 
         assertThat(result.getList()).hasSize(1);
         VerificationReviewSummary summary = result.getList().get(0);
         assertThat(summary.getStudentId()).isEqualTo("20260001");
         assertThat(summary.getUsername()).isEqualTo("student7");
         assertThat(summary.getRealName()).isEqualTo("张三");
-    }
-
-    private CurrentUserContext admin() {
-        return new CurrentUserContext(99L, UserRole.ADMIN, AuthStatus.APPROVED);
     }
 
     private VerificationReview pendingReview() {

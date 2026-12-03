@@ -45,12 +45,11 @@ public class AdminVerificationReviewController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询实名认证申请")
     public ApiResponse<PageResult<VerificationReviewSummary>> queryReviews(
-            @AuthenticationPrincipal CurrentUserContext admin,
             @RequestParam(required = false) ReviewStatus status,
             @Valid PageQuery pageQuery,
             HttpServletRequest httpRequest) {
         return ApiResponse.ok(
-                verificationReviewService.queryReviews(admin, status, pageQuery),
+                verificationReviewService.queryReviews(status, pageQuery),
                 RequestIdFilter.requestId(httpRequest));
     }
 
@@ -63,7 +62,7 @@ public class AdminVerificationReviewController {
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long reviewId,
             @Valid @RequestBody AdminHandleRequest request,
             HttpServletRequest httpRequest) {
-        verificationReviewService.handleReview(admin, reviewId, request);
+        verificationReviewService.handleReview(admin.getCurrentUserId(), reviewId, request);
         return ApiResponse.ok(RequestIdFilter.requestId(httpRequest));
     }
 
@@ -78,10 +77,9 @@ public class AdminVerificationReviewController {
                 schema = @Schema(type = "string", format = "binary"))
         })
     public ResponseEntity<Resource> getReviewImage(
-            @AuthenticationPrincipal CurrentUserContext admin,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long reviewId) {
-        StoredFileContent content = verificationReviewService.loadReviewImage(admin, reviewId);
+        StoredFileContent content = verificationReviewService.loadReviewImage(reviewId);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(content.getMimeType()))
                 .contentLength(content.getFileSize())

@@ -18,6 +18,7 @@ import org.springframework.stereotype.Repository;
 public class RefreshSessionStore {
     private static final String PREFIX = "campushub:refresh:";
     private static final DefaultRedisScript<String> CREATE = script("create");
+    private static final DefaultRedisScript<String> VALIDATE = script("validate");
     private static final DefaultRedisScript<String> ROTATE = script("rotate");
     private static final DefaultRedisScript<String> REVOKE = script("revoke");
     private final StringRedisTemplate redis;
@@ -29,11 +30,17 @@ public class RefreshSessionStore {
                 Long.toString(expiresAt.toEpochMilli()));
     }
 
-    public Session rotate(RefreshCredential previous, RefreshCredential next) {
-        String value = execute(ROTATE, previous.sessionId(), previous.hash(), next.hash());
+    public Session validate(RefreshCredential credential) {
+        String value = execute(VALIDATE, credential.sessionId(), credential.hash());
         if (value == null) throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
         String[] fields = value.split(":");
         return new Session(Long.parseLong(fields[0]), Instant.ofEpochMilli(Long.parseLong(fields[1])));
+    }
+
+    public void rotate(RefreshCredential previous, RefreshCredential next) {
+        if (execute(ROTATE, previous.sessionId(), previous.hash(), next.hash()) == null) {
+            throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
+        }
     }
 
     public void revoke(RefreshCredential credential) {

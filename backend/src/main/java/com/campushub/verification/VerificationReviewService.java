@@ -1,8 +1,5 @@
 package com.campushub.verification;
 
-import com.campushub.user.UserService;
-
-import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import com.campushub.verification.dto.AdminHandleRequest;
@@ -33,14 +30,12 @@ public interface VerificationReviewService {
                                                   MultipartFile verificationImage);
 
     /** 管理员分页查询实名认证审核记录；status 为空时查询全部。 */
-    PageResult<VerificationReviewSummary> queryReviews(CurrentUserContext admin,
-                                                       ReviewStatus status,
-                                                       PageQuery pageQuery);
+    PageResult<VerificationReviewSummary> queryReviews(ReviewStatus status, PageQuery pageQuery);
 
     /** 管理员处理待审核记录。 */
-    void handleReview(CurrentUserContext admin, Long reviewId, AdminHandleRequest request);
+    void handleReview(Long adminId, Long reviewId, AdminHandleRequest request);
 
     /** 管理员读取认证材料图片。 */
-    StoredFileContent loadReviewImage(CurrentUserContext admin, Long reviewId);
+    StoredFileContent loadReviewImage(Long reviewId);
 }
 

@@ -7,4 +7,4 @@ if current ~= ARGV[1] then
     return nil
 end
 redis.call('HSET', KEYS[1], 'used:' .. ARGV[1], '1', 'current', ARGV[2])
-return redis.call('HGET', KEYS[1], 'userId') .. ':' .. redis.call('HGET', KEYS[1], 'expiresAt')
+return 'OK'

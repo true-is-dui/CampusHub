@@ -1,6 +1,6 @@
 package com.campushub.integration;
 
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import com.campushub.user.AuthService;
 import com.campushub.evaluation.EvaluationService;
 import com.campushub.notification.NotificationService;
@@ -22,7 +22,6 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -70,8 +69,7 @@ class OpenApiContractTest {
         Set<String> mappedOperations = new HashSet<>();
         mappings.getHandlerMethods().forEach((mapping, handler) -> {
             if (!handler.getBeanType().getPackageName().startsWith("com.campushub.")) return;
-            boolean authenticated = Arrays.stream(handler.getMethodParameters())
-                    .anyMatch(parameter -> parameter.hasParameterAnnotation(AuthenticationPrincipal.class));
+            boolean authenticated = handler.hasMethodAnnotation(SecurityRequirement.class);
             for (String path : mapping.getPatternValues()) {
                 mapping.getMethodsCondition().getMethods().forEach(method -> {
                     String verb = method.name().toLowerCase();

@@ -95,14 +95,17 @@ public class AuthServiceImpl implements AuthService {
     public SessionTokens refresh(String refreshToken) {
         var previous = RefreshCredential.parse(refreshToken);
         if (previous == null) throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
-        var next = RefreshCredential.next(previous.sessionId());
-        var session = sessions.rotate(previous, next);
+        var session = sessions.validate(previous);
         User user = userMapper.selectById(session.userId());
         if (user == null) {
-            sessions.revoke(next);
+            sessions.revoke(previous);
             throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
         }
-        return tokens(new CurrentUserContext(user.getId(), user.getRole(), user.getAuthStatus()), next, session.expiresAt());
+        var next = RefreshCredential.next(previous.sessionId());
+        var result = tokens(new CurrentUserContext(user.getId(), user.getRole(), user.getAuthStatus()),
+                next, session.expiresAt());
+        sessions.rotate(previous, next);
+        return result;
     }
 
     @Override

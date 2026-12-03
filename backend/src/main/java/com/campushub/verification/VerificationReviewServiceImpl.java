@@ -2,7 +2,6 @@ package com.campushub.verification;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.campushub.common.error.BusinessException;
-import com.campushub.common.CurrentUserContext;
 import com.campushub.common.error.ErrorCode;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
@@ -84,10 +83,7 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
     }
 
     @Override
-    public PageResult<VerificationReviewSummary> queryReviews(CurrentUserContext admin,
-                                                              ReviewStatus status,
-                                                              PageQuery pageQuery) {
-        requireAdmin(admin);
+    public PageResult<VerificationReviewSummary> queryReviews(ReviewStatus status, PageQuery pageQuery) {
         IPage<VerificationReview> page = verificationReviewMapper.selectReviewPage(pageQuery.toMpPage(), status);
         Map<Long, UserBrief> users = loadUsers(page.getRecords());
         List<VerificationReviewSummary> list = page.getRecords().stream()
@@ -98,22 +94,20 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
 
     @Override
     @Transactional
-    public void handleReview(CurrentUserContext admin, Long reviewId, AdminHandleRequest request) {
-        requireAdmin(admin);
+    public void handleReview(Long adminId, Long reviewId, AdminHandleRequest request) {
         VerificationReview review = requireReview(reviewId);
         if (!review.isPending()) {
             throw new BusinessException(ErrorCode.VERIFICATION_REVIEW_ALREADY_HANDLED);
         }
         if (request.getResult() == AdminHandleResult.APPROVE) {
-            approve(review, admin.getCurrentUserId());
+            approve(review, adminId);
         } else {
-            reject(review, admin.getCurrentUserId(), request.getReason());
+            reject(review, adminId, request.getReason());
         }
     }
 
     @Override
-    public StoredFileContent loadReviewImage(CurrentUserContext admin, Long reviewId) {
-        requireAdmin(admin);
+    public StoredFileContent loadReviewImage(Long reviewId) {
         VerificationReview review = requireReview(reviewId);
         return fileStorageService.loadFile(review.getMaterialFileId());
     }
@@ -145,12 +139,6 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
         int affected = verificationReviewMapper.updatePendingReview(review);
         if (affected != 1) {
             throw new BusinessException(ErrorCode.VERIFICATION_REVIEW_ALREADY_HANDLED);
-        }
-    }
-
-    private void requireAdmin(CurrentUserContext admin) {
-        if (admin == null || !admin.isAdmin()) {
-            throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
     }
 
