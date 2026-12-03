@@ -38,15 +38,7 @@ export const useUserStore = defineStore('user', () => {
   }
 
   function clearToken() {
-    sessionVersion.value++
-    pointRequest++
-    checkedIn.value = false
-    checkInReward.value = null
-    checkInStatusLoaded.value = false
-    checkInLoading.value = false
-    token.value = ''
-    userInfo.value = null
-    updateAvatarUrl('')
+    setToken('')
   }
 
   async function fetchUserInfo() {

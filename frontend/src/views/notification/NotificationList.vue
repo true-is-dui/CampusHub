@@ -52,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatRelativeTime } from '@/utils/date'
 import type { Schema } from '@/api/types'
 
 import { ref, reactive, watch, onUnmounted } from 'vue'
@@ -87,16 +88,7 @@ function getTypeLabel(type: Schema<'NotificationItem'>['type']) {
   return typeLabelMap[type] || type || '通知'
 }
 
-function formatTime(dateStr: string | null | undefined) {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  const now = new Date()
-  const diff = now.getTime() - d.getTime()
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
+const formatTime = (value: string | null | undefined) => formatRelativeTime(value)
 
 async function loadNotifications() {
   const request = ++requestVersion

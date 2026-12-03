@@ -9,10 +9,7 @@
             style="width: 160px"
         >
           <el-option label="全部校区" value="" />
-          <el-option label="鼓楼校区" value="GULOU" />
-          <el-option label="仙林校区" value="XIANLIN" />
-          <el-option label="苏州校区" value="SUZHOU" />
-          <el-option label="浦口校区" value="PUKOU" />
+          <el-option v-for="option in campusOptions" :key="option.value" v-bind="option" />
         </el-select>
         <el-select
             v-model="filters.rewardType"
@@ -50,7 +47,7 @@
         <div class="card-body">
           <div class="location-row">
             <el-icon><Location /></el-icon>
-            <span>{{ campusLabel(item.campus) }} - {{ item.pickupLocation }}</span>
+            <span>{{ campusLabels[item.campus] }} - {{ item.pickupLocation }}</span>
           </div>
           <div class="location-row">
             <el-icon><Promotion /></el-icon>
@@ -96,6 +93,8 @@
 </template>
 
 <script setup lang="ts">
+import { campusLabels, campusOptions } from '@/utils/pickup'
+import { formatRelativeTime } from '@/utils/date'
 import type { Schema, Query, Campus, RewardType } from '@/api/types'
 
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
@@ -120,28 +119,8 @@ let loadMoreObserver: IntersectionObserver | null = null
 let listRequest = 0
 const backTopVisibleOffset = () => Math.max(900, window.innerHeight * 1.25)
 
-const campusMap = {
-  GULOU: '鼓楼校区',
-  XIANLIN: '仙林校区',
-  SUZHOU: '苏州校区',
-  PUKOU: '浦口校区'
-}
-const campusLabel = (code: Campus) => campusMap[code] || code
 
-function formatTime(dateStr: string | null | undefined) {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  const now = new Date()
-  const diff = now.getTime() - d.getTime()
-  // 未来时间（如接单截止时间）显示完整日期
-  if (diff < 0) {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-  }
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
-  return `${d.getMonth() + 1}-${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
+const formatTime = (value: string | null | undefined) => formatRelativeTime(value, { shortDate: true })
 
 function onFilterChange() {
   page.value = 1

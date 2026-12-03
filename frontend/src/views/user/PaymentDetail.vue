@@ -83,7 +83,7 @@
               placeholder="流水类型"
               clearable
               style="width: 180px"
-              @change="onFilterChange"
+              @change="resetPage"
           >
             <el-option label="全部" value="" />
             <el-option label="实名认证赠送" value="EARN_VERIFICATION" />
@@ -143,8 +143,8 @@
             :total="pagination.total"
             :page-sizes="[10, 20, 50]"
             layout="total, sizes, prev, pager, next"
-            @current-change="loadList"
-            @size-change="onPageSizeChange"
+            
+            
         />
       </div>
     </el-card>
@@ -152,20 +152,19 @@
 </template>
 
 <script setup lang="ts">
-import type { Schema, Query } from '@/api/types'
+import { usePagedList } from '@/composables/usePagedList'
+import { formatDateTime } from '@/utils/date'
+import type { Schema } from '@/api/types'
 
 import { ApiError } from '@/api/error'
-import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
-import { ElMessageBox } from 'element-plus'
+import { ref, computed, onMounted, watch } from 'vue'
+import { useCheckIn } from '@/composables/useCheckIn'
 import { getPointTransactions } from '@/api/points'
 import { storeToRefs } from 'pinia'
 import { useUserStore } from '@/store/user'
 
-const loading = ref(false)
 const typeFilter = ref<Schema<'PointTransactionItem'>['type'] | ''>('')
-const list = ref<Schema<'PointTransactionItem'>[]>([])
 const checkInFlipping = ref(false)
-const POINT_STATUS_UPDATED_EVENT = 'campushub:point-status-updated'
 const LAST_BALANCE_STORAGE_PREFIX = 'campushub:last-point-balance'
 const digitWheel = Array.from({ length: 10 }, (_, index) => index)
 const userStore = useUserStore()
@@ -173,11 +172,9 @@ const { checkedIn, checkInLoading } = storeToRefs(userStore)
 const balanceOwnerId = userStore.userInfo?.userId
 const checkInPoints = computed(() => normalizePointAmount(userStore.checkInReward))
 
-const pagination = reactive({
-  page: 1,
-  pageSize: 20,
-  total: 0
-})
+const { list, loading, pagination, loadList, resetPage } = usePagedList(
+  page => getPointTransactions({ ...page, ...(typeFilter.value ? { type: typeFilter.value } : {}) })
+)
 
 const typeLabelMap = {
   EARN_VERIFICATION: '实名认证赠送',
@@ -243,12 +240,7 @@ function getBalanceDigitStyle(digit: number, index: number) {
   }
 }
 
-function formatTime(dateStr: string | null | undefined) {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-}
+const formatTime = (value: string | null | undefined) => formatDateTime(value, { seconds: true })
 
 function normalizePointAmount(amount: number | null) {
   if (amount == null) return null
@@ -271,15 +263,7 @@ function getTypeTag(type: Schema<'PointTransactionItem'>['type']) {
   return 'success'
 }
 
-function onFilterChange() {
-  pagination.page = 1
-  loadList()
-}
 
-function onPageSizeChange() {
-  pagination.page = 1
-  loadList()
-}
 
 async function loadBalance() {
   try {
@@ -289,40 +273,6 @@ async function loadBalance() {
   }
 }
 
-async function loadList() {
-  loading.value = true
-  try {
-    const params: Query<'pointTransactions'> = {
-      page: pagination.page,
-      pageSize: pagination.pageSize
-    }
-    if (typeFilter.value) {
-      params.type = typeFilter.value
-    }
-    const res = await getPointTransactions(params)
-    list.value = res?.list || []
-    pagination.total = res?.total || 0
-  } catch {
-    // error handled by interceptor
-  } finally {
-    loading.value = false
-  }
-}
-
-function emitPointStatusUpdated() {
-  window.dispatchEvent(new CustomEvent(POINT_STATUS_UPDATED_EVENT, {
-    detail: {
-      source: 'points',
-      earnedPoints: checkInPoints.value
-    }
-  }))
-}
-
-function handlePointStatusUpdated(event: Event) {
-  if ((event as CustomEvent<{ source: string }>).detail?.source === 'points') return
-  loadBalance()
-  loadList()
-}
 
 async function playCheckInFlip() {
   checkInFlipping.value = true
@@ -330,37 +280,19 @@ async function playCheckInFlip() {
   checkInFlipping.value = false
 }
 
-async function handleCheckIn() {
-  const session = userStore.sessionVersion
-  try {
-    const res = await userStore.checkIn()
-    if (!res) return
-    pagination.page = 1
-    await loadList()
-    await playCheckInFlip()
-    if (session !== userStore.sessionVersion) return
-    emitPointStatusUpdated()
-    await ElMessageBox.alert(checkInRewardText(checkInPoints.value), '签到成功', {
-      confirmButtonText: '知道了',
-      type: 'success',
-      center: true,
-      customClass: 'checkin-success-dialog'
-    })
-  } catch (err) {
-    if (err instanceof ApiError && err.code === 'ALREADY_CHECKED_IN_TODAY') {
-      emitPointStatusUpdated()
-    }
-  }
-}
+const handleCheckIn = useCheckIn(playCheckInFlip)
 
-onMounted(() => {
-  window.addEventListener(POINT_STATUS_UPDATED_EVENT, handlePointStatusUpdated)
-  loadBalance()
-  loadList()
+userStore.$onAction(({ name, after, onError }) => {
+  if (name !== 'checkIn') return
+  after(result => { if (result) resetPage() })
+  onError(error => {
+    if (error instanceof ApiError && error.code === 'ALREADY_CHECKED_IN_TODAY') void loadList()
+  })
 })
 
-onUnmounted(() => {
-  window.removeEventListener(POINT_STATUS_UPDATED_EVENT, handlePointStatusUpdated)
+onMounted(() => {
+  void loadBalance()
+  void loadList()
 })
 </script>
 

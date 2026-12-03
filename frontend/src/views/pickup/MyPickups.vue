@@ -9,44 +9,20 @@
     <aside class="pickup-sidebar">
       <section class="role-list" aria-label="订单类别">
         <div
-            class="role-option role-option-publisher"
-            :class="{ active: activeTab === 'PUBLISHER' }"
+            v-for="role in roleValues"
+            :key="role"
+            class="role-option"
+            :class="[{ active: activeTab === role }, role === 'PUBLISHER' ? 'role-option-publisher' : 'role-option-acceptor']"
             role="button"
             tabindex="0"
-            @click="setRole('PUBLISHER')"
-            @keydown.enter.prevent="setRole('PUBLISHER')"
-            @keydown.space.prevent="setRole('PUBLISHER')"
+            @click="setRole(role)"
+            @keydown.enter.prevent="setRole(role)"
+            @keydown.space.prevent="setRole(role)"
         >
           <div class="role-title-text">
-            我发布的
+            {{ role === 'PUBLISHER' ? '我发布的' : '我接单的' }}
           </div>
-          <div v-if="activeTab === 'PUBLISHER'" class="status-switches" @click.stop>
-            <button
-                v-for="option in statusOptions"
-                :key="option.value || 'ALL'"
-                class="status-switch"
-                :class="{ active: statusFilter === option.value }"
-                type="button"
-                @click="setStatus(option.value)"
-            >
-              {{ option.label }}
-            </button>
-          </div>
-        </div>
-
-        <div
-            class="role-option role-option-acceptor"
-            :class="{ active: activeTab === 'ACCEPTOR' }"
-            role="button"
-            tabindex="0"
-            @click="setRole('ACCEPTOR')"
-            @keydown.enter.prevent="setRole('ACCEPTOR')"
-            @keydown.space.prevent="setRole('ACCEPTOR')"
-        >
-          <div class="role-title-text">
-            我接单的
-          </div>
-          <div v-if="activeTab === 'ACCEPTOR'" class="status-switches" @click.stop>
+          <div v-if="activeTab === role" class="status-switches" @click.stop>
             <button
                 v-for="option in statusOptions"
                 :key="option.value || 'ALL'"
@@ -74,9 +50,9 @@
               @click="goDetail(item.pickupId)"
           >
             <div class="card-header">
-              <span class="card-title">{{ campusLabel(item.campus) }} - {{ item.pickupLocation }}</span>
-              <el-tag :type="getTagType(item.status)" size="small">
-                {{ getStatusLabel(item.status) }}
+              <span class="card-title">{{ campusLabels[item.campus] }} - {{ item.pickupLocation }}</span>
+              <el-tag :type="pickupStatusTypes[item.status]" size="small">
+                {{ pickupStatusLabels[item.status] }}
               </el-tag>
             </div>
             <div class="card-body">
@@ -98,7 +74,7 @@
               </div>
               <!-- 已取消：显示取消原因 -->
               <div v-if="item.status === 'CANCELLED' && item.cancelReason" class="info-row">
-                <span class="cancel-info">{{ cancelReasonLabel(item.cancelReason) }}</span>
+                <span class="cancel-info">{{ cancelReasonLabels[item.cancelReason] }}</span>
               </div>
             </div>
           </el-card>
@@ -112,8 +88,8 @@
             :total="pagination.total"
             :page-sizes="[10, 20, 50]"
             layout="total, sizes, prev, pager, next"
-            @current-change="onCurrentPageChange"
-            @size-change="onPageSizeChange"
+            
+            
         />
       </div>
     </section>
@@ -121,15 +97,16 @@
 </template>
 
 <script setup lang="ts">
-import type { Schema, Query, Campus, PickupStatus, CancelReason, ParticipantRole } from '@/api/types'
-import type { TagProps } from 'element-plus'
-import { ref, reactive, onMounted } from 'vue'
+import { campusLabels, pickupStatusLabels, pickupStatusTypes, cancelReasonLabels } from '@/utils/pickup'
+import { usePagedList } from '@/composables/usePagedList'
+import { formatRelativeTime } from '@/utils/date'
+import type { PickupStatus, ParticipantRole } from '@/api/types'
+import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getMyPickups } from '@/api/pickup'
 
 const route = useRoute()
 const router = useRouter()
-const loading = ref(false)
 
 const roleValues: ParticipantRole[] = ['PUBLISHER', 'ACCEPTOR']
 function isRole(value: unknown): value is ParticipantRole { return roleValues.some(role => role === value) }
@@ -149,71 +126,23 @@ const activeTab = ref<ParticipantRole | ''>(initialRole)
 const sidebarExpanded = ref(Boolean(initialRole))
 
 const statusFilter = ref<PickupStatus | ''>(initialStatus)
-const list = ref<Schema<'PickupSummary'>[]>([])
 
-const pagination = reactive({
-  page: initialPage,
-  pageSize: initialPageSize,
-  total: 0
-})
+const { list, loading, pagination, loadList, resetPage } = usePagedList(
+  page => activeTab.value ? getMyPickups({ ...page, role: activeTab.value, ...(statusFilter.value ? { status: statusFilter.value } : {}) }) : Promise.resolve({ list: [], total: 0 }), { page: initialPage, pageSize: initialPageSize }
+)
 
-const campusMap = {
-  GULOU: '鼓楼校区',
-  XIANLIN: '仙林校区',
-  SUZHOU: '苏州校区',
-  PUKOU: '浦口校区'
-}
-const campusLabel = (code: Campus) => campusMap[code] || code
 
-const statusMap = {
-  WAITING_ACCEPT: '待接单',
-  IN_PROGRESS: '进行中',
-  COMPLETED: '已完成',
-  CANCELLED: '已取消'
-}
 
-const statusOptions: { label: string; value: PickupStatus | '' }[] = [
-  { label: '全部', value: '' },
-  { label: '待接单', value: 'WAITING_ACCEPT' },
-  { label: '进行中', value: 'IN_PROGRESS' },
-  { label: '已完成', value: 'COMPLETED' },
-  { label: '已取消', value: 'CANCELLED' }
+const statusOptions = [
+  { label: '全部', value: '' as const },
+  ...statusValues.map(value => ({ value, label: pickupStatusLabels[value] }))
 ]
 
-const cancelReasonMap = {
-  USER_CANCELLED: '用户取消',
-  ACCEPT_DEADLINE_EXPIRED: '接单截止超时',
-  SYSTEM_CANCELLED: '系统取消'
-}
 
-function getStatusLabel(status: PickupStatus) {
-  return statusMap[status] || status
-}
 
-function cancelReasonLabel(reason: CancelReason) {
-  return cancelReasonMap[reason] || reason
-}
 
-function getTagType(status: PickupStatus) {
-  const map: Record<PickupStatus, TagProps['type']> = {
-    WAITING_ACCEPT: 'info',
-    IN_PROGRESS: 'primary',
-    COMPLETED: 'success',
-    CANCELLED: 'danger'
-  }
-  return map[status] || 'info'
-}
 
-function formatTime(dateStr: string | null | undefined) {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  const now = new Date()
-  const diff = now.getTime() - d.getTime()
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
+const formatTime = (value: string | null | undefined) => formatRelativeTime(value, { dateOnly: true })
 
 function parsePositiveInt(value: unknown, fallback: number) {
   const parsed = Number(value)
@@ -252,57 +181,22 @@ function saveReturnState() {
   }
 }
 
-function onFilterChange() {
-  pagination.page = 1
-  loadList()
-}
 
 function setRole(role: ParticipantRole) {
   if (activeTab.value === role && sidebarExpanded.value) return
   activeTab.value = role
-  pagination.page = 1
-  if (!sidebarExpanded.value) {
-    sidebarExpanded.value = true
-  }
-  loadList()
+  sidebarExpanded.value = true
+  resetPage()
 }
 
 function setStatus(status: PickupStatus | '') {
   if (statusFilter.value === status) return
   statusFilter.value = status
-  onFilterChange()
+  resetPage()
 }
 
-function onPageSizeChange() {
-  pagination.page = 1
-  loadList()
-}
 
-function onCurrentPageChange() {
-  loadList()
-}
 
-async function loadList() {
-  if (!activeTab.value) return
-  loading.value = true
-  try {
-    const params: Query<'myPickups'> = {
-      role: activeTab.value,
-      page: pagination.page,
-      pageSize: pagination.pageSize
-    }
-    if (statusFilter.value) {
-      params.status = statusFilter.value
-    }
-    const res = await getMyPickups(params)
-    list.value = res?.list || []
-    pagination.total = res?.total || 0
-  } catch {
-    // error handled by interceptor
-  } finally {
-    loading.value = false
-  }
-}
 
 function goDetail(id: string) {
   saveReturnState()

@@ -80,6 +80,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDateTime } from '@/utils/date'
 import type { Schema } from '@/api/types'
 
 import { computed, onMounted, ref } from 'vue'
@@ -113,12 +114,7 @@ function formatRateNumber(rate: number | null) {
   return (rate * 100).toFixed(1)
 }
 
-function formatTime(dateStr: string | null | undefined) {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-}
+const formatTime = (value: string | null | undefined) => formatDateTime(value, { seconds: true })
 
 async function loadSummary() {
   const userId = currentUserId()

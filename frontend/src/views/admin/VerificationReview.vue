@@ -9,7 +9,7 @@
             placeholder="审核状态"
             clearable
             style="width: 160px"
-            @change="onFilterChange"
+            @change="resetPage"
         >
           <el-option label="全部" value="" />
           <el-option label="待审核" value="PENDING" />
@@ -91,8 +91,8 @@
           :total="pagination.total"
           :page-sizes="[10, 20, 50]"
           layout="total, sizes, prev, pager, next"
-          @current-change="loadList"
-          @size-change="onPageSizeChange"
+          
+          
       />
     </div>
 
@@ -134,30 +134,28 @@
 </template>
 
 <script setup lang="ts">
-import type { Schema, Query } from '@/api/types'
+import { useObjectUrl } from '@/composables/useObjectUrl'
+import { usePagedList } from '@/composables/usePagedList'
+import { formatDateTime } from '@/utils/date'
+import type { Schema } from '@/api/types'
 import type { FormInstance, FormRules, TagProps } from 'element-plus'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getVerificationReviews, handleReview, getReviewImage } from '@/api/admin'
 
-const loading = ref(false)
 const handling = ref(false)
 const statusFilter = ref<Schema<'VerificationReviewSummary'>['status'] | ''>('')
-const list = ref<Schema<'VerificationReviewSummary'>[]>([])
 const imageDialogVisible = ref(false)
-const imageLoading = ref(false)
 const rejectDialogVisible = ref(false)
 const currentReviewId = ref<string | null>(null)
 const rejectForm = reactive({ reason: '' })
 const rejectFormRef = ref<FormInstance>()
 
-const previewImageUrl = ref('')
+const { url: previewImageUrl, loading: imageLoading, load: loadImage, clear: onImageDialogClose } = useObjectUrl()
 
-const pagination = reactive({
-  page: 1,
-  pageSize: 20,
-  total: 0
-})
+const { list, loading, pagination, loadList, resetPage } = usePagedList(
+  page => getVerificationReviews({ ...page, ...(statusFilter.value ? { status: statusFilter.value } : {}) })
+)
 
 const rejectRules: FormRules = {
   reason: [
@@ -185,70 +183,17 @@ function getStatusTagType(status: Schema<'VerificationReviewSummary'>['status'])
   return map[status] || 'info'
 }
 
-function formatTime(dateStr: string | null | undefined) {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
+const formatTime = (value: string | null | undefined) => formatDateTime(value)
 
 async function showImage(row: Schema<'VerificationReviewSummary'>) {
-  currentReviewId.value = row.id
   imageDialogVisible.value = true
-  imageLoading.value = true
-  // 先释放旧的 Object URL，防止快速切换时内存泄漏
-  if (previewImageUrl.value) {
-    URL.revokeObjectURL(previewImageUrl.value)
-  }
-  previewImageUrl.value = ''
   try {
-    const blob = await getReviewImage(row.id)
-    // 成功后再次检查并设置新 URL
-    if (previewImageUrl.value) {
-      URL.revokeObjectURL(previewImageUrl.value)
-    }
-    previewImageUrl.value = URL.createObjectURL(blob)
+    await loadImage(() => getReviewImage(row.id))
   } catch {
-    previewImageUrl.value = ''
-  } finally {
-    imageLoading.value = false
+    // The API client presents request errors; the dialog shows its empty state.
   }
 }
 
-function onImageDialogClose() {
-  if (previewImageUrl.value) {
-    URL.revokeObjectURL(previewImageUrl.value)
-  }
-  previewImageUrl.value = ''
-  imageLoading.value = false
-}
-
-function onFilterChange() {
-  pagination.page = 1
-  loadList()
-}
-
-function onPageSizeChange() {
-  pagination.page = 1
-  loadList()
-}
-
-async function loadList() {
-  loading.value = true
-  try {
-    const params: Query<'queryReviews'> = {
-      page: pagination.page,
-      pageSize: pagination.pageSize
-    }
-    if (statusFilter.value) params.status = statusFilter.value
-    const res = await getVerificationReviews(params)
-    list.value = res?.list || []
-    pagination.total = res?.total || 0
-  } catch {
-    // error handled by interceptor
-  } finally {
-    loading.value = false
-  }
-}
 
 async function handleApprove(row: Schema<'VerificationReviewSummary'>) {
   try {
