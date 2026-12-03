@@ -1,161 +1,101 @@
 package com.campushub.notification;
 
-import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.dao.DataAccessException;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.TransactionException;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import org.springframework.transaction.event.TransactionalEventListener;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.core.publisher.Sinks;
 
 @Component
 @Slf4j
 public class NotificationStreams {
     private static final int MAX_PENDING = 64;
-    private final Set<Connection> connections = ConcurrentHashMap.newKeySet();
+    private static final Duration HEARTBEAT_INTERVAL = Duration.ofSeconds(20);
+    private final ConcurrentHashMap<Long, Set<Connection>> connections = new ConcurrentHashMap<>();
+    private final Sinks.Empty<Void> shutdown = Sinks.empty();
     private final NotificationFeed feed;
-    private final Executor sender;
+    private final Executor dispatcher;
 
-    public NotificationStreams(NotificationFeed feed, @Qualifier("notificationSender") Executor sender) {
+    public NotificationStreams(NotificationFeed feed, @Qualifier("notificationDispatcher") Executor dispatcher) {
         this.feed = feed;
-        this.sender = sender;
+        this.dispatcher = dispatcher;
     }
 
-    public SseEmitter subscribe(Long userId, Instant expiresAt) {
-        long lifetime = Math.max(1, Duration.between(Instant.now(), expiresAt).toMillis());
-        var connection = new Connection(userId, expiresAt, new SseEmitter(lifetime));
-        connection.emitter.onCompletion(connection::remove);
-        connection.emitter.onTimeout(() -> {
-            connection.remove();
-            connection.emitter.complete();
+    public Flux<ServerSentEvent<Object>> subscribe(Long userId, Instant expiresAt) {
+        return Flux.defer(() -> {
+            if (!Instant.now().isBefore(expiresAt)) return Flux.empty();
+            var connection = new Connection(Sinks.many().unicast().onBackpressureBuffer(
+                    new ArrayBlockingQueue<>(MAX_PENDING)), Sinks.empty());
+            connections.compute(userId, (id, current) -> {
+                var group = current == null ? ConcurrentHashMap.<Connection>newKeySet() : current;
+                group.add(connection);
+                return group;
+            });
+            var heartbeat = Flux.interval(HEARTBEAT_INTERVAL)
+                    .map(tick -> ServerSentEvent.builder().comment("heartbeat").build());
+            var lifetime = Mono.delay(Duration.between(Instant.now(), expiresAt)).then();
+            return connection.updates().asFlux()
+                    .map(update -> ServerSentEvent.builder().event("notification.updated").data((Object) update).build())
+                    .mergeWith(heartbeat)
+                    .startWith(ServerSentEvent.builder().event("notification.ready").data((Object) true).build())
+                    .takeUntilOther(Mono.firstWithSignal(lifetime, connection.closed().asMono(), shutdown.asMono()))
+                    .doFinally(signal -> connections.computeIfPresent(userId, (id, group) -> {
+                        group.remove(connection);
+                        return group.isEmpty() ? null : group;
+                    }));
         });
-        connection.emitter.onError(error -> connection.remove());
-        // 先排入快照，再开放变更接收，保证同一连接的首个事件为快照。
-        synchronized (connection) {
-            connection.pending.add(() -> connection.emitter.send(SseEmitter.event()
-                    .name("notification.snapshot").data(feed.snapshot(userId))));
-            connections.add(connection);
-        }
-        connection.start();
-        return connection.emitter;
     }
 
     @TransactionalEventListener
     public void changed(NotificationChanged event) {
-        for (var connection : connections) {
-            if (!connection.userId.equals(event.receiverId())) continue;
-            connection.enqueue(() -> {
-                var update = feed.update(event.receiverId(), event.notificationId());
-                if (update != null) connection.emitter.send(SseEmitter.event()
-                        .name("notification.updated").data(update));
-            });
+        var group = connections.get(event.receiverId());
+        if (group == null) return;
+        // 在入队时确定接收连接；之后建立的连接通过订阅就绪后的查询同步。
+        var recipients = List.copyOf(group);
+        try {
+            dispatcher.execute(() -> deliver(event, recipients));
+        } catch (RejectedExecutionException exception) {
+            recipients.forEach(Connection::close);
         }
     }
 
-    @Scheduled(fixedDelay = 20000)
-    public void heartbeat() {
-        for (var connection : connections) {
-            connection.enqueue(() -> connection.emitter.send(SseEmitter.event().comment("heartbeat")));
+    private void deliver(NotificationChanged event, List<Connection> recipients) {
+        try {
+            var update = feed.update(event.receiverId(), event.notificationId());
+            if (update == null) return;
+            for (var connection : recipients) {
+                if (connection.updates().tryEmitNext(update).isFailure()) connection.close();
+            }
+        } catch (DataAccessException | TransactionException exception) {
+            log.warn("Notification query failed: userId={}, notificationId={}",
+                    event.receiverId(), event.notificationId(), exception);
+            recipients.forEach(Connection::close);
         }
     }
 
     @EventListener(ContextClosedEvent.class)
     public void closeConnections() {
-        for (var connection : connections) {
-            connection.remove();
-            connection.emitter.complete();
-        }
+        shutdown.tryEmitEmpty();
     }
 
-    @FunctionalInterface
-    private interface Send {
-        void run() throws IOException;
-    }
-
-    private final class Connection {
-        final Long userId;
-        final Instant expiresAt;
-        final SseEmitter emitter;
-        final ArrayDeque<Send> pending = new ArrayDeque<>();
-        boolean running;
-        boolean closed;
-        boolean overflow;
-
-        Connection(Long userId, Instant expiresAt, SseEmitter emitter) {
-            this.userId = userId;
-            this.expiresAt = expiresAt;
-            this.emitter = emitter;
-        }
-
-        void enqueue(Send event) {
-            synchronized (this) {
-                if (closed || overflow) return;
-                if (pending.size() >= MAX_PENDING) {
-                    overflow = true;
-                    pending.clear();
-                    connections.remove(this);
-                } else {
-                    pending.add(event);
-                }
-            }
-            start();
-        }
-
-        void start() {
-            synchronized (this) {
-                if (closed || running) return;
-                running = true;
-            }
-            try {
-                sender.execute(this::drain);
-            } catch (RejectedExecutionException exception) {
-                remove();
-                emitter.complete();
-            }
-        }
-
-        void drain() {
-            try {
-                while (true) {
-                    Send event;
-                    synchronized (this) {
-                        if (closed) return;
-                        if (overflow || !Instant.now().isBefore(expiresAt)) break;
-                        event = pending.poll();
-                        if (event == null) {
-                            running = false;
-                            return;
-                        }
-                    }
-                    event.run();
-                }
-                remove();
-                emitter.complete();
-            } catch (IOException | IllegalStateException exception) {
-                // 网络写入异常由 Servlet 容器完成响应，此处只释放连接登记。
-                remove();
-            } catch (DataAccessException | TransactionException exception) {
-                log.warn("Notification stream query failed: userId={}", userId, exception);
-                remove();
-                emitter.complete();
-            }
-        }
-
-        synchronized void remove() {
-            closed = true;
-            pending.clear();
-            connections.remove(this);
+    private record Connection(Sinks.Many<NotificationUpdate> updates, Sinks.Empty<Void> closed) {
+        void close() {
+            closed.tryEmitEmpty();
         }
     }
 }

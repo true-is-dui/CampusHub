@@ -23,6 +23,15 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpInputMessage;
+import org.springframework.http.HttpOutputMessage;
+import org.springframework.http.MediaType;
+import org.springframework.http.converter.AbstractHttpMessageConverter;
+import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.http.converter.HttpMessageNotWritableException;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
@@ -39,6 +48,7 @@ import static org.assertj.core.api.Assertions.*;
         "spring.datasource.password=${CAMPUSHUB_TEST_DB_PASSWORD}",
         "spring.sql.init.mode=never"
 })
+@Import(NotificationStreamIntegrationTest.FailingConverter.class)
 class NotificationStreamIntegrationTest {
     @LocalServerPort int port;
     @Autowired AuthService auth;
@@ -72,9 +82,8 @@ class NotificationStreamIntegrationTest {
         long receiver = register();
         long other = register();
         try (var first = connect(receiver); var second = connect(receiver)) {
-            var snapshot = first.next();
-            second.next();
-            assertThat(snapshot.path("list").size()).isEqualTo(1);
+            assertThat(first.next().asBoolean()).isTrue();
+            assertThat(second.next().asBoolean()).isTrue();
             var tx = new TransactionTemplate(transactions);
             tx.executeWithoutResult(status -> {
                 notices.createNotice(receiver, NotificationType.SYSTEM, "rolled back", "内容", null, null);
@@ -98,18 +107,57 @@ class NotificationStreamIntegrationTest {
             assertThat(second.next()).isEqualTo(read);
         }
         try (var reconnect = connect(receiver)) {
-            var snapshot = reconnect.next();
-            assertThat(snapshot.path("total").asInt()).isEqualTo(2);
-            assertThat(snapshot.at("/list/0/title").asText()).isEqualTo("committed");
-            assertThat(snapshot.at("/list/0/readStatus").asText()).isEqualTo("READ");
+            assertThat(reconnect.next().asBoolean()).isTrue();
+            var response = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port
+                    + "/api/v1/users/me/notifications?page=1&pageSize=10"))
+                    .header("Authorization", "Bearer " + token(receiver, Instant.now().plusSeconds(60))).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(response.statusCode()).isEqualTo(200);
+            var page = json.readTree(response.body()).path("data");
+            assertThat(page.path("total").asInt()).isEqualTo(2);
+            assertThat(page.at("/list/0/title").asText()).isEqualTo("committed");
+            assertThat(page.at("/list/0/readStatus").asText()).isEqualTo("READ");
         }
     }
 
     @Test void streamEndsWhenItsAccessTokenExpires() throws Exception {
         long id = register();
         try (var stream = new Probe(token(id, Instant.now().plusSeconds(2)))) {
-            assertThat(stream.next().path("total").asInt()).isEqualTo(1);
+            assertThat(stream.next().asBoolean()).isTrue();
             assertThat(stream.next()).isNull();
+        }
+    }
+
+    @Test void serializationFailureEndsTheHttpResponse() throws Exception {
+        long id = register();
+        try (var stream = connect(id)) {
+            assertThat(stream.next().asBoolean()).isTrue();
+            new TransactionTemplate(transactions).executeWithoutResult(status ->
+                    notices.createNotice(id, NotificationType.SYSTEM, "serialization failure", "内容", null, null));
+            try {
+                assertThat(stream.next()).isNull();
+            } catch (java.util.concurrent.ExecutionException exception) {
+                assertThat(exception.getCause()).isInstanceOf(java.io.IOException.class);
+            }
+        }
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class FailingConverter implements WebMvcConfigurer {
+        @Autowired ObjectMapper json;
+        @Override public void extendMessageConverters(List<HttpMessageConverter<?>> converters) {
+            converters.add(0, new AbstractHttpMessageConverter<NotificationUpdate>(MediaType.APPLICATION_JSON) {
+                @Override protected boolean supports(Class<?> type) { return type == NotificationUpdate.class; }
+                @Override protected NotificationUpdate readInternal(Class<? extends NotificationUpdate> type,
+                        HttpInputMessage input) { throw new UnsupportedOperationException(); }
+                @Override protected void writeInternal(NotificationUpdate update, HttpOutputMessage output)
+                        throws java.io.IOException {
+                    if ("serialization failure".equals(update.notification().getTitle())) {
+                        throw new HttpMessageNotWritableException("Test converter failure");
+                    }
+                    output.getBody().write(json.writeValueAsBytes(update));
+                }
+            });
         }
     }
 
@@ -149,9 +197,11 @@ class NotificationStreamIntegrationTest {
         }
         JsonNode next() throws Exception {
             return reading.submit(() -> {
+                var data = new StringBuilder();
                 String line;
                 while ((line = reader.readLine()) != null) {
-                    if (line.startsWith("data:")) return json.readTree(line.substring(5));
+                    if (line.isEmpty() && !data.isEmpty()) return json.readTree(data.toString());
+                    if (line.startsWith("data:")) data.append(line.substring(5)).append('\n');
                 }
                 return null;
             }).get(6, TimeUnit.SECONDS);

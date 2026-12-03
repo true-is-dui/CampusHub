@@ -373,7 +373,7 @@ export interface paths {
         };
         /**
          * 订阅本人通知
-         * @description 首个 notification.snapshot 事件同步最新十条通知；notification.updated 推送单条通知及当前计数。连接寿命受访问令牌有效期约束，重连重新同步快照。
+         * @description 首个 notification.ready 事件的 data 为 true，客户端随后查询当前通知页；notification.updated 推送单条通知及当前计数。连接寿命受访问令牌有效期约束。
          */
         get: operations["stream"];
         put?: never;
@@ -830,13 +830,6 @@ export interface components {
             title: string;
             /** @enum {string} */
             type: "SYSTEM" | "VERIFICATION" | "PICKUP" | "PAYMENT" | "EVALUATION";
-        };
-        NotificationSnapshot: {
-            list: components["schemas"]["NotificationItem"][];
-            /** Format: int64 */
-            total: number;
-            /** Format: int64 */
-            unreadCount: number;
         };
         NotificationUpdate: {
             notification: components["schemas"]["NotificationItem"];
@@ -4468,7 +4461,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description SSE 事件流；data 分别为 NotificationSnapshot 或 NotificationUpdate */
+            /** @description SSE 事件流；data 分别为布尔值 true 或 NotificationUpdate */
             200: {
                 headers: {
                     /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
@@ -4476,7 +4469,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/event-stream": components["schemas"]["NotificationSnapshot"] | components["schemas"]["NotificationUpdate"];
+                    "text/event-stream": boolean | components["schemas"]["NotificationUpdate"];
                 };
             };
             /** @description Bad Request */

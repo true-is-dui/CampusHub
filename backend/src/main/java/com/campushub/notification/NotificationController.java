@@ -20,7 +20,8 @@ import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import org.springframework.http.codec.ServerSentEvent;
+import reactor.core.publisher.Flux;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -38,13 +39,13 @@ public class NotificationController {
 
     @GetMapping(value = "/me/notifications/stream", produces = "text/event-stream")
     @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "订阅本人通知", description = "首个 notification.snapshot 事件同步最新十条通知；"
-            + "notification.updated 推送单条通知及当前计数。连接寿命受访问令牌有效期约束，重连重新同步快照。")
+    @Operation(summary = "订阅本人通知", description = "首个 notification.ready 事件的 data 为 true，客户端随后查询当前通知页；"
+            + "notification.updated 推送单条通知及当前计数。连接寿命受访问令牌有效期约束。")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
-            description = "SSE 事件流；data 分别为 NotificationSnapshot 或 NotificationUpdate",
+            description = "SSE 事件流；data 分别为布尔值 true 或 NotificationUpdate",
             content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "text/event-stream",
-                    schema = @Schema(oneOf = {NotificationSnapshot.class, NotificationUpdate.class})))
-    public ResponseEntity<SseEmitter> stream(
+                    schema = @Schema(oneOf = {Boolean.class, NotificationUpdate.class})))
+    public ResponseEntity<Flux<ServerSentEvent<Object>>> stream(
             @AuthenticationPrincipal CurrentUserContext me,
             @Parameter(hidden = true) JwtAuthenticationToken authentication) {
         var token = authentication.getToken();

@@ -65,8 +65,10 @@ class OpenApiContractTest {
         JsonNode spec = Yaml.mapper().readTree(yaml);
 
         assertThat(spec.at("/servers/0/url").asText()).isEqualTo("/api/v1");
-        assertThat(spec.at("/paths/~1users~1me~1notifications~1stream/get/responses/200/content/text~1event-stream/schema/oneOf")
-                .size()).isEqualTo(2);
+        var streamEvents = spec.at("/paths/~1users~1me~1notifications~1stream/get/responses/200/content/text~1event-stream/schema/oneOf");
+        assertThat(streamEvents.size()).isEqualTo(2);
+        assertThat(streamEvents.at("/0/type").asText()).isEqualTo("boolean");
+        assertThat(streamEvents.at("/1/$ref").asText()).isEqualTo("#/components/schemas/NotificationUpdate");
         assertThat(spec.at("/components/securitySchemes/bearerAuth/scheme").asText()).isEqualTo("bearer");
         assertThat(spec.at("/paths/~1auth~1refresh/post/parameters").toString()).contains("X-XSRF-TOKEN", "campushub-refresh");
         assertThat(spec.at("/components/schemas/LoginSession/properties/expiresIn/type").asText()).isEqualTo("integer");

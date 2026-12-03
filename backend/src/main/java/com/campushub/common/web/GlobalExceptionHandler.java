@@ -11,6 +11,7 @@ import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.MediaType;
 import org.springframework.validation.FieldError;
@@ -51,12 +52,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Object> handleUnexpected(Exception ex, HttpServletRequest request) {
-        log.error("Request failed requestId={}", RequestIdFilter.requestId(request), ex);
-        ErrorCode code = ErrorCode.INTERNAL_ERROR;
-        return ResponseEntity.status(code.getHttpStatus())
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(ErrorResponse.of(code, code.getDefaultMessage(), RequestIdFilter.requestId(request)));
+    public ResponseEntity<Object> handleUnexpected(Exception ex, WebRequest request) {
+        return handleExceptionInternal(ex, null, new HttpHeaders(), HttpStatus.INTERNAL_SERVER_ERROR, request);
     }
 
     @Override

@@ -3448,7 +3448,8 @@ paths:
       - 通知
   /users/me/notifications/stream:
     get:
-      description: 首个 notification.snapshot 事件同步最新十条通知；notification.updated 推送单条通知及当前计数。连接寿命受访问令牌有效期约束，重连重新同步快照。
+      description: 首个 notification.ready 事件的 data 为 true，客户端随后查询当前通知页；notification.updated
+        推送单条通知及当前计数。连接寿命受访问令牌有效期约束。
       operationId: stream
       responses:
         "200":
@@ -3456,9 +3457,9 @@ paths:
             text/event-stream:
               schema:
                 oneOf:
-                - $ref: "#/components/schemas/NotificationSnapshot"
+                - type: boolean
                 - $ref: "#/components/schemas/NotificationUpdate"
-          description: SSE 事件流；data 分别为 NotificationSnapshot 或 NotificationUpdate
+          description: SSE 事件流；data 分别为布尔值 true 或 NotificationUpdate
           headers:
             X-Request-Id:
               description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
@@ -5836,23 +5837,6 @@ components:
       - readStatus
       - title
       - type
-    NotificationSnapshot:
-      type: object
-      properties:
-        list:
-          type: array
-          items:
-            $ref: "#/components/schemas/NotificationItem"
-        total:
-          type: integer
-          format: int64
-        unreadCount:
-          type: integer
-          format: int64
-      required:
-      - list
-      - total
-      - unreadCount
     NotificationUpdate:
       type: object
       properties:
