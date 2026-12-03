@@ -61,7 +61,8 @@
 </template>
 
 <script setup lang="ts">
-import { House, Tickets, Coin, Comment, Setting } from '@element-plus/icons-vue'
+import { Calendar, Coin, Comment, House, Message, Setting, Tickets, Upload } from '@element-plus/icons-vue'
+
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'

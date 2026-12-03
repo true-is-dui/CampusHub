@@ -129,16 +129,17 @@
 </template>
 
 <script setup lang="ts">
-import ProfileAvatar from './ProfileAvatar.vue'
-import ProfileEditor from './ProfileEditor.vue'
-import VerificationDialog from './VerificationDialog.vue'
+import { EditPen, Money, Postcard, Stamp, UserFilled } from '@element-plus/icons-vue'
+import ProfileAvatar from './components/ProfileAvatar.vue'
+import ProfileEditor from './components/ProfileEditor.vue'
+import VerificationDialog from './components/VerificationDialog.vue'
 import RatingOverview from '@/components/RatingOverview.vue'
 import type { Schema } from '@/api/types'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { getUserProfile } from '@/api/user'
-import UserPublicProfilePanel from './UserPublicProfilePanel.vue'
+import UserPublicProfilePanel from './components/UserPublicProfilePanel.vue'
 
 const route = useRoute()
 const userStore = useUserStore()

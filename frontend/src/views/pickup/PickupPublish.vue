@@ -24,10 +24,7 @@
           <el-form ref="formRef" :model="form" :rules="rules" label-width="90px" label-position="left">
             <el-form-item label="校区" prop="campus">
               <el-select v-model="form.campus" placeholder="请选择校区" style="width: 100%">
-                <el-option label="鼓楼校区" value="GULOU" />
-                <el-option label="仙林校区" value="XIANLIN" />
-                <el-option label="苏州校区" value="SUZHOU" />
-                <el-option label="浦口校区" value="PUKOU" />
+                <el-option v-for="option in campusOptions" :key="option.value" v-bind="option" />
               </el-select>
             </el-form-item>
             <el-form-item label="取件地点" prop="pickupLocation">
@@ -122,6 +119,8 @@
 </template>
 
 <script setup lang="ts">
+import { Plus } from '@element-plus/icons-vue'
+import { campusOptions } from '@/utils/pickup'
 import type { Campus, FormBody } from '@/api/types'
 import type { FormInstance, FormRules, FormItemRule, UploadInstance, UploadFile, UploadUserFile } from 'element-plus'
 import { ref, reactive } from 'vue'
@@ -161,14 +160,6 @@ const validateRewardAmount: NonNullable<FormItemRule['validator']> = (_rule, val
   }
 }
 
-const validateCredential: NonNullable<FormItemRule['validator']> = (_rule, _value, callback) => {
-  if (!form.pickupCredential) {
-    callback(new Error('请上传取件凭证图片'))
-  } else {
-    callback()
-  }
-}
-
 const validateDeadline: NonNullable<FormItemRule['validator']> = (_rule, value, callback) => {
   if (!value) {
     callback(new Error('请选择接单截止时间'))
@@ -200,8 +191,7 @@ const rules: FormRules = {
     { validator: validateDeadline, trigger: 'change' }
   ],
   pickupCredential: [
-    { required: true, message: '请上传取件凭证图片', trigger: 'change' },
-    { validator: validateCredential, trigger: 'change' }
+    { required: true, message: '请上传取件凭证图片', trigger: 'change' }
   ]
 }
 
@@ -237,20 +227,7 @@ async function handleSubmit(event?: Event) {
       credentialFormRef.value?.validate().catch(() => false)
     ])
     if (!basicValid || !credentialValid) return
-    if (form.rewardType === 'PAID' && (!form.rewardAmount || form.rewardAmount < 1 || form.rewardAmount > 200)) {
-      showErrorMessage('报酬金额为1-200积分')
-      return
-    }
-    if (!form.acceptDeadline || new Date(form.acceptDeadline) <= new Date()) {
-      showErrorMessage('请选择晚于当前时间的接单截止时间')
-      return
-    }
-    if (!form.pickupCredential) {
-      showErrorMessage('请上传取件凭证图片')
-      return
-    }
-
-    if (!form.campus) return
+    if (!form.campus || !form.pickupCredential) return
     const data: FormBody<'publish', 'pickupCredential'> = {
       campus: form.campus,
       pickupLocation: form.pickupLocation,

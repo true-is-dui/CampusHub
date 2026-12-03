@@ -19,12 +19,12 @@
                     @click="goProfileFromCard"
                     aria-label="个人中心"
                 >
-                  <el-avatar :size="38" :src="userStore.avatarUrl" icon="UserFilled" class="nav-avatar" />
+                  <el-avatar :size="38" :src="userStore.avatarUrl" :icon="UserFilled" class="nav-avatar" />
                 </button>
               </template>
               <div class="user-card">
                 <div class="profile-card-link" @click="goProfileFromCard">
-                  <el-avatar :size="92" :src="userStore.avatarUrl" icon="UserFilled" class="card-avatar" />
+                  <el-avatar :size="92" :src="userStore.avatarUrl" :icon="UserFilled" class="card-avatar" />
                   <div class="card-name">{{ userStore.userInfo?.nickname || userStore.userInfo?.username }}</div>
                 </div>
                 <div class="card-meta">
@@ -56,6 +56,7 @@
 </template>
 
 <script setup lang="ts">
+import { SwitchButton, UserFilled } from '@element-plus/icons-vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { TagProps } from 'element-plus'

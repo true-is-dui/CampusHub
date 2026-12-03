@@ -152,6 +152,7 @@
 </template>
 
 <script setup lang="ts">
+import { Calendar, CircleCheckFilled, Money } from '@element-plus/icons-vue'
 import { usePagedList } from '@/composables/usePagedList'
 import { formatDateTime } from '@/utils/date'
 import type { Schema } from '@/api/types'

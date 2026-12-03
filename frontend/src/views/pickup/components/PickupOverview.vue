@@ -79,7 +79,7 @@
       </el-icon>
       <div class="campus-info">
         <span class="campus-label">校区</span>
-        <span class="campus-value">{{ campusLabel(detail.campus) }}</span>
+        <span class="campus-value">{{ campusLabels[detail.campus] }}</span>
       </div>
     </div>
   </el-card>
@@ -136,29 +136,19 @@
 </template>
 
 <script setup lang="ts">
-import type { Schema, Campus } from '@/api/types'
+import { ArrowDown, CircleCheckFilled, CircleCloseFilled, Clock, Coin, Guide, Location, MapLocation, OfficeBuilding, Place, Promotion, School } from '@element-plus/icons-vue'
+import { campusLabels, pickupStatusLabels } from '@/utils/pickup'
+import { formatDateTime } from '@/utils/date'
+import type { Schema } from '@/api/types'
 import { reactive, computed, watch } from 'vue'
 import { ClickOutside as vClickOutside } from 'element-plus'
 const props = defineProps<{ detail: Schema<'PickupRequestDetail'> }>()
 const detail = computed(() => props.detail)
 const expandedRouteStops = reactive({ delivery: false, pickup: false })
-const campusMap = {
-  GULOU: '鼓楼校区',
-  XIANLIN: '仙林校区',
-  SUZHOU: '苏州校区',
-  PUKOU: '浦口校区'
-}
-const campusLabel = (code: Campus) => campusMap[code] || code
-
-const statusMap = {
-  WAITING_ACCEPT: '待接单',
-  IN_PROGRESS: '进行中',
-  COMPLETED: '已完成',
-  CANCELLED: '已取消'
-}
 
 
-const statusLabel = computed(() => detail.value ? statusMap[detail.value.status] : '')
+
+const statusLabel = computed(() => detail.value ? pickupStatusLabels[detail.value.status] : '')
 
 function toggleRouteStop(type: keyof typeof expandedRouteStops) {
   const shouldExpand = !expandedRouteStops[type]
@@ -174,11 +164,6 @@ function closeRouteStops() {
   expandedRouteStops.pickup = false
 }
 
-function formatDateTime(dateStr: string | null | undefined) {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
 
 </script>
 

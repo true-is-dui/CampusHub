@@ -7,7 +7,7 @@
           :disabled="avatarSaving"
           aria-label="头像操作"
       >
-        <el-avatar :size="104" :src="userStore.avatarUrl" icon="UserFilled" class="profile-avatar" />
+        <el-avatar :size="104" :src="userStore.avatarUrl" :icon="UserFilled" class="profile-avatar" />
         <span v-if="avatarSaving" class="avatar-saving-mask">上传中</span>
       </button>
       <template #dropdown>
@@ -47,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+import { UserFilled } from '@element-plus/icons-vue'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { updateProfile } from '@/api/user'

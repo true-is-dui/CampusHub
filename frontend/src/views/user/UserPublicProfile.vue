@@ -13,7 +13,7 @@
 <script setup lang="ts">
 
 import { useRoute } from 'vue-router'
-import UserPublicProfilePanel from './UserPublicProfilePanel.vue'
+import UserPublicProfilePanel from './components/UserPublicProfilePanel.vue'
 
 const route = useRoute()
 </script>

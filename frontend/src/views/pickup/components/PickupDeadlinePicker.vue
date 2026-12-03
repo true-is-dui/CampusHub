@@ -29,6 +29,7 @@
 </template>
 
 <script setup lang="ts">
+import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import { computed, reactive, ref, watchEffect } from 'vue'
 
 const model = defineModel<string>({ required: true })

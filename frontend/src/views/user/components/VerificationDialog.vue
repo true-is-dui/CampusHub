@@ -60,6 +60,7 @@
 </template>
 
 <script setup lang="ts">
+import { Plus } from '@element-plus/icons-vue'
 import type { FormBody } from '@/api/types'
 import type { FormInstance, FormRules, UploadInstance, UploadFile, UploadUserFile } from 'element-plus'
 import { computed, ref, reactive, watch, nextTick } from 'vue'

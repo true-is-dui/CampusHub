@@ -5,7 +5,7 @@
         <el-card class="profile-section-card identity-card visitor-identity-card" shadow="never">
           <div class="identity-shell">
             <div class="identity-content">
-              <el-avatar :size="104" :src="avatarSrc" icon="UserFilled" class="profile-avatar" />
+              <el-avatar :size="104" :src="avatarSrc" :icon="UserFilled" class="profile-avatar" />
               <div class="identity-text">
                 <div class="visitor-name-row">
                   <div class="identity-name">{{ user.nickname || '匿名用户' }}</div>
@@ -32,12 +32,11 @@
       </div>
 
       <EvaluationHistory
-          v-model:page="evalPage"
+          v-model:page="pagination.page"
           :evaluations="evaluations"
           :loading="evalLoading"
-          :page-size="evalPageSize"
-          :total="evalTotal"
-          @change="loadEvaluations"
+          :page-size="pagination.pageSize"
+          :total="pagination.total"
       />
 
     </template>
@@ -45,90 +44,54 @@
 </template>
 
 <script setup lang="ts">
+import { UserFilled } from '@element-plus/icons-vue'
+import { usePagedList } from '@/composables/usePagedList'
+import { useObjectUrl } from '@/composables/useObjectUrl'
 import RatingOverview from '@/components/RatingOverview.vue'
 import type { Schema } from '@/api/types'
 
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { getUserAvatar, getUserEvaluations, getUserProfile } from '@/api/user'
 import EvaluationHistory from '@/components/EvaluationHistory.vue'
 
 const props = defineProps<{ userId: string }>()
 
 const loading = ref(true)
-const evalLoading = ref(false)
 const user = ref<Schema<'UserPublicProfile'> | null>(null)
 const ratingSummary = ref<Schema<'RatingSummary'> | null>(null)
-const evaluations = ref<Schema<'EvaluationHistorySummary'>[]>([])
-const evalPage = ref(1)
-const evalPageSize = 20
-const evalTotal = ref(0)
-const avatarSrc = ref('')
+const { url: avatarSrc, load: loadAvatar, clear: clearAvatar } = useObjectUrl()
+const { list: evaluations, loading: evalLoading, pagination, resetPage } = usePagedList(page =>
+  getUserEvaluations(props.userId, page)
+)
 
 const authStatusLabel = computed(() => user.value?.verified ? '已认证' : '未认证')
 const authStatusClass = computed(() => user.value?.verified
   ? 'auth-status-pill--approved'
   : 'auth-status-pill--unverified')
 
-function revokeAvatar() {
-  if (avatarSrc.value) {
-    URL.revokeObjectURL(avatarSrc.value)
-    avatarSrc.value = ''
-  }
-}
-
-async function loadAvatar() {
-  if (!props.userId) return
-  try {
-    const blob = await getUserAvatar(props.userId)
-    revokeAvatar()
-    avatarSrc.value = URL.createObjectURL(blob)
-  } catch {
-    revokeAvatar()
-  }
-}
-
-async function loadUser() {
-  if (!props.userId) return
+watch(() => props.userId, async (userId, _previous, onCleanup) => {
+  let active = true
+  onCleanup(() => { active = false })
+  user.value = null
+  ratingSummary.value = null
+  evaluations.value = []
+  pagination.total = 0
+  clearAvatar()
+  if (!userId) return
+  resetPage()
+  void loadAvatar(() => getUserAvatar(userId)).catch(() => {})
   loading.value = true
   try {
-    const profileRes = await getUserProfile(props.userId, true)
-    user.value = profileRes
-    ratingSummary.value = profileRes?.ratingSummary || null
+    const profile = await getUserProfile(userId, true)
+    if (!active) return
+    user.value = profile
+    ratingSummary.value = profile.ratingSummary
   } catch {
-    // error handled by interceptor
+    // The API client presents request errors.
   } finally {
-    loading.value = false
+    if (active) loading.value = false
   }
-}
-
-async function loadEvaluations() {
-  if (!props.userId) return
-  evalLoading.value = true
-  try {
-    const res = await getUserEvaluations(props.userId, {
-      page: evalPage.value,
-      pageSize: evalPageSize
-    })
-    evaluations.value = res?.list || []
-    evalTotal.value = res?.total || 0
-  } catch {
-    // error handled by interceptor
-  } finally {
-    evalLoading.value = false
-  }
-}
-
-watch(() => props.userId, () => {
-  if (!props.userId) return
-  evalPage.value = 1
-  loadUser()
-  loadEvaluations()
-  loadAvatar()
 }, { immediate: true })
-
-onBeforeUnmount(() => {
-  revokeAvatar()
-})
 </script>
 
 <style scoped>

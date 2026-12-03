@@ -122,10 +122,12 @@
 </template>
 
 <script setup lang="ts">
+import { Plus } from '@element-plus/icons-vue'
+import { useObjectUrl } from '@/composables/useObjectUrl'
 import type { Schema, ParticipantRole } from '@/api/types'
 import type { UploadInstance, UploadFile, UploadUserFile } from 'element-plus'
 import { ApiError } from '@/api/error'
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/store/user'
@@ -155,10 +157,14 @@ const evaluations = ref<Schema<'PickupEvaluationItem'>[]>([])
 const canEvaluate = ref(false)
 const proofUploadRef = ref<UploadInstance>()
 
-const credentialUrl = ref('')
-const completionProofUrl = ref('')
-const publisherAvatarUrl = ref('')
-const acceptorAvatarUrl = ref('')
+const credentialImage = useObjectUrl()
+const { url: credentialUrl } = credentialImage
+const completionProofImage = useObjectUrl()
+const { url: completionProofUrl } = completionProofImage
+const publisherAvatarImage = useObjectUrl()
+const { url: publisherAvatarUrl } = publisherAvatarImage
+const acceptorAvatarImage = useObjectUrl()
+const { url: acceptorAvatarUrl } = acceptorAvatarImage
 const credentialLoadFailed = ref(false)
 const completionProofLoadFailed = ref(false)
 const myPickupsReturnStateKey = 'campushub:my-pickups:return-state'
@@ -209,9 +215,6 @@ function getNoEvaluationText(role: ParticipantRole) {
   return '暂未评价'
 }
 
-function revokeBlobURL(url: string) {
-  if (url) URL.revokeObjectURL(url)
-}
 
 function isMissingResourceError(error: unknown) {
   return error instanceof ApiError && error.code === 'RESOURCE_NOT_FOUND'
@@ -220,22 +223,14 @@ function isMissingResourceError(error: unknown) {
 async function loadDetail() {
   loading.value = true
   try {
-    // 释放旧的 Blob URL
-    revokeBlobURL(credentialUrl.value)
-    revokeBlobURL(completionProofUrl.value)
-    revokeBlobURL(publisherAvatarUrl.value)
-    revokeBlobURL(acceptorAvatarUrl.value)
-    credentialUrl.value = ''
-    completionProofUrl.value = ''
-    publisherAvatarUrl.value = ''
-    acceptorAvatarUrl.value = ''
+    for (const image of [credentialImage, completionProofImage, publisherAvatarImage, acceptorAvatarImage]) image.clear()
     credentialLoadFailed.value = false
     completionProofLoadFailed.value = false
     proofFile.value = null
     proofFileList.value = []
     evaluations.value = []
 
-    const res = await getPickupDetail((route.params.id as string))
+    const res = await getPickupDetail(route.params.id as string)
     detail.value = res
 
     const currentUserId = userStore.userInfo?.userId
@@ -247,8 +242,7 @@ async function loadDetail() {
     if (isParticipant) {
       if (detail.value.pickupId) {
         try {
-          const credBlob = await getPickupCredential(detail.value.pickupId)
-          credentialUrl.value = URL.createObjectURL(credBlob)
+          await credentialImage.load(() => getPickupCredential(res.pickupId))
         } catch (error) {
           credentialLoadFailed.value = isMissingResourceError(error)
         }
@@ -257,8 +251,7 @@ async function loadDetail() {
             const proofConfig: import('axios').AxiosRequestConfig = detail.value.status === 'IN_PROGRESS'
                 ? { silentCodes: ['COMPLETION_PROOF_NOT_AVAILABLE'] }
                 : {}
-            const proofBlob = await getCompletionProof(detail.value.pickupId, proofConfig)
-            completionProofUrl.value = URL.createObjectURL(proofBlob)
+            await completionProofImage.load(() => getCompletionProof(res.pickupId, proofConfig))
           } catch (error) {
             completionProofLoadFailed.value = isMissingResourceError(error)
           }
@@ -268,32 +261,21 @@ async function loadDetail() {
 
     if (detail.value.publisher?.userId) {
       try {
-        const blob = await getUserAvatar(detail.value.publisher.userId)
-        publisherAvatarUrl.value = URL.createObjectURL(blob)
+        await publisherAvatarImage.load(() => getUserAvatar(res.publisher!.userId))
       } catch { /* ignore */ }
     }
     if (detail.value.acceptor?.userId) {
       try {
-        const blob = await getUserAvatar(detail.value.acceptor.userId)
-        acceptorAvatarUrl.value = URL.createObjectURL(blob)
+        await acceptorAvatarImage.load(() => getUserAvatar(res.acceptor!.userId))
       } catch { /* ignore */ }
     }
 
-    if (detail.value.status === 'COMPLETED' && userStore.isLoggedIn) {
-      try {
-        evaluations.value = await getPickupEvaluations((route.params.id as string))
-      } catch { /* ignore */ }
-      try {
-        const evalRes = await getEvaluationEligibility((route.params.id as string))
-        canEvaluate.value = evalRes?.canEvaluate || false
-      } catch { /* ignore */ }
-    } else if (detail.value.status === 'COMPLETED') {
-      try {
-        evaluations.value = await getPickupEvaluations((route.params.id as string))
-      } catch { /* ignore */ }
-      canEvaluate.value = false
-    } else {
-      canEvaluate.value = false
+    canEvaluate.value = false
+    if (res.status === 'COMPLETED') {
+      try { evaluations.value = await getPickupEvaluations(res.pickupId) } catch { /* API feedback. */ }
+      if (userStore.isLoggedIn) {
+        try { canEvaluate.value = (await getEvaluationEligibility(res.pickupId)).canEvaluate } catch { /* API feedback. */ }
+      }
     }
   } catch {
     // error handled by interceptor
@@ -402,12 +384,6 @@ async function handleCancel() {
 }
 
 
-onUnmounted(() => {
-  revokeBlobURL(credentialUrl.value)
-  revokeBlobURL(completionProofUrl.value)
-  revokeBlobURL(publisherAvatarUrl.value)
-  revokeBlobURL(acceptorAvatarUrl.value)
-})
 
 onBeforeRouteLeave((to) => {
   if (to.path !== '/my-pickups') {

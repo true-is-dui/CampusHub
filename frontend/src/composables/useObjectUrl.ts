@@ -4,6 +4,7 @@ export function useObjectUrl() {
   const url = ref('')
   const loading = ref(false)
   let revision = 0
+  let active = true
 
   function clear() {
     revision++
@@ -13,6 +14,7 @@ export function useObjectUrl() {
   }
 
   async function load(fetchBlob: () => Promise<Blob>) {
+    if (!active) return
     clear()
     const request = revision
     loading.value = true
@@ -26,6 +28,6 @@ export function useObjectUrl() {
     }
   }
 
-  onScopeDispose(clear)
+  onScopeDispose(() => { active = false; clear() })
   return { url, loading, load, clear }
 }

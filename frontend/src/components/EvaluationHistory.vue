@@ -24,25 +24,19 @@
               :page-size="pageSize"
               :total="total"
               layout="prev, pager, next"
-              @current-change="$emit('change')"
           />
         </div>
       </el-card>
 </template>
 
 <script setup lang="ts">
+import { formatDateTime } from '@/utils/date'
 import type { Schema } from '@/api/types'
 import RatingTag from './RatingTag.vue'
 defineProps<{ evaluations: Schema<'EvaluationHistorySummary'>[]; loading: boolean; pageSize: number; total: number; variant?: 'profile' | 'history' }>()
 const page = defineModel<number>('page', { required: true })
-defineEmits<{ change: [] }>()
 
-function formatTime(dateStr: string | null | undefined) {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-}
+const formatTime = (value: string | null | undefined) => formatDateTime(value, { seconds: true })
 
 </script>
 

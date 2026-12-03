@@ -10,7 +10,7 @@
       <el-card v-if="receivedEvaluation" class="evaluation-card" shadow="never">
         <div class="reviewee-info">
           <div class="reviewee-identity">
-            <el-avatar :size="48" :src="avatarUrl" icon="UserFilled" />
+            <el-avatar :size="48" :src="avatarUrl" :icon="UserFilled" />
             <div class="reviewee-text">
               <span class="reviewee-name">{{ receivedEvaluation.reviewer?.nickname || '匿名用户' }}</span>
               <span
@@ -44,7 +44,7 @@
       <!-- 可以评价 -->
       <el-card v-if="eligibility.canEvaluate" class="evaluation-card" shadow="never">
         <div class="reviewee-info">
-          <el-avatar :size="48" :src="avatarUrl" icon="UserFilled" />
+          <el-avatar :size="48" :src="avatarUrl" :icon="UserFilled" />
           <div class="reviewee-text">
             <span class="reviewee-label">评价对象</span>
             <span class="reviewee-name">{{ eligibility.reviewee?.nickname || '匿名用户' }}</span>
@@ -70,9 +70,12 @@
 </template>
 
 <script setup lang="ts">
+import { UserFilled } from '@element-plus/icons-vue'
+import { useObjectUrl } from '@/composables/useObjectUrl'
+import { formatDateTime } from '@/utils/date'
 import type { Schema, ParticipantRole } from '@/api/types'
 
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getEvaluationEligibility, getReceivedEvaluation } from '@/api/pickup'
 import { getUserAvatar } from '@/api/user'
@@ -84,18 +87,13 @@ const router = useRouter()
 const loading = ref(true)
 const eligibility = ref<Schema<'EvaluationEligibility'> | null>(null)
 const receivedEvaluation = ref<Schema<'ReceivedEvaluationDetail'> | null>(null)
-const avatarUrl = ref('')
+const { url: avatarUrl, load: loadAvatarImage, clear: clearAvatar } = useObjectUrl()
 
 const receivedMode = computed(() => route.query.mode === 'received')
 const pageTitle = computed(() => receivedMode.value ? '收到的评价' : '评价')
 
 
-function formatTime(dateStr: string | null | undefined) {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
+const formatTime = (value: string | null | undefined) => formatDateTime(value, { seconds: true })
 
 function goPickupDetail() {
   router.push(`/pickup/${route.params.pickupId}`)
@@ -127,20 +125,10 @@ const reasonLabel = computed(() => {
   return eligibility.value?.reason ? reasonMap[eligibility.value.reason] : '无法评价'
 })
 
-function revokeAvatar() {
-  if (avatarUrl.value) {
-    URL.revokeObjectURL(avatarUrl.value)
-    avatarUrl.value = ''
-  }
-}
-
 async function loadAvatar(userId: string | undefined) {
-  revokeAvatar()
+  clearAvatar()
   if (!userId) return
-  try {
-    const blob = await getUserAvatar(userId)
-    avatarUrl.value = URL.createObjectURL(blob)
-  } catch { /* 无头像时显示默认头像 */ }
+  try { await loadAvatarImage(() => getUserAvatar(userId)) } catch { /* No avatar. */ }
 }
 
 async function loadReceivedEvaluation() {
@@ -180,9 +168,6 @@ onMounted(() => {
   }
 })
 
-onUnmounted(() => {
-  revokeAvatar()
-})
 </script>
 
 <style scoped>

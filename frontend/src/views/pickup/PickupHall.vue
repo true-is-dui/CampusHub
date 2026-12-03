@@ -93,6 +93,7 @@
 </template>
 
 <script setup lang="ts">
+import { CaretTop, Clock, Location, Promotion, User } from '@element-plus/icons-vue'
 import { campusLabels, campusOptions } from '@/utils/pickup'
 import { formatRelativeTime } from '@/utils/date'
 import type { Schema, Query, Campus, RewardType } from '@/api/types'

@@ -48,7 +48,7 @@
       <el-form-item prop="username">
         <el-input
             v-model="loginForm.username"
-            prefix-icon="User"
+            :prefix-icon="User"
             placeholder="请输入用户名"
             size="large"
         />
@@ -56,7 +56,7 @@
       <el-form-item prop="password">
         <el-input
             v-model="loginForm.password"
-            prefix-icon="Lock"
+            :prefix-icon="Lock"
             type="password"
             placeholder="请输入密码"
             size="large"
@@ -86,7 +86,7 @@
       <el-form-item prop="username">
         <el-input
             v-model="registerForm.username"
-            prefix-icon="User"
+            :prefix-icon="User"
             placeholder="请输入用户名（3-30位，字母数字下划线）"
             size="large"
         />
@@ -94,7 +94,7 @@
       <el-form-item prop="password">
         <el-input
             v-model="registerForm.password"
-            prefix-icon="Lock"
+            :prefix-icon="Lock"
             type="password"
             placeholder="请输入密码（8-32位，需包含字母和数字）"
             size="large"
@@ -104,7 +104,7 @@
       <el-form-item prop="confirmPassword">
         <el-input
             v-model="registerForm.confirmPassword"
-            prefix-icon="Lock"
+            :prefix-icon="Lock"
             type="password"
             placeholder="请确认密码"
             size="large"
@@ -126,6 +126,7 @@
 </template>
 
 <script setup lang="ts">
+import { Lock, User } from '@element-plus/icons-vue'
 import type { FormInstance, FormRules, FormItemRule } from 'element-plus'
 import { nextTick, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'

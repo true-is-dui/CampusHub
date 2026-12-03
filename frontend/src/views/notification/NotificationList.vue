@@ -52,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import { Refresh } from '@element-plus/icons-vue'
 import { formatRelativeTime } from '@/utils/date'
 import type { Schema } from '@/api/types'
 

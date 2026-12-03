@@ -2,7 +2,7 @@
   <el-card class="participant-card" :class="'participant-card--' + role.toLowerCase()" shadow="never">
     <div class="participant-main" :class="{ 'participant-main--placeholder': !participant }">
       <div class="participant-identity" :class="{ 'participant-identity--clickable': participant }" @click="participant && router.push('/user/' + participant.userId)">
-        <el-avatar :size="48" :src="avatarUrl" icon="UserFilled" />
+        <el-avatar :size="48" :src="avatarUrl" :icon="UserFilled" />
         <div class="participant-info">
           <span class="participant-name" :class="{ clickable: participant, 'participant-name--placeholder': !participant }">{{ participant?.nickname || (role === 'PUBLISHER' ? '匿名用户' : '等待接单') }}</span>
           <span class="role-pill" :class="'role-pill--' + role.toLowerCase()">{{ roleLabel }}</span>
@@ -33,6 +33,8 @@
 </template>
 
 <script setup lang="ts">
+import { UserFilled } from '@element-plus/icons-vue'
+import { formatDateTime } from '@/utils/date'
 import { useRouter } from 'vue-router'
 import { computed } from 'vue'
 import type { Schema, ParticipantRole } from '@/api/types'
@@ -52,11 +54,6 @@ const props = defineProps<{
 const emit = defineEmits<{ evaluated: [] }>()
 const router = useRouter()
 const roleLabel = computed(() => props.role === 'PUBLISHER' ? '发布者' : '接单者')
-function formatDateTime(dateStr: string | null | undefined) {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
 
 </script>
 
