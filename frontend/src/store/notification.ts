@@ -1,50 +1,63 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 import type { Schema } from '../api/types'
+import { getUnreadCount } from '../api/notification'
 import { subscribeNotifications } from '../api/notification-stream'
+import { useUserStore } from './user'
 
 export const useNotificationStore = defineStore('notification', () => {
-  const list = ref<Schema<'NotificationItem'>[]>([])
-  const total = ref(0)
   const unreadCount = ref(0)
   const connected = ref(false)
   const revision = ref(0)
+  const synchronization = ref(0)
+  const latest = shallowRef<Schema<'NotificationUpdate'> | null>(null)
   let unsubscribe: (() => void) | undefined
+  let countRequest = 0
+
+  async function refreshUnreadCount() {
+    const user = useUserStore()
+    const session = user.sessionVersion
+    const request = ++countRequest
+    const before = revision.value
+    if (!user.isLoggedIn) return
+    try {
+      const data = await getUnreadCount()
+      if (request === countRequest && session === user.sessionVersion && before === revision.value) {
+        unreadCount.value = data.unreadCount
+      }
+    } catch {
+      // The next ready event or manual refresh retries the query.
+    }
+  }
 
   function stop() {
     unsubscribe?.()
     unsubscribe = undefined
-    list.value = []
-    total.value = 0
+    countRequest++
     unreadCount.value = 0
     connected.value = false
+    latest.value = null
     revision.value++
   }
 
   function connect() {
     unsubscribe?.()
     connected.value = false
+    void refreshUnreadCount()
     unsubscribe = subscribeNotifications({
-      snapshot(data) {
-        list.value = data.list
-        total.value = data.total
-        unreadCount.value = data.unreadCount
+      ready() {
         connected.value = true
-        revision.value++
+        synchronization.value++
+        void refreshUnreadCount()
       },
       update(data) {
-        list.value = [...list.value.filter(item => item.notificationId !== data.notification.notificationId),
-          data.notification]
-          .sort((a, b) => b.createdAt.localeCompare(a.createdAt)
-            || (BigInt(a.notificationId) > BigInt(b.notificationId) ? -1 : 1))
-          .slice(0, 10)
-        total.value = data.total
         unreadCount.value = data.unreadCount
         revision.value++
+        latest.value = data
       },
       disconnected() { connected.value = false }
     })
   }
 
-  return { list, total, unreadCount, connected, revision, connect, stop }
+  return { unreadCount, connected, revision, synchronization, latest, refreshUnreadCount, connect, stop }
 })

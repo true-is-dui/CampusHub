@@ -1,47 +1,68 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { useNotificationStore } from '../src/store/notification'
-import type { Schema } from '../src/api/types'
+import { useUserStore } from '../src/store/user'
+import { getUnreadCount } from '../src/api/notification'
 import { subscribeNotifications } from '../src/api/notification-stream'
 
 vi.mock('../src/api/notification-stream', () => ({ subscribeNotifications: vi.fn() }))
+vi.mock('../src/api/notification', () => ({ getUnreadCount: vi.fn() }))
+vi.mock('../src/api/user', () => ({ getMe: vi.fn(), getUserAvatar: vi.fn() }))
+vi.mock('../src/api/points', () => ({ getPointBalance: vi.fn(), getPointTransactions: vi.fn(), checkIn: vi.fn() }))
 let handlers: Parameters<typeof subscribeNotifications>[0]
 const close = vi.fn()
 beforeEach(() => {
+  vi.clearAllMocks()
+  localStorage.clear()
   setActivePinia(createPinia())
+  useUserStore().setToken('token')
+  vi.mocked(getUnreadCount).mockResolvedValue({ unreadCount: 2 })
   vi.mocked(subscribeNotifications).mockImplementation(value => { handlers = value; return close })
 })
-function notice(id: string, readStatus: 'READ' | 'UNREAD' = 'UNREAD'): Schema<'NotificationItem'> {
-  return { notificationId: id, type: 'SYSTEM', title: '通知', content: '内容', businessId: null,
-    businessType: null, createdAt: '2026-12-03T18:00:00', readStatus }
-}
 
-it('merges full notification payloads without duplication and uses authoritative counts', () => {
+it('preserves counts while reconnecting and resets them only when the session ends', async () => {
   const feed = useNotificationStore()
   feed.connect()
-  handlers.snapshot({ list: [notice('1')], total: 1, unreadCount: 1 })
-  const update = { notification: notice('2'), total: 2, unreadCount: 2 }
-  handlers.update(update)
-  handlers.update(update)
-  expect(feed.list.map(item => item.notificationId)).toEqual(['2', '1'])
+  handlers.ready()
+  await flushPromises()
   expect(feed.unreadCount).toBe(2)
-  handlers.update({ notification: notice('1', 'READ'), total: 2, unreadCount: 1 })
-  expect(feed.list.find(item => item.notificationId === '1')?.readStatus).toBe('READ')
+  handlers.disconnected()
+  feed.connect()
+  expect(close).toHaveBeenCalled()
+  expect(feed.connected).toBe(false)
+  expect(feed.unreadCount).toBe(2)
+  handlers.ready()
+  expect(feed.connected).toBe(true)
+  expect(feed.synchronization).toBe(2)
+  feed.stop()
+  expect(feed.unreadCount).toBe(0)
+  expect(feed.latest).toBeNull()
+  await flushPromises()
+  expect(feed.unreadCount).toBe(0)
+})
+
+it('does not overwrite a streamed count with an older query response', async () => {
+  let resolve!: (value: { unreadCount: number }) => void
+  vi.mocked(getUnreadCount).mockReturnValueOnce(new Promise(done => { resolve = done }))
+  const feed = useNotificationStore()
+  feed.connect()
+  handlers.update({ notification: { notificationId: '1', type: 'SYSTEM', title: '通知', content: '内容',
+    businessId: null, businessType: null, createdAt: '2026-12-03T18:00:00', readStatus: 'READ' },
+    total: 5, unreadCount: 1 })
+  resolve({ unreadCount: 4 })
+  await flushPromises()
   expect(feed.unreadCount).toBe(1)
 })
 
-it('replaces stale state with a reconnect snapshot and clears it when the session ends', () => {
+it('ignores a pending count from the previous account', async () => {
+  let resolve!: (value: { unreadCount: number }) => void
+  vi.mocked(getUnreadCount).mockReturnValueOnce(new Promise(done => { resolve = done }))
   const feed = useNotificationStore()
   feed.connect()
-  handlers.snapshot({ list: [notice('1')], total: 1, unreadCount: 1 })
-  handlers.disconnected()
-  expect(feed.connected).toBe(false)
-  feed.connect()
-  expect(close).toHaveBeenCalled()
-  handlers.snapshot({ list: [notice('3', 'READ')], total: 3, unreadCount: 0 })
-  expect(feed.list.map(item => item.notificationId)).toEqual(['3'])
-  expect(feed.connected).toBe(true)
+  useUserStore().setToken('another-account')
   feed.stop()
-  expect(feed.list).toEqual([])
+  resolve({ unreadCount: 9 })
+  await flushPromises()
   expect(feed.unreadCount).toBe(0)
 })

@@ -3,7 +3,7 @@
     <div class="notification-toolbar">
       <div>
         <div class="notification-heading">消息通知</div>
-        <div class="notification-subtitle">{{ feed.total }} 条通知{{ feed.connected ? '' : ' · 正在连接' }}</div>
+        <div class="notification-subtitle">{{ total }} 条通知{{ feed.connected ? '' : ' · 正在连接' }}</div>
       </div>
       <el-button :loading="loading" circle @click="refreshNotifications" aria-label="刷新消息通知">
         <el-icon><Refresh /></el-icon>
@@ -42,9 +42,9 @@
       <el-pagination
           v-model:current-page="pagination.page"
           v-model:page-size="pagination.pageSize"
-          :total="feed.total"
+          :total="total"
           :pager-count="5"
-          small
+          size="small"
           layout="prev, pager, next"
       />
     </div>
@@ -54,7 +54,7 @@
 <script setup lang="ts">
 import type { Schema } from '@/api/types'
 
-import { ref, reactive, computed, watch, onUnmounted } from 'vue'
+import { ref, reactive, watch, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getNotifications, markRead } from '@/api/notification'
 import { useNotificationStore } from '@/store/notification'
@@ -65,8 +65,8 @@ const router = useRouter()
 const loading = ref(false)
 const feed = useNotificationStore()
 const user = useUserStore()
-const history = ref<Schema<'NotificationItem'>[]>([])
-const notifications = computed(() => pagination.page === 1 ? feed.list : history.value)
+const notifications = ref<Schema<'NotificationItem'>[]>([])
+const total = ref(0)
 let requestVersion = 0
 
 const pagination = reactive({
@@ -100,8 +100,10 @@ function formatTime(dateStr: string | null | undefined) {
 async function loadNotifications() {
   const request = ++requestVersion
   const session = user.sessionVersion
-  if (pagination.page === 1 || !user.isLoggedIn) {
-    history.value = []
+  const revision = feed.revision
+  if (!user.isLoggedIn) {
+    notifications.value = []
+    total.value = 0
     loading.value = false
     return
   }
@@ -111,7 +113,14 @@ async function loadNotifications() {
       page: pagination.page,
       pageSize: pagination.pageSize
     })
-    if (request === requestVersion && session === user.sessionVersion) history.value = res.list
+    if (request === requestVersion && session === user.sessionVersion) {
+      if (revision !== feed.revision) {
+        void loadNotifications()
+        return
+      }
+      notifications.value = res.list
+      total.value = res.total
+    }
   } catch {
     // error handled by interceptor
   } finally {
@@ -120,7 +129,8 @@ async function loadNotifications() {
 }
 
 function refreshNotifications() {
-  feed.connect()
+  void loadNotifications()
+  void feed.refreshUnreadCount()
 }
 
 async function handleRead(item: Schema<'NotificationItem'>) {
@@ -128,6 +138,7 @@ async function handleRead(item: Schema<'NotificationItem'>) {
     try {
       await markRead(item.notificationId)
       item.readStatus = 'READ'
+      void feed.refreshUnreadCount()
     } catch {
       // ignore
     }
@@ -156,7 +167,29 @@ async function handleRead(item: Schema<'NotificationItem'>) {
   }
 }
 
-watch(() => [pagination.page, feed.revision], loadNotifications, { immediate: true })
+watch(() => user.sessionVersion, () => {
+  requestVersion++
+  notifications.value = []
+  total.value = 0
+  pagination.page = 1
+}, { flush: 'sync' })
+watch(() => [pagination.page, feed.synchronization, user.sessionVersion], loadNotifications, { immediate: true })
+watch(() => feed.latest, update => {
+  if (!update) return
+  const changedTotal = total.value !== update.total
+  total.value = update.total
+  const item = update.notification
+  const index = notifications.value.findIndex(current => current.notificationId === item.notificationId)
+  if (index >= 0) notifications.value[index] = item
+  else if (pagination.page === 1) notifications.value.push(item)
+  if (pagination.page === 1) {
+    notifications.value.sort((a, b) => b.createdAt.localeCompare(a.createdAt)
+      || (BigInt(a.notificationId) > BigInt(b.notificationId) ? -1 : 1))
+    notifications.value = notifications.value.slice(0, pagination.pageSize)
+  } else if (changedTotal) {
+    void loadNotifications()
+  }
+}, { flush: 'sync' })
 onUnmounted(() => { requestVersion++ })
 </script>
 

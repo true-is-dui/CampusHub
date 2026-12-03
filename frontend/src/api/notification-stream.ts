@@ -4,7 +4,7 @@ import { invalidateSession, renewSession, sessionIdentity } from './session'
 import { useUserStore } from '../store/user'
 
 export function subscribeNotifications(handlers: {
-  snapshot: (data: Schema<'NotificationSnapshot'>) => void
+  ready: () => void
   update: (data: Schema<'NotificationUpdate'>) => void
   disconnected: () => void
 }) {
@@ -37,8 +37,8 @@ export function subscribeNotifications(handlers: {
       return response
     }
   })
-  source.addEventListener('notification.snapshot', event => {
-    if (active()) handlers.snapshot(JSON.parse(event.data) as Schema<'NotificationSnapshot'>)
+  source.addEventListener('notification.ready', () => {
+    if (active()) handlers.ready()
   })
   source.addEventListener('notification.updated', event => {
     if (active()) handlers.update(JSON.parse(event.data) as Schema<'NotificationUpdate'>)
