@@ -12,10 +12,11 @@
     <update id="updatePointBalance">
         UPDATE users
         <set>
-            point_balance = #{balanceAfter}, updated_at = CURRENT_TIMESTAMP,
+            point_balance = point_balance + #{delta}, updated_at = CURRENT_TIMESTAMP,
             <if test="checkInDate != null">last_check_in_date = #{checkInDate},</if>
         </set>
-        WHERE id = #{userId} AND point_balance = #{expectedBalance}
+        WHERE id = #{userId}
+        <if test="delta &lt; 0">AND point_balance &gt;= -#{delta}</if>
         <if test="checkInDate != null">
             AND (last_check_in_date IS NULL OR last_check_in_date != #{checkInDate})
         </if>

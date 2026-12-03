@@ -204,28 +204,15 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public long applyPointChange(Long userId, long delta, LocalDate checkInDate) {
-        User user = requireUser(userId);
-        long before = user.getPointBalance() == null ? 0L : user.getPointBalance();
-
-        if (delta < 0) {
-            // 余额不足是用户账户规则，归 owner service 判定并翻译。
-            if (before < -delta) {
-                throw new BusinessException(ErrorCode.INSUFFICIENT_POINTS);
-            }
-            user.deductPoints(-delta);
-        } else {
-            user.addPoints(delta);
+        int affected = userMapper.updatePointBalance(userId, delta, checkInDate);
+        // 锁定读取绕过事务中已有的快照，取得本次原子更新后的余额。
+        User user = userMapper.selectForUpdate(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "用户不存在");
         }
-
-        if (checkInDate != null) {
-            user.setLastCheckInDate(checkInDate);
-        }
-        int affected = userMapper.updatePointBalance(userId, before, user.getPointBalance(), checkInDate);
         if (affected == 0) {
-            if (checkInDate != null) {
-                throw new BusinessException(ErrorCode.ALREADY_CHECKED_IN_TODAY);
-            }
-            throw new BusinessException(ErrorCode.POINT_BALANCE_CONFLICT);
+            throw new BusinessException(checkInDate != null
+                    ? ErrorCode.ALREADY_CHECKED_IN_TODAY : ErrorCode.INSUFFICIENT_POINTS);
         }
         return user.getPointBalance();
     }

@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  * {@link PointService} 实现。
  *
  * <p>职责 = <b>积分业务编排 + 写流水</b>：判定业务规则（赠送/签到/发布扣减/取消退回/完成入账），
- * 调 {@link UserService#applyPointChange} 完成「读用户→改余额→条件落库」并拿到 balanceAfter，
+ * 调 {@link UserService#applyPointChange} 原子增减余额并拿到 balanceAfter，
  * 再写一条 {@code point_transactions} 流水。两步在同一事务内（本方法 {@code @Transactional}，
  * {@code applyPointChange} 经 REQUIRED 并入），保证「余额与流水」一致。
  *

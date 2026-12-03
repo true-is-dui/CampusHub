@@ -51,7 +51,6 @@ public interface UserMapper extends BaseMapper<User> {
     int submitVerification(@Param("userId") Long userId);
 
     int updatePointBalance(@Param("userId") Long userId,
-                           @Param("expectedBalance") long expectedBalance,
-                           @Param("balanceAfter") long balanceAfter,
+                           @Param("delta") long delta,
                            @Param("checkInDate") LocalDate checkInDate);
 }

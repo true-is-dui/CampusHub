@@ -141,55 +141,28 @@ class UserServiceImplTest {
     }
 
     @Test
-    void applyPointChange_add_returnsBalanceAfter_conditionalUpdate() {
-        User user = user(7L, AuthStatus.APPROVED);
-        user.setPointBalance(40L);
-        when(userMapper.selectById(any(Long.class))).thenReturn(user);
-        when(userMapper.updatePointBalance(any(), anyLong(), anyLong(), any())).thenReturn(1);
+    void applyPointChange_returnsCurrentBalanceAfterAtomicUpdate() {
+        User updated = user(7L, AuthStatus.APPROVED);
+        updated.setPointBalance(50L);
+        when(userMapper.updatePointBalance(7L, 10L, null)).thenReturn(1);
+        when(userMapper.selectForUpdate(7L)).thenReturn(updated);
 
-        long after = service.applyPointChange(7L, 10L, null);
-
-        assertThat(after).isEqualTo(50L);
-        assertThat(user.getPointBalance()).isEqualTo(50L);
-        verify(userMapper).updatePointBalance(7L, 40L, 50L, null);
+        assertThat(service.applyPointChange(7L, 10L, null)).isEqualTo(50L);
+        verify(userMapper, never()).selectById(any(Long.class));
     }
 
     @Test
-    void applyPointChange_deduct_insufficient_throwsInsufficientPoints_noUpdate() {
-        User user = user(7L, AuthStatus.APPROVED);
-        user.setPointBalance(5L);
-        when(userMapper.selectById(any(Long.class))).thenReturn(user);
-
+    void applyPointChange_insufficientBalanceReportsInsufficientPoints() {
+        when(userMapper.selectForUpdate(7L)).thenReturn(user(7L, AuthStatus.APPROVED));
         assertThatThrownBy(() -> service.applyPointChange(7L, -10L, null))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INSUFFICIENT_POINTS);
-        // 余额不足在落库前拦截，不写库。
-        verify(userMapper, never()).updatePointBalance(any(), anyLong(), anyLong(), any());
     }
 
     @Test
-    void applyPointChange_concurrentBalance_throwsConflict() {
-        User user = user(7L, AuthStatus.APPROVED);
-        user.setPointBalance(40L);
-        when(userMapper.selectById(any(Long.class))).thenReturn(user);
-        // 余额条件更新影响行数 0 → 并发冲突。
-        when(userMapper.updatePointBalance(any(), anyLong(), anyLong(), any())).thenReturn(0);
-
-        assertThatThrownBy(() -> service.applyPointChange(7L, 10L, null))
-                .isInstanceOf(BusinessException.class)
-                .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.POINT_BALANCE_CONFLICT);
-    }
-
-    @Test
-    void applyPointChange_checkIn_conflict_throwsAlreadyChecked() {
-        User user = user(7L, AuthStatus.APPROVED);
-        user.setPointBalance(10L);
-        when(userMapper.selectById(any(Long.class))).thenReturn(user);
-        // 带签到日期条件的更新影响行数 0 → 当日已签到。
-        when(userMapper.updatePointBalance(any(), anyLong(), anyLong(), any())).thenReturn(0);
-
+    void applyPointChange_repeatedCheckInReportsAlreadyCheckedIn() {
+        when(userMapper.selectForUpdate(7L)).thenReturn(user(7L, AuthStatus.APPROVED));
         assertThatThrownBy(() -> service.applyPointChange(7L, 5L, LocalDate.now()))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
@@ -197,17 +170,11 @@ class UserServiceImplTest {
     }
 
     @Test
-    void applyPointChange_checkIn_success_setsDateAndBalance() {
-        User user = user(7L, AuthStatus.APPROVED);
-        user.setPointBalance(10L);
-        when(userMapper.selectById(any(Long.class))).thenReturn(user);
-        when(userMapper.updatePointBalance(any(), anyLong(), anyLong(), any())).thenReturn(1);
-
-        LocalDate today = LocalDate.now();
-        long after = service.applyPointChange(7L, 5L, today);
-
-        assertThat(after).isEqualTo(15L);
-        assertThat(user.getLastCheckInDate()).isEqualTo(today);
+    void applyPointChange_missingUserReportsNotFound() {
+        assertThatThrownBy(() -> service.applyPointChange(7L, 5L, LocalDate.now()))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
     }
 
     private User user(Long id, AuthStatus authStatus) {

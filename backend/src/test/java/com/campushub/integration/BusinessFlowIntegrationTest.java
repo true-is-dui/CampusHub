@@ -421,6 +421,31 @@ class BusinessFlowIntegrationTest {
         assertThat(ledgerCount(id, "EARN_CHECK_IN")).isEqualTo(1);
     }
 
+    @Test void checkInAndRefundBothSucceedWithConsistentLedgerBalances() throws Exception {
+        long id = certified();
+        assertThat(race(() -> points.checkIn(id), () -> {
+            points.refundForCancel(id, 20, null);
+            return null;
+        })).containsOnlyNulls();
+        assertThat(points.getBalance(id)).isEqualTo(125);
+        assertThat(ledgerCount(id, "EARN_CHECK_IN")).isEqualTo(1);
+        assertThat(ledgerCount(id, "REFUND_CANCEL")).isEqualTo(1);
+        assertThat(jdbc.queryForList("SELECT balance_after FROM point_transactions WHERE user_id = ? ORDER BY id", Long.class, id))
+                .isIn(List.of(100L, 105L, 125L), List.of(100L, 120L, 125L));
+    }
+
+    @Test void pointChangeReadsItsOwnBalanceAfterAnEarlierTransactionSnapshot() {
+        long id = certified();
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            assertThat(points.getBalance(id)).isEqualTo(100);
+            var independent = new TransactionTemplate(transactionManager);
+            independent.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            independent.executeWithoutResult(inner -> points.refundForCancel(id, 20, null));
+            assertThat(points.checkIn(id).getPointBalance()).isEqualTo(125);
+        });
+        assertThat(points.getBalance(id)).isEqualTo(125);
+    }
+
     @Test void simultaneousPublicationsCannotSpendTheSameBalance() throws Exception {
         long id = certified();
         assertOneSuccess(ErrorCode.INSUFFICIENT_POINTS, race(() -> publish(id, 80), () -> publish(id, 80)));
