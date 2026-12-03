@@ -93,6 +93,16 @@ class AuthSessionIntegrationTest {
     }
 
     @Test
+    void businessRequestsDoNotReplaceCsrfCookieDuringSessionChanges() throws Exception {
+        mvc.perform(get("/pickup-requests"))
+                .andExpect(status().isOk())
+                .andExpect(cookie().doesNotExist("XSRF-TOKEN"));
+        mvc.perform(get("/users/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(cookie().doesNotExist("XSRF-TOKEN"));
+    }
+
+    @Test
     void userLookupFailureLeavesCredentialAvailableForRetry() {
         var credential = createSession();
         User current = users.selectById(7L);

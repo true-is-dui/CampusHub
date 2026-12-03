@@ -101,7 +101,6 @@ public class SecurityConfig {
         public void handle(HttpServletRequest request, HttpServletResponse response,
                            Supplier<CsrfToken> token) {
             xor.handle(request, response, token);
-            token.get();
         }
 
         @Override

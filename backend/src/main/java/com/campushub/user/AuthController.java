@@ -6,12 +6,14 @@ import com.campushub.user.dto.LoginRequest;
 import com.campushub.user.dto.LoginSession;
 import com.campushub.user.dto.RegisterRequest;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,7 +32,9 @@ public class AuthController {
 
     @GetMapping("/csrf")
     @Operation(summary = "获取认证操作的 CSRF Cookie")
-    public ApiResponse<Void> csrf(HttpServletRequest request, HttpServletResponse response) {
+    public ApiResponse<Void> csrf(@Parameter(hidden = true) CsrfToken token,
+            HttpServletRequest request, HttpServletResponse response) {
+        token.getToken();
         response.setHeader("Cache-Control", "no-store");
         return ApiResponse.ok(RequestIdFilter.requestId(request));
     }
