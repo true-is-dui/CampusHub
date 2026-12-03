@@ -145,7 +145,7 @@
       />
     </div>
     <el-main class="layout-main">
-      <router-view :key="$route.fullPath" />
+      <router-view v-if="canRenderRoute" :key="`${userStore.sessionVersion}:${$route.fullPath}`" />
     </el-main>
     <el-drawer
         v-model="notificationDrawerVisible"
@@ -157,7 +157,8 @@
         class="notification-drawer"
         modal-class="notification-drawer-overlay"
     >
-      <NotificationList @navigate="closeNotificationDrawer" />
+      <NotificationList v-if="notificationDrawerVisible && userStore.isLoggedIn"
+                        :key="userStore.sessionVersion" @navigate="closeNotificationDrawer" />
     </el-drawer>
     <AuthDialog
         v-model="authDialogVisible"
@@ -188,6 +189,8 @@ import brandLogo from '@/assets/brand-logo.png'
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const canRenderRoute = computed(() => !route.meta?.auth
+    || (userStore.isLoggedIn && !!userStore.userInfo && (!route.meta.admin || userStore.isAdmin)))
 const unreadCount = ref(0)
 const userPopoverVisible = ref(false)
 const notificationDrawerVisible = ref(false)
@@ -279,6 +282,11 @@ function syncNavMenuActive(index = activeMenu.value) {
   })
 }
 
+watch(() => userStore.sessionVersion, () => {
+  notificationDrawerVisible.value = false
+  userPopoverVisible.value = false
+})
+
 // 监听用户 ID 变化，自动触发 Store 加载头像
 watch(() => userStore.userInfo?.userId, () => {
   userStore.loadAvatar()
@@ -321,14 +329,14 @@ watch(authDialogVisible, (visible) => {
 })
 
 async function fetchUnreadCount() {
-  const token = userStore.token
-  if (!token) {
+  const session = userStore.sessionVersion
+  if (!userStore.isLoggedIn) {
     unreadCount.value = 0
     return
   }
   try {
     const res = await getUnreadCount()
-    if (token === userStore.token) unreadCount.value = res?.unreadCount || 0
+    if (session === userStore.sessionVersion) unreadCount.value = res?.unreadCount || 0
   } catch {
     // ignore
   }

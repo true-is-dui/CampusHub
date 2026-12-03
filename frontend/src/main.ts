@@ -10,7 +10,7 @@ import { listenForSessionChanges } from './api/session'
 
 const app = createApp(App)
 app.use(createPinia())
-listenForSessionChanges()
+listenForSessionChanges(() => router.replace({ path: router.currentRoute.value.fullPath, force: true }))
 app.use(router)
 app.use(ElementPlus, { locale: zhCn })
 

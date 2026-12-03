@@ -53,4 +53,23 @@ describe('route authorization', () => {
     await router.push('/admin/verification')
     expect(router.currentRoute.value.path).toBe('/admin/verification')
   })
+
+  it('rechecks the current private route after a remote logout', async () => {
+    const store = useUserStore()
+    store.setToken('valid'); store.userInfo = user({ userId: '1' })
+    await router.push('/points')
+    store.clearToken()
+    await router.replace({ path: router.currentRoute.value.fullPath, force: true })
+    expect(router.currentRoute.value.path).toBe('/hall')
+    expect(router.currentRoute.value.query).toEqual({ auth: 'login', redirect: '/points' })
+  })
+
+  it('leaves the administrator page when another account has no administrator role', async () => {
+    const store = useUserStore()
+    store.setToken('admin'); store.userInfo = user({ userId: '1', role: 'ADMIN' })
+    await router.push('/admin/verification')
+    store.setToken('user'); store.userInfo = user({ userId: '2', role: 'USER' })
+    await router.replace({ path: router.currentRoute.value.fullPath, force: true })
+    expect(router.currentRoute.value.path).toBe('/hall')
+  })
 })

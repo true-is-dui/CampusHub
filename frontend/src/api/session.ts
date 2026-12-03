@@ -7,7 +7,7 @@ import { showErrorMessage } from '../utils/message'
 
 const SESSION_KEY = 'campushub.session'
 const LOCK = 'campushub.authentication'
-let refreshing: Promise<void> | null = null
+let refreshing: { session: string; promise: Promise<void> } | null = null
 let initialized: Promise<void> | null = null
 
 export function sessionIdentity() {
@@ -59,7 +59,7 @@ export async function signOut(): Promise<void> {
 }
 
 export function renewSession(expected: string, sentToken: string): Promise<void> {
-  if (refreshing) return refreshing
+  if (refreshing?.session === expected) return refreshing.promise
   const operation = withSessionLock(async () => {
     checkSession(expected)
     const store = useUserStore()
@@ -76,32 +76,56 @@ export function renewSession(expected: string, sentToken: string): Promise<void>
       throw error
     }
   })
-  refreshing = operation.finally(() => { refreshing = null })
-  return refreshing
+  const promise = operation.finally(() => {
+    if (refreshing?.promise === promise) refreshing = null
+  })
+  refreshing = { session: expected, promise }
+  return promise
 }
 
 export function initializeSession(): Promise<void> {
   if (!initialized) {
     // Remove the single-token credential used by previous application versions.
     localStorage.removeItem('token')
-    initialized = renewSession(sessionIdentity(), '').catch(error => {
+    const operation = renewSession(sessionIdentity(), '').catch(error => {
       if (!(error instanceof ApiError && error.code === 'AUTHENTICATION_REQUIRED')) throw error
     })
-    initialized.catch(() => { initialized = null })
+    initialized = operation
+    operation.catch(() => {
+      if (initialized === operation) initialized = null
+    })
   }
   return initialized
 }
 
-export function listenForSessionChanges() {
-  window.addEventListener('storage', event => {
-    if (event.key !== SESSION_KEY) return
-    useUserStore().clearToken()
-    if (event.newValue?.startsWith('login:')) {
-      void renewSession(event.newValue, '').catch(error => {
-        if (!(error instanceof ApiError && error.code === 'AUTHENTICATION_REQUIRED')) {
-          showErrorMessage('登录状态同步失败，请稍后重试')
-        }
-      })
+export function listenForSessionChanges(onSessionChanged: () => Promise<unknown>) {
+  const listener = async (event: StorageEvent) => {
+    if (event.key !== SESSION_KEY || (event.newValue || '') !== sessionIdentity()) return
+    const store = useUserStore()
+    store.clearToken()
+    const expected = sessionIdentity()
+    const synchronization = (async () => {
+      if (expected.startsWith('login:')) {
+        await renewSession(expected, '')
+        checkSession(expected)
+        await store.fetchUserInfo()
+        checkSession(expected)
+      }
+    })()
+    initialized = synchronization
+    try {
+      await synchronization
+    } catch (error) {
+      if (initialized === synchronization) initialized = null
+      if (axios.isCancel(error)) return
+      if (!(error instanceof ApiError && error.code === 'AUTHENTICATION_REQUIRED')) {
+        showErrorMessage('登录状态同步失败，请稍后重试')
+        return
+      }
+      initialized = Promise.resolve()
     }
-  })
+    await onSessionChanged()
+  }
+  window.addEventListener('storage', listener)
+  return () => window.removeEventListener('storage', listener)
 }

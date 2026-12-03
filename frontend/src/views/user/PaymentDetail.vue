@@ -331,14 +331,14 @@ async function playCheckInFlip() {
 }
 
 async function handleCheckIn() {
-  const sessionToken = userStore.token
+  const session = userStore.sessionVersion
   try {
     const res = await userStore.checkIn()
     if (!res) return
     pagination.page = 1
     await loadList()
     await playCheckInFlip()
-    if (sessionToken !== userStore.token) return
+    if (session !== userStore.sessionVersion) return
     emitPointStatusUpdated()
     await ElMessageBox.alert(checkInRewardText(checkInPoints.value), '签到成功', {
       confirmButtonText: '知道了',

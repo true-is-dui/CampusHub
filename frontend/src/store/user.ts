@@ -14,7 +14,7 @@ export const useUserStore = defineStore('user', () => {
   const checkInStatusLoaded = ref(false)
   const checkInLoading = ref(false)
   let pointRequest = 0
-  let sessionVersion = 0
+  const sessionVersion = ref(0)
   let avatarRequest = 0
 
   const isLoggedIn = computed(() => !!token.value)
@@ -22,7 +22,7 @@ export const useUserStore = defineStore('user', () => {
   const isApproved = computed(() => userInfo.value?.authStatus === 'APPROVED')
 
   function setToken(t: string) {
-    sessionVersion++
+    sessionVersion.value++
     pointRequest++
     checkedIn.value = false
     checkInReward.value = null
@@ -38,7 +38,7 @@ export const useUserStore = defineStore('user', () => {
   }
 
   function clearToken() {
-    sessionVersion++
+    sessionVersion.value++
     pointRequest++
     checkedIn.value = false
     checkInReward.value = null
@@ -50,10 +50,10 @@ export const useUserStore = defineStore('user', () => {
   }
 
   async function fetchUserInfo() {
-    const session = sessionVersion
+    const session = sessionVersion.value
     try {
       const res = await getMe()
-      if (session !== sessionVersion) return null
+      if (session !== sessionVersion.value) return null
       userInfo.value = res
       return res
     } catch {
@@ -64,7 +64,7 @@ export const useUserStore = defineStore('user', () => {
 
   async function fetchPointStatus() {
     if (!isLoggedIn.value || checkInLoading.value) return null
-    const session = sessionVersion
+    const session = sessionVersion.value
     const request = ++pointRequest
     checkInStatusLoaded.value = false
     try {
@@ -72,7 +72,7 @@ export const useUserStore = defineStore('user', () => {
         getPointBalance(),
         getPointTransactions({ type: 'EARN_CHECK_IN', page: 1, pageSize: 1 })
       ])
-      if (session !== sessionVersion || request !== pointRequest) return null
+      if (session !== sessionVersion.value || request !== pointRequest) return null
       const latestCheckIn = transactions?.list?.[0]
       checkInReward.value = latestCheckIn?.amount ?? null
       if (userInfo.value) userInfo.value.pointBalance = balance.pointBalance
@@ -81,52 +81,52 @@ export const useUserStore = defineStore('user', () => {
         : false
       return { pointBalance: balance.pointBalance, latestCheckIn }
     } catch (error) {
-      if (session !== sessionVersion || request !== pointRequest) return null
+      if (session !== sessionVersion.value || request !== pointRequest) return null
       throw error
     } finally {
-      if (session === sessionVersion && request === pointRequest) checkInStatusLoaded.value = true
+      if (session === sessionVersion.value && request === pointRequest) checkInStatusLoaded.value = true
     }
   }
 
   async function checkIn() {
     if (!isLoggedIn.value || checkInLoading.value || checkedIn.value) return null
-    const session = sessionVersion
+    const session = sessionVersion.value
     pointRequest++
     checkInLoading.value = true
     try {
       const result = await submitCheckIn()
-      if (session !== sessionVersion) return null
+      if (session !== sessionVersion.value) return null
       if (userInfo.value) userInfo.value.pointBalance = result.pointBalance
       checkedIn.value = true
       checkInReward.value = result.earnedPoints
       checkInStatusLoaded.value = true
       return result
     } catch (error) {
-      if (session !== sessionVersion) return null
+      if (session !== sessionVersion.value) return null
       if (error instanceof ApiError && error.code === 'ALREADY_CHECKED_IN_TODAY') {
         checkedIn.value = true
         checkInStatusLoaded.value = true
       }
       throw error
     } finally {
-      if (session === sessionVersion) checkInLoading.value = false
+      if (session === sessionVersion.value) checkInLoading.value = false
     }
   }
 
   // 从后端加载头像（返回 Blob，生成 Object URL）
   async function loadAvatar() {
     const request = ++avatarRequest
-    const session = sessionVersion
+    const session = sessionVersion.value
     if (!userInfo.value?.userId) {
       updateAvatarUrl('')
       return
     }
     try {
       const blob = await getUserAvatar(userInfo.value.userId)
-      if (session !== sessionVersion || request !== avatarRequest) return
+      if (session !== sessionVersion.value || request !== avatarRequest) return
       updateAvatarUrl(URL.createObjectURL(blob))
     } catch {
-      if (session === sessionVersion && request === avatarRequest) updateAvatarUrl('')
+      if (session === sessionVersion.value && request === avatarRequest) updateAvatarUrl('')
     }
   }
 
@@ -141,6 +141,7 @@ export const useUserStore = defineStore('user', () => {
 
   return {
     token,
+    sessionVersion,
     userInfo,
     avatarUrl,
     checkedIn,
