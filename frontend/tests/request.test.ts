@@ -100,6 +100,34 @@ describe('API response handling', () => {
     expect(showErrorMessage).toHaveBeenCalledWith('用户名或密码错误')
   })
 
+  it('shows the login wait time and preserves the current session without retrying', async () => {
+    const store = useUserStore()
+    store.setToken('current')
+    const adapter = vi.fn(async config => {
+      throw { config, response: { ...response(config, {
+        code: 'LOGIN_RATE_LIMITED', message: '登录尝试过于频繁，请稍后重试',
+        data: null, errors: [], requestId: 'rate-limit-request'
+      }, 429), headers: { 'retry-after': '42' } } }
+    })
+    await expect(request.post('/auth/login', {}, { adapter }))
+      .rejects.toMatchObject({ code: 'LOGIN_RATE_LIMITED', status: 429, retryAfterSeconds: 42 })
+    expect(showErrorMessage).toHaveBeenCalledWith('登录尝试过于频繁，请在 42 秒后重试')
+    expect(store.token).toBe('current')
+    expect(renewSession).not.toHaveBeenCalled()
+    expect(router.push).not.toHaveBeenCalled()
+    expect(adapter).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([undefined, 'invalid', '0', '-3'])('uses the server message for an invalid Retry-After value: %s', async retryAfter => {
+    await expect(request.post('/auth/login', {}, { adapter: async config => {
+      throw { config, response: { ...response(config, {
+        code: 'LOGIN_RATE_LIMITED', message: '登录尝试过于频繁，请稍后重试',
+        data: null, errors: [], requestId: 'rate-limit-request'
+      }, 429), headers: { 'retry-after': retryAfter } } }
+    } })).rejects.toBeInstanceOf(ApiError)
+    expect(showErrorMessage).toHaveBeenCalledWith('登录尝试过于频繁，请稍后重试')
+  })
+
   it('parses a blob error and respects a silent image request', async () => {
     await expect(request.get('/image', { responseType: 'blob', silentError: true, adapter: async config => {
       throw { config, response: response(config, new Blob([JSON.stringify({ code: 'RESOURCE_NOT_FOUND', message: 'Missing', data: null, errors: [], requestId: 'request-id' })]), 404) }

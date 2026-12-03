@@ -42,7 +42,7 @@ request.interceptors.response.use(response => {
   if (response.config.responseType === 'blob') return response.data
   const body = response.data
   if (response.status >= 200 && response.status < 300 && body?.code === 'SUCCESS') return body.data
-  if (isErrorBody(body)) throw new ApiError(body, response.status, response.config)
+  if (isErrorBody(body)) throw new ApiError(body, response.status, response.config, String(response.headers['retry-after'] ?? ''))
   throw new AxiosError('服务器响应格式不符合接口约定', 'ERR_BAD_RESPONSE', response.config, response.request, response)
 })
 
@@ -54,7 +54,8 @@ request.interceptors.response.use(undefined, async (failure: AxiosError<unknown>
     try { body = JSON.parse(await body.text()) } catch { body = undefined }
   }
   const error = failure instanceof ApiError ? failure
-    : isErrorBody(body) ? new ApiError(body, failure.response?.status ?? 0, config) : failure
+    : isErrorBody(body) ? new ApiError(body, failure.response?.status ?? 0, config,
+      String(failure.response?.headers['retry-after'] ?? '')) : failure
   if (error instanceof ApiError && error.code === 'AUTHENTICATION_REQUIRED'
       && !config.url?.startsWith('/auth/') && !config.authRetried) {
     const expected = config.authSession ?? ''
