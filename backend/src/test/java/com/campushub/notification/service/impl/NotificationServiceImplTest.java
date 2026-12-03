@@ -1,19 +1,19 @@
 package com.campushub.notification.service.impl;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.campushub.common.BusinessType;
+import com.campushub.common.PageQuery;
+import com.campushub.common.PageResult;
+import com.campushub.common.error.BusinessException;
+import com.campushub.common.error.ErrorCode;
 import com.campushub.notification.NotificationType;
 import com.campushub.notification.ReadStatus;
 import com.campushub.notification.dto.NotificationItem;
 import com.campushub.notification.entity.NotificationRecord;
 import com.campushub.notification.event.NotificationRequested;
 import com.campushub.notification.mapper.NotificationRecordMapper;
-
-import com.campushub.common.BusinessType;
-
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.campushub.common.error.BusinessException;
-import com.campushub.common.error.ErrorCode;
-import com.campushub.common.PageQuery;
-import com.campushub.common.PageResult;
+import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -21,9 +21,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

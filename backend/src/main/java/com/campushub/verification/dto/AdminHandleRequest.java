@@ -1,9 +1,8 @@
 package com.campushub.verification.dto;
 
 import com.campushub.verification.AdminHandleResult;
-
+import com.campushub.verification.validation.ValidReviewReason;
 import io.swagger.v3.oas.annotations.media.Schema;
-
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;

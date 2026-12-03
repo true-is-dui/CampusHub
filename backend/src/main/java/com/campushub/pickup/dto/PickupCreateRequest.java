@@ -1,20 +1,18 @@
 package com.campushub.pickup.dto;
 
-import org.springdoc.core.annotations.ParameterObject;
-
-import io.swagger.v3.oas.annotations.media.Schema;
-
-import com.campushub.pickup.RewardType;
 import com.campushub.pickup.Campus;
+import com.campushub.pickup.RewardType;
+import com.campushub.pickup.validation.ValidPickupReward;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.Data;
-
 import java.time.LocalDateTime;
+import lombok.Data;
+import org.springdoc.core.annotations.ParameterObject;
 
 /**
  * 发布代取服务的 multipart 表单文本字段（取件凭证图片 {@code pickupCredential} 不在此 DTO，

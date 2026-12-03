@@ -1,33 +1,34 @@
 package com.campushub.pickup;
 
-import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageResult;
+import com.campushub.evaluation.RatingLevel;
 import com.campushub.evaluation.dto.PickupEvaluationItem;
 import com.campushub.evaluation.dto.ReceivedEvaluationDetail;
+import com.campushub.pickup.controller.PickupController;
 import com.campushub.pickup.dto.PickupCancelResult;
 import com.campushub.pickup.dto.PickupRequestSummary;
-import com.campushub.user.dto.UserSummary;
+import com.campushub.pickup.service.PickupService;
+import com.campushub.security.CurrentUserContext;
 import com.campushub.user.AuthStatus;
-import com.campushub.evaluation.RatingLevel;
 import com.campushub.user.UserRole;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
+import com.campushub.user.dto.UserSummary;
+import java.time.LocalDateTime;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.junit.jupiter.api.BeforeEach;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.mock.web.MockMultipartFile;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -38,10 +39,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 代取模块 Web 层切片测试：验证路由、公开 / 受保护接口的鉴权拦截、参数校验与统一响应包装。
  * PickupService 与 JwtDecoder 以 {@link MockitoBean} 替换，不连数据库。
  */
-@org.springframework.context.annotation.Import({com.campushub.config.SecurityConfig.class, com.campushub.user.SessionCookie.class})
-@WebMvcTest(controllers = {PickupController.class, com.campushub.evaluation.PickupEvaluationController.class})
+@org.springframework.context.annotation.Import({com.campushub.config.SecurityConfig.class, com.campushub.security.SessionCookie.class})
+@WebMvcTest(controllers = {PickupController.class, com.campushub.evaluation.controller.PickupEvaluationController.class})
 class PickupModuleWebTest {
-    @MockitoBean private com.campushub.user.LoginAttemptStore loginAttempts;
+    @MockitoBean private com.campushub.user.store.LoginAttemptStore loginAttempts;
 
 
     @Autowired
@@ -50,7 +51,7 @@ class PickupModuleWebTest {
     @MockitoBean
     private PickupService pickupService;
     @MockitoBean
-    private com.campushub.evaluation.EvaluationService evaluationService;
+    private com.campushub.evaluation.service.EvaluationService evaluationService;
     @MockitoBean
     private JwtDecoder jwtDecoder;
 

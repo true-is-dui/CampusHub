@@ -1,12 +1,11 @@
 package com.campushub.notification.stream;
 
-import com.campushub.notification.event.NotificationChanged;
-import com.campushub.notification.service.NotificationService;
-
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
-import com.campushub.user.AuthService;
-import com.campushub.user.SessionRevoked;
+import com.campushub.notification.event.NotificationChanged;
+import com.campushub.notification.service.NotificationService;
+import com.campushub.user.event.SessionRevoked;
+import com.campushub.user.service.AuthService;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;

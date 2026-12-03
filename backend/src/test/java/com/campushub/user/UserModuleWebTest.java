@@ -1,22 +1,26 @@
 package com.campushub.user;
 
-import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageResult;
+import com.campushub.pickup.PickupParticipantRole;
+import com.campushub.pickup.PickupStatus;
 import com.campushub.pickup.dto.PickupSummary;
+import com.campushub.pickup.service.PickupService;
+import com.campushub.security.CurrentUserContext;
+import com.campushub.user.controller.AuthController;
+import com.campushub.user.controller.UserController;
 import com.campushub.user.dto.LoginSession;
 import com.campushub.user.dto.UserMeResponse;
 import com.campushub.user.dto.UserPublicProfile;
-import com.campushub.pickup.PickupParticipantRole;
-import com.campushub.pickup.PickupStatus;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import com.campushub.pickup.PickupService;
-import com.campushub.verification.VerificationReviewService;
+import com.campushub.user.service.AuthService;
+import com.campushub.user.service.UserService;
+import com.campushub.verification.service.VerificationReviewService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -35,10 +39,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * <p>{@code @WebMvcTest} 会装配 Controller，测试显式导入安全配置以装配认证链和身份注入，并加载 {@code GlobalExceptionHandler}，但不加载 Service、
  * Mapper 等非 Web 组件，故对它们用 MockitoBean 显式提供。
  */
-@org.springframework.context.annotation.Import({com.campushub.config.SecurityConfig.class, com.campushub.user.SessionCookie.class})
-@WebMvcTest(controllers = {AuthController.class, UserController.class, com.campushub.pickup.UserPickupController.class, com.campushub.evaluation.UserEvaluationController.class})
+@org.springframework.context.annotation.Import({com.campushub.config.SecurityConfig.class, com.campushub.security.SessionCookie.class})
+@WebMvcTest(controllers = {AuthController.class, UserController.class, com.campushub.pickup.controller.UserPickupController.class, com.campushub.evaluation.controller.UserEvaluationController.class})
 class UserModuleWebTest {
-    @MockitoBean private com.campushub.user.LoginAttemptStore loginAttempts;
+    @MockitoBean private com.campushub.user.store.LoginAttemptStore loginAttempts;
 
 
     @Autowired
@@ -55,9 +59,9 @@ class UserModuleWebTest {
     @MockitoBean
     private com.campushub.notification.service.NotificationService notificationService;
     @MockitoBean
-    private com.campushub.evaluation.EvaluationService evaluationService;
+    private com.campushub.evaluation.service.EvaluationService evaluationService;
     @MockitoBean
-    private com.campushub.point.PointService pointService;
+    private com.campushub.point.service.PointService pointService;
     // 认证链依赖 JwtDecoder；Web 切片不加载它，需 MockitoBean 注入
     @MockitoBean
     private JwtDecoder jwtDecoder;

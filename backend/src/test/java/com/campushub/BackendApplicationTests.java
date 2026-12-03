@@ -2,7 +2,7 @@ package com.campushub;
 
 import com.campushub.config.JwtConfiguration;
 import com.campushub.config.PropertiesConfig;
-import com.campushub.user.AccessTokenService;
+import com.campushub.user.service.AccessTokenService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.security.oauth2.jwt.JwtDecoder;

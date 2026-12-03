@@ -1,7 +1,7 @@
 package com.campushub.notification.stream;
 
-import com.campushub.common.CurrentUserContext;
 import com.campushub.notification.dto.NotificationUpdate;
+import com.campushub.security.CurrentUserContext;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;

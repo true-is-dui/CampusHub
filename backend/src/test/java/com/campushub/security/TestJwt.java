@@ -2,8 +2,8 @@ package com.campushub.security;
 
 import com.campushub.user.AuthStatus;
 import com.campushub.user.UserRole;
-import com.campushub.user.SessionTokens;
 import com.campushub.user.dto.LoginSession;
+import com.campushub.user.session.SessionTokens;
 import java.time.Instant;
 import org.springframework.security.oauth2.jwt.Jwt;
 

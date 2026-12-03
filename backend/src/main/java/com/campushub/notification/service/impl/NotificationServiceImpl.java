@@ -1,5 +1,11 @@
 package com.campushub.notification.service.impl;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.campushub.common.BusinessType;
+import com.campushub.common.PageQuery;
+import com.campushub.common.PageResult;
+import com.campushub.common.error.BusinessException;
+import com.campushub.common.error.ErrorCode;
 import com.campushub.notification.NotificationType;
 import com.campushub.notification.dto.NotificationItem;
 import com.campushub.notification.dto.NotificationUpdate;
@@ -8,21 +14,12 @@ import com.campushub.notification.event.NotificationChanged;
 import com.campushub.notification.event.NotificationRequested;
 import com.campushub.notification.mapper.NotificationRecordMapper;
 import com.campushub.notification.service.NotificationService;
-
-import com.campushub.common.BusinessType;
-
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.campushub.common.error.BusinessException;
-import com.campushub.common.error.ErrorCode;
-import com.campushub.common.PageQuery;
-import com.campushub.common.PageResult;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 /** 发布提交后通知事件，并提供通知查询与已读操作。 */
 @Service

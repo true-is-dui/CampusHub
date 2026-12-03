@@ -1,15 +1,13 @@
 package com.campushub.notification.controller;
 
-import com.campushub.notification.dto.NotificationItem;
-import com.campushub.notification.dto.UnreadCountResponse;
-import com.campushub.notification.service.NotificationService;
-
-import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 import com.campushub.common.web.ApiResponse;
 import com.campushub.common.web.RequestIdFilter;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.campushub.notification.dto.NotificationItem;
+import com.campushub.notification.dto.UnreadCountResponse;
+import com.campushub.notification.service.NotificationService;
+import com.campushub.security.CurrentUserContext;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -19,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;

@@ -154,7 +154,7 @@
                         <include>com/campushub/**/*Task*</include>
                         <include>com/campushub/security/**</include>
                         <include>com/campushub/common/**</include>
-                        <include>com/campushub/file/ImageValidator*</include>
+                        <include>com/campushub/file/validation/ImageValidator*</include>
                         <include>com/campushub/user/StudentIdMasker*</include>
                     </includes>
                     <excludes>

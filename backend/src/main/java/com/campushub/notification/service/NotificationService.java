@@ -1,13 +1,11 @@
 package com.campushub.notification.service;
 
+import com.campushub.common.BusinessType;
+import com.campushub.common.PageQuery;
+import com.campushub.common.PageResult;
 import com.campushub.notification.NotificationType;
 import com.campushub.notification.dto.NotificationItem;
 import com.campushub.notification.dto.NotificationUpdate;
-
-import com.campushub.common.BusinessType;
-
-import com.campushub.common.PageQuery;
-import com.campushub.common.PageResult;
 
 /**
  * 站内通知服务，由业务模块发布通知请求，提供通知查询与已读操作。

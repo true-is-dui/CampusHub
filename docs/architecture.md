@@ -1,6 +1,6 @@
 # CampusHub 架构设计
 
-版本：3.9
+版本：3.10
 
 修订日期：2026-12-03
 
@@ -18,11 +18,13 @@ CampusHub 采用前后端分离、后端单体分层架构，本文定义模块�
 | 图片 | 本地文件系统保存内容，MySQL 保存元数据和业务引用 |
 | 交付 | GitHub Actions、GHCR、Docker Compose；按变更范围检查和部署 |
 
-后端源码顶层按业务域组织为 `user`、`verification`、`pickup`、`point`、`evaluation`、`notification` 和 `file`。各模块内聚 Controller、服务、Mapper、实体、DTO 和业务枚举；全局配置位于 `config`，认证适配位于 `security`。`common.error` 定义错误码和业务异常，`common.web` 负责响应结构、异常适配及请求编号，分页类型位于 `common`。
+后端源码顶层按业务域组织为 `user`、`verification`、`pickup`、`point`、`evaluation`、`notification` 和 `file`。模块内部按职责设置 `controller`、`service`、`service.impl`、`mapper`、`entity`、`dto` 和 `validation`，业务枚举保留在所属模块根包。全局配置位于 `config`；`security` 集中当前用户身份、Spring Security 适配、登录限流拦截和会话 Cookie 处理。`common.error` 定义错误码和业务异常，`common.web` 负责响应结构、异常适配及请求编号，分页类型位于 `common`。
+
+用户模块的 `store` 封装 Redis 会话和登录限流读写，`session` 承载刷新凭据与会话结果，`event` 定义会话撤销事件。代取模块的 `task` 提供到期调度入口，调用业务服务执行状态变更。Mapper XML 按业务模块存放，namespace 与所属 Mapper 的 Java 包名保持一致。
 
 模块内部依赖方向为 Controller → Service → Mapper；跨模块通过公开服务接口协作，Mapper 由所属模块使用。接口按业务归属组织，URL 前缀与 Java 包结构独立；用户公开主页在 Controller 中按需组合用户资料与评价摘要。
 
-通知模块按职责组织：`controller` 提供查询和已读接口，`service` 与 `service.impl` 处理业务和事务，`mapper`、`entity`、`dto` 分别承载持久化访问、实体和数据契约。`event` 定义通知请求、通知变更事件及入库监听器；`stream` 提供 SSE 订阅入口和连接管理，通过通知服务读取推送内容，并监听通知变更及会话撤销事件。
+通知模块的 `controller` 提供查询和已读接口，`event` 定义通知请求、通知变更事件及入库监听器；`stream` 提供 SSE 订阅入口和连接管理，通过通知服务读取推送内容，并监听通知变更及会话撤销事件。
 
 条件查询、分页和简单更新由 Mapper 接口封装 Wrapper，并发状态迁移和余额条件更新使用 `resources/mapper/<模块>/` 下的 XML SQL，发布前的用户行锁使用 `FOR UPDATE` 查询；服务层检查影响行数、判定业务冲突并编排事务。更新仅写入当前操作负责的字段，避免覆盖其他操作已提交的数据。
 

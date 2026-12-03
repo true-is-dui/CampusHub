@@ -1,0 +1,246 @@
+package com.campushub.user.service.impl;
+
+import com.campushub.common.error.BusinessException;
+import com.campushub.common.error.ErrorCode;
+import com.campushub.file.FileBusinessType;
+import com.campushub.file.FileUsage;
+import com.campushub.file.dto.StoredFileContent;
+import com.campushub.file.service.FileStorageService;
+import com.campushub.user.AuthStatus;
+import com.campushub.user.StudentIdMasker;
+import com.campushub.user.dto.UserBrief;
+import com.campushub.user.dto.UserMeResponse;
+import com.campushub.user.dto.UserPublicProfile;
+import com.campushub.user.entity.User;
+import com.campushub.user.mapper.UserMapper;
+import com.campushub.user.service.UserService;
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+/**
+ * {@link UserService} 实现。
+ *
+ * <p>{@code getCurrentUser} 读库返回最新资料（不依赖 JWT 快照），并把明文学号脱敏后
+ * 组装为 {@link UserMeResponse}——绝不直接返回实体 {@link User}，以免泄露密码哈希、
+ * 明文学号等敏感字段。
+ *
+ * <p>字段格式校验（长度/正则/必填）由 Controller 入口的请求 DTO 声明式完成；
+ * 本层只做业务归一化（trim、空串转 null）与业务规则校验。实名认证的提交与审核流转由
+ * {@code VerificationReviewService} 编排，本服务只提供用户侧的状态变更原语
+ * （{@code markVerificationSubmitted/Approved/Rejected}）。
+ */
+@Service
+@RequiredArgsConstructor
+public class UserServiceImpl implements UserService {
+
+    private final UserMapper userMapper;
+    private final FileStorageService fileStorageService;
+
+    @Override
+    public UserMeResponse getCurrentUser(Long userId) {
+        User user = requireUser(userId);
+        return UserMeResponse.builder()
+                .userId(user.getId())
+                .username(user.getUsername())
+                .studentIdMasked(StudentIdMasker.mask(user.getStudentId()))
+                .realName(user.getRealName())
+                .nickname(user.getNickname())
+                .college(user.getCollege())
+                .contact(user.getContact())
+                .authStatus(user.getAuthStatus())
+                .role(user.getRole())
+                .pointBalance(user.getPointBalance() == null ? 0L : user.getPointBalance())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public void updateProfile(Long userId, String nickname, MultipartFile avatar,
+                              String college, String contact) {
+
+        User user = requireUser(userId);
+        String nextNickname = user.getNickname();
+        Long nextAvatarFileId = user.getAvatarFileId();
+        String nextCollege = user.getCollege();
+        String nextContact = user.getContact();
+
+        if (nickname != null) {
+            nextNickname = nickname.trim();
+        }
+        if (college != null) {
+            nextCollege = normalizeOptionalText(college);
+        }
+        if (contact != null) {
+            nextContact = normalizeOptionalText(contact);
+        }
+        if (avatar != null) {
+            nextAvatarFileId = fileStorageService.uploadImage(
+                    avatar, userId, FileUsage.AVATAR, FileBusinessType.USER_AVATAR, userId);
+        }
+
+        user.updateProfile(nextNickname, nextAvatarFileId, nextCollege, nextContact);
+        userMapper.updateProfile(user);
+    }
+
+    @Override
+    public UserPublicProfile getPublicProfile(Long userId) {
+        User user = requireUser(userId);
+        // 只暴露公开资料；ratingSummary 由 Controller 按 includeRating 决定是否经评价服务填充。
+        return UserPublicProfile.builder()
+                .verified(user.getAuthStatus() == AuthStatus.APPROVED)
+                .nickname(user.getNickname())
+                .college(user.getCollege())
+                .contact(user.getContact())
+                .ratingSummary(null)
+                .build();
+    }
+
+    @Override
+    public StoredFileContent loadAvatar(Long userId) {
+        User user = requireUser(userId);
+        if (user.getAvatarFileId() == null) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "头像不存在");
+        }
+        return fileStorageService.loadFile(user.getAvatarFileId());
+    }
+
+    @Override
+    public List<UserBrief> getUserBriefs(Collection<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        // 只查摘要需要的 3 列，避免拉取 passwordHash/明文 studentId 等敏感字段；一次 IN 查询避 N+1。
+        return userMapper.selectBriefs(userIds).stream()
+                .map(u -> UserBrief.builder()
+                        .userId(u.getId())
+                        .username(u.getUsername())
+                        .nickname(u.getNickname())
+                        .build())
+                .toList();
+    }
+
+    @Override
+    public boolean isStudentIdCertified(String studentId, Long excludeUserId) {
+        Long count = userMapper.countByStudentId(studentId, excludeUserId);
+        return count != null && count > 0;
+    }
+
+    @Override
+    @Transactional
+    public void markVerificationSubmitted(Long userId) {
+        User user = requireUser(userId);
+        if (user.getAuthStatus() == AuthStatus.APPROVED || user.getAuthStatus() == AuthStatus.REVIEWING) {
+            throw new BusinessException(ErrorCode.VERIFICATION_SUBMISSION_NOT_ALLOWED);
+        }
+        user.markAuthSubmitted();
+        int affected = userMapper.submitVerification(userId);
+        if (affected != 1) {
+            throw new BusinessException(ErrorCode.VERIFICATION_SUBMISSION_NOT_ALLOWED);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void markVerificationApproved(Long userId, String studentId, String realName) {
+        User user = requireUser(userId);
+        if (isStudentIdCertified(studentId, userId)) {
+            throw new BusinessException(ErrorCode.STUDENT_ID_ALREADY_VERIFIED);
+        }
+        user.markAuthApproved(studentId, realName);
+        User update = new User();
+        update.setAuthStatus(user.getAuthStatus());
+        update.setStudentId(user.getStudentId());
+        update.setRealName(user.getRealName());
+        try {
+            userMapper.updateIdentity(userId, update);
+        } catch (DuplicateKeyException ex) {
+            throw new BusinessException(ErrorCode.STUDENT_ID_ALREADY_VERIFIED);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void markVerificationRejected(Long userId) {
+        User user = requireUser(userId);
+        user.markAuthRejected();
+        User update = new User();
+        update.setAuthStatus(user.getAuthStatus());
+        userMapper.updateIdentity(userId, update);
+    }
+
+    @Override
+    public void ensureCertified(Long userId) {
+        User user = requireUser(userId);
+        if (!user.canParticipatePickup()) {
+            throw new BusinessException(ErrorCode.VERIFICATION_REQUIRED);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void lockCertifiedUser(Long userId) {
+        User user = userMapper.selectForUpdate(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
+        if (!user.canParticipatePickup()) {
+            throw new BusinessException(ErrorCode.VERIFICATION_REQUIRED);
+        }
+    }
+
+    @Override
+    public long getPointBalance(Long userId) {
+        User user = requireUser(userId);
+        return user.getPointBalance() == null ? 0L : user.getPointBalance();
+    }
+
+    @Override
+    @Transactional
+    public long applyPointChange(Long userId, long delta, LocalDate checkInDate) {
+        User user = requireUser(userId);
+        long before = user.getPointBalance() == null ? 0L : user.getPointBalance();
+
+        if (delta < 0) {
+            // 余额不足是用户账户规则，归 owner service 判定并翻译。
+            if (before < -delta) {
+                throw new BusinessException(ErrorCode.INSUFFICIENT_POINTS);
+            }
+            user.deductPoints(-delta);
+        } else {
+            user.addPoints(delta);
+        }
+
+        if (checkInDate != null) {
+            user.setLastCheckInDate(checkInDate);
+        }
+        int affected = userMapper.updatePointBalance(userId, before, user.getPointBalance(), checkInDate);
+        if (affected == 0) {
+            if (checkInDate != null) {
+                throw new BusinessException(ErrorCode.ALREADY_CHECKED_IN_TODAY);
+            }
+            throw new BusinessException(ErrorCode.POINT_BALANCE_CONFLICT);
+        }
+        return user.getPointBalance();
+    }
+
+    private User requireUser(Long userId) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "用户不存在");
+        }
+        return user;
+    }
+
+    /** 可选文本字段归一化：trim 后空串视为「清空」转 null。长度约束由请求 DTO 保证。 */
+    private String normalizeOptionalText(String value) {
+        String normalized = value.trim();
+        return normalized.isEmpty() ? null : normalized;
+    }
+}

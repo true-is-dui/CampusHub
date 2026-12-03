@@ -1,10 +1,9 @@
 package com.campushub.notification.mapper;
 
-import com.campushub.notification.entity.NotificationRecord;
-
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.campushub.notification.entity.NotificationRecord;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper

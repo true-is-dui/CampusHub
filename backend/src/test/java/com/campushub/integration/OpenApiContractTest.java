@@ -1,15 +1,20 @@
 package com.campushub.integration;
 
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import com.campushub.user.AuthService;
-import com.campushub.evaluation.EvaluationService;
+import com.campushub.evaluation.service.EvaluationService;
 import com.campushub.notification.service.NotificationService;
-import com.campushub.pickup.PickupService;
-import com.campushub.point.PointService;
-import com.campushub.user.UserService;
-import com.campushub.verification.VerificationReviewService;
+import com.campushub.pickup.service.PickupService;
+import com.campushub.point.service.PointService;
+import com.campushub.user.service.AuthService;
+import com.campushub.user.service.UserService;
+import com.campushub.verification.service.VerificationReviewService;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.swagger.v3.core.util.Yaml;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -18,12 +23,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
-
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.HashSet;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -45,7 +44,7 @@ class OpenApiContractTest {
     @Autowired @Qualifier("requestMappingHandlerMapping")
     private RequestMappingHandlerMapping mappings;
     @MockitoBean private AuthService authService;
-    @MockitoBean private com.campushub.user.LoginAttemptStore loginAttempts;
+    @MockitoBean private com.campushub.user.store.LoginAttemptStore loginAttempts;
     @MockitoBean private UserService userService;
     @MockitoBean private VerificationReviewService verificationReviewService;
     @MockitoBean private PickupService pickupService;

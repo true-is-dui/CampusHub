@@ -2,27 +2,26 @@ package com.campushub.integration;
 
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.ErrorCode;
+import com.campushub.pickup.PickupStatus;
 import com.campushub.pickup.dto.CompletionConfirmResult;
 import com.campushub.pickup.dto.PickupAcceptResult;
 import com.campushub.pickup.dto.PickupCreateResult;
+import com.campushub.pickup.service.PickupService;
+import com.campushub.user.AuthStatus;
+import com.campushub.user.UserRole;
 import com.campushub.user.dto.LoginSession;
 import com.campushub.user.dto.UserMeResponse;
-import com.campushub.user.AuthStatus;
-import com.campushub.pickup.PickupStatus;
-import com.campushub.user.UserRole;
-import com.campushub.user.AccessTokenService;
-import com.campushub.user.AuthService;
-import com.campushub.pickup.PickupService;
-import com.campushub.user.UserService;
-import com.campushub.verification.VerificationReviewService;
+import com.campushub.user.service.AccessTokenService;
+import com.campushub.user.service.AuthService;
+import com.campushub.user.service.UserService;
+import com.campushub.verification.service.VerificationReviewService;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.time.LocalDateTime;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -49,7 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class CoreFlowIntegrationTest {
     @MockitoBean private com.campushub.notification.stream.NotificationStreams streams;
-    @MockitoBean private com.campushub.user.LoginAttemptStore loginAttempts;
+    @MockitoBean private com.campushub.user.store.LoginAttemptStore loginAttempts;
     @MockitoBean private org.springframework.security.core.userdetails.UserDetailsService identityLoader;
 
     @Autowired
@@ -69,9 +68,9 @@ class CoreFlowIntegrationTest {
     @MockitoBean
     private com.campushub.notification.service.NotificationService notificationService;
     @MockitoBean
-    private com.campushub.evaluation.EvaluationService evaluationService;
+    private com.campushub.evaluation.service.EvaluationService evaluationService;
     @MockitoBean
-    private com.campushub.point.PointService pointService;
+    private com.campushub.point.service.PointService pointService;
 
     @Test
     void normalFlow_registerLoginPublishAcceptUploadProofAndComplete() throws Exception {

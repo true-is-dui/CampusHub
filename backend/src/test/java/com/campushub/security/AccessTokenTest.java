@@ -2,9 +2,9 @@ package com.campushub.security;
 
 import com.campushub.config.JwtConfiguration;
 import com.campushub.config.JwtProperties;
-import com.campushub.user.AccessTokenService;
 import com.campushub.user.AuthStatus;
 import com.campushub.user.UserRole;
+import com.campushub.user.service.AccessTokenService;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -17,6 +17,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

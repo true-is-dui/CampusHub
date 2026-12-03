@@ -1,0 +1,52 @@
+package com.campushub.pickup.mapper;
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.campushub.pickup.Campus;
+import com.campushub.pickup.PickupParticipantRole;
+import com.campushub.pickup.PickupStatus;
+import com.campushub.pickup.RewardType;
+import com.campushub.pickup.entity.PickupRequest;
+import java.time.LocalDateTime;
+import java.util.List;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+@Mapper
+public interface PickupRequestMapper extends BaseMapper<PickupRequest> {
+
+    default Page<PickupRequest> selectHallPage(Page<PickupRequest> page, Campus campus,
+                                             RewardType rewardType, LocalDateTime now) {
+        return selectPage(page, Wrappers.<PickupRequest>lambdaQuery()
+                .eq(PickupRequest::getStatus, PickupStatus.WAITING_ACCEPT)
+                .gt(PickupRequest::getAcceptDeadline, now)
+                .eq(campus != null, PickupRequest::getCampus, campus)
+                .eq(rewardType != null, PickupRequest::getRewardType, rewardType)
+                .orderByDesc(PickupRequest::getCreatedAt));
+    }
+
+    default List<PickupRequest> selectExpiredCandidates(LocalDateTime now, int limit) {
+        return selectPage(new Page<PickupRequest>(1, limit, false), Wrappers.<PickupRequest>lambdaQuery()
+                .select(PickupRequest::getId)
+                .eq(PickupRequest::getStatus, PickupStatus.WAITING_ACCEPT)
+                .le(PickupRequest::getAcceptDeadline, now)
+                .orderByAsc(PickupRequest::getAcceptDeadline, PickupRequest::getId)).getRecords();
+    }
+
+    default Page<PickupRequest> selectParticipantPage(Page<PickupRequest> page, Long userId,
+                                                     PickupParticipantRole role, PickupStatus status) {
+        return selectPage(page, Wrappers.<PickupRequest>lambdaQuery()
+                .eq(role == PickupParticipantRole.PUBLISHER ? PickupRequest::getPublisherId : PickupRequest::getAcceptorId, userId)
+                .eq(status != null, PickupRequest::getStatus, status)
+                .orderByDesc(PickupRequest::getCreatedAt));
+    }
+
+    int acceptWaiting(@Param("pickup") PickupRequest pickup);
+
+    int updateCompletionProof(@Param("pickup") PickupRequest pickup);
+
+    int completeInProgress(@Param("pickup") PickupRequest pickup);
+
+    int cancelWaiting(@Param("pickup") PickupRequest pickup);
+}

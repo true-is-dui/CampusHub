@@ -1,10 +1,10 @@
 package com.campushub.user.dto;
 
-
+import com.campushub.file.validation.ValidImage;
+import com.campushub.user.validation.ValidProfileUpdate;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
-import com.campushub.file.ValidImage;
 import org.springframework.web.multipart.MultipartFile;
 
 /** 编辑资料表单；提供的字段参与更新。 */

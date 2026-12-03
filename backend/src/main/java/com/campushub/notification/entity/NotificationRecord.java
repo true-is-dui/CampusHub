@@ -1,17 +1,14 @@
 package com.campushub.notification.entity;
 
-import com.campushub.notification.NotificationType;
-
-import com.campushub.common.BusinessType;
-
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.Data;
-
+import com.campushub.common.BusinessType;
+import com.campushub.notification.NotificationType;
 import java.time.LocalDateTime;
+import lombok.Data;
 
 /**
  * 站内通知实体，映射 notifications 表；businessType 与 businessId 关联业务上下文。

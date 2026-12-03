@@ -1,18 +1,17 @@
 package com.campushub.integration;
 
-import com.campushub.user.AuthStatus;
-import com.campushub.user.LoginAttemptStore;
-import com.campushub.user.RefreshCredential;
-import com.campushub.user.RefreshSessionStore;
-import com.campushub.user.SessionCookie;
-import com.campushub.user.User;
-import com.campushub.user.UserMapper;
-import com.campushub.user.UserRole;
-import com.campushub.user.UserService;
-
 import com.campushub.common.error.LoginRateLimitException;
 import com.campushub.notification.service.NotificationService;
-import com.campushub.pickup.PickupService;
+import com.campushub.pickup.service.PickupService;
+import com.campushub.security.SessionCookie;
+import com.campushub.user.AuthStatus;
+import com.campushub.user.UserRole;
+import com.campushub.user.entity.User;
+import com.campushub.user.mapper.UserMapper;
+import com.campushub.user.service.UserService;
+import com.campushub.user.session.RefreshCredential;
+import com.campushub.user.store.LoginAttemptStore;
+import com.campushub.user.store.RefreshSessionStore;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
@@ -30,15 +29,16 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;

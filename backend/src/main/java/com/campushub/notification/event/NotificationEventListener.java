@@ -1,7 +1,6 @@
 package com.campushub.notification.event;
 
 import com.campushub.notification.service.NotificationWriter;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;

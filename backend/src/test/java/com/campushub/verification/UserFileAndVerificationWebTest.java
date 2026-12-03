@@ -1,17 +1,19 @@
 package com.campushub.verification;
 
-import com.campushub.user.UserController;
-
-import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
-import com.campushub.verification.dto.VerificationReviewSummary;
-import com.campushub.verification.dto.VerificationSubmitResponse;
+import com.campushub.file.dto.StoredFileContent;
+import com.campushub.security.CurrentUserContext;
 import com.campushub.user.AuthStatus;
 import com.campushub.user.UserRole;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import com.campushub.file.StoredFileContent;
-import com.campushub.user.UserService;
+import com.campushub.user.controller.UserController;
+import com.campushub.user.service.UserService;
+import com.campushub.verification.controller.AdminVerificationReviewController;
+import com.campushub.verification.controller.VerificationController;
+import com.campushub.verification.dto.VerificationReviewSummary;
+import com.campushub.verification.dto.VerificationSubmitResponse;
+import com.campushub.verification.service.VerificationReviewService;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -20,17 +22,16 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
-import java.util.List;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -38,10 +39,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@org.springframework.context.annotation.Import({com.campushub.config.SecurityConfig.class, com.campushub.user.SessionCookie.class})
+@org.springframework.context.annotation.Import({com.campushub.config.SecurityConfig.class, com.campushub.security.SessionCookie.class})
 @WebMvcTest(controllers = {UserController.class, AdminVerificationReviewController.class, VerificationController.class})
 class UserFileAndVerificationWebTest {
-    @MockitoBean private com.campushub.user.LoginAttemptStore loginAttempts;
+    @MockitoBean private com.campushub.user.store.LoginAttemptStore loginAttempts;
 
 
     @Autowired
@@ -52,13 +53,13 @@ class UserFileAndVerificationWebTest {
     @MockitoBean
     private VerificationReviewService verificationReviewService;
     @MockitoBean
-    private com.campushub.pickup.PickupService pickupService;
+    private com.campushub.pickup.service.PickupService pickupService;
     @MockitoBean
     private com.campushub.notification.service.NotificationService notificationService;
     @MockitoBean
-    private com.campushub.evaluation.EvaluationService evaluationService;
+    private com.campushub.evaluation.service.EvaluationService evaluationService;
     @MockitoBean
-    private com.campushub.point.PointService pointService;
+    private com.campushub.point.service.PointService pointService;
     @MockitoBean
     private JwtDecoder jwtDecoder;
 

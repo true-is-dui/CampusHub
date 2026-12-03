@@ -1,13 +1,12 @@
 package com.campushub.notification.stream;
 
+import com.campushub.common.error.BusinessException;
+import com.campushub.common.error.ErrorCode;
 import com.campushub.notification.dto.NotificationUpdate;
 import com.campushub.notification.event.NotificationChanged;
 import com.campushub.notification.service.NotificationService;
-
-import com.campushub.common.error.BusinessException;
-import com.campushub.common.error.ErrorCode;
-import com.campushub.user.AuthService;
-import com.campushub.user.SessionRevoked;
+import com.campushub.user.event.SessionRevoked;
+import com.campushub.user.service.AuthService;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -20,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 

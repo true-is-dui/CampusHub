@@ -1,7 +1,7 @@
 package com.campushub.config;
 
-import com.campushub.user.LoginAttemptStore;
-import com.campushub.user.LoginRateLimitInterceptor;
+import com.campushub.security.LoginRateLimitInterceptor;
+import com.campushub.user.store.LoginAttemptStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;

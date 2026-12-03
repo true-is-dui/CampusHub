@@ -1,15 +1,14 @@
 package com.campushub.evaluation.dto;
 
+import com.campushub.evaluation.RatingLevel;
+import com.campushub.evaluation.entity.Evaluation;
+import com.campushub.pickup.PickupParticipantRole;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
-import com.campushub.evaluation.Evaluation;
-import com.campushub.pickup.PickupParticipantRole;
-import com.campushub.evaluation.RatingLevel;
+import java.time.LocalDateTime;
 import lombok.Builder;
 import lombok.Getter;
-
-import java.time.LocalDateTime;
 
 /**
  * 用户收到的历史评价列表项。
