@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.event.ContextClosedEvent;
@@ -127,6 +128,7 @@ public class NotificationStreams {
         online.forEach(Connection::close);
     }
 
+    @RequiredArgsConstructor
     private final class Connection {
         private final Long userId;
         private final String sessionId;
@@ -134,11 +136,6 @@ public class NotificationStreams {
         private SseEmitter emitter;
         private boolean closed;
         private boolean sending;
-
-        Connection(Long userId, String sessionId) {
-            this.userId = userId;
-            this.sessionId = sessionId;
-        }
 
         synchronized SseEmitter initialize(long timeout) {
             if (closed) throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);

@@ -2,7 +2,9 @@ package com.campushub.common;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 
@@ -16,6 +18,7 @@ import java.util.List;
  * @param <T> 列表元素类型（通常是对外 DTO，而非数据库实体）
  */
 @Getter
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 @Schema(requiredProperties = {"total", "page", "pageSize", "list"})
 public class PageResult<T> {
 
@@ -30,13 +33,6 @@ public class PageResult<T> {
 
     /** 当前页数据。 */
     private final List<T> list;
-
-    private PageResult(long total, int page, int pageSize, List<T> list) {
-        this.total = total;
-        this.page = page;
-        this.pageSize = pageSize;
-        this.list = list;
-    }
 
     /**
      * 直接使用分页对象自带的记录构建结果，适用于查询结果本身就是对外类型的场景。

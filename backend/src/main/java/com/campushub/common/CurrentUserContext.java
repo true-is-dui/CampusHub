@@ -3,9 +3,11 @@ package com.campushub.common;
 import com.campushub.user.AuthStatus;
 import com.campushub.user.UserRole;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /** Spring Security 中的业务身份，通过 AuthenticationPrincipal 注入 Controller。 */
 @Getter
+@RequiredArgsConstructor
 public class CurrentUserContext {
 
     /** 当前登录用户 ID。 */
@@ -22,13 +24,6 @@ public class CurrentUserContext {
 
     public CurrentUserContext(Long currentUserId, UserRole role, AuthStatus authStatus) {
         this(currentUserId, role, authStatus, null);
-    }
-
-    public CurrentUserContext(Long currentUserId, UserRole role, AuthStatus authStatus, String sessionId) {
-        this.currentUserId = currentUserId;
-        this.role = role;
-        this.authStatus = authStatus;
-        this.sessionId = sessionId;
     }
 
     /** 是否为管理员，便于 Service 做角色判断而不散落字符串比较。 */
