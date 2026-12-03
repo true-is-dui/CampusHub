@@ -53,31 +53,8 @@
 
         <el-divider />
 
-        <el-form :model="evalForm" label-width="80px">
-          <el-form-item label="评分" required>
-            <el-radio-group v-model="evalForm.ratingLevel">
-              <el-radio value="GOOD"><RatingLevelLabel level="GOOD" /></el-radio>
-              <el-radio value="NEUTRAL"><RatingLevelLabel level="NEUTRAL" /></el-radio>
-              <el-radio value="BAD"><RatingLevelLabel level="BAD" /></el-radio>
-            </el-radio-group>
-          </el-form-item>
-          <el-form-item label="评价内容">
-            <el-input
-                v-model="evalForm.content"
-                type="textarea"
-                :rows="4"
-                placeholder="请输入评价内容（差评必填）"
-                :maxlength="300"
-                show-word-limit
-            />
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" :loading="submitting" @click="handleSubmit">
-              提交评价
-            </el-button>
-            <el-button @click="$router.back()">取消</el-button>
-          </el-form-item>
-        </el-form>
+        <PickupEvaluationForm :pickup-id="route.params.pickupId as string"
+                              @submitted="goPickupDetail" @cancel="router.back()" />
       </el-card>
 
       <!-- 不可评价 -->
@@ -93,20 +70,18 @@
 </template>
 
 <script setup lang="ts">
-import type { Schema, JsonBody, ParticipantRole } from '@/api/types'
+import type { Schema, ParticipantRole } from '@/api/types'
 
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { getEvaluationEligibility, getReceivedEvaluation, submitEvaluation } from '@/api/pickup'
+import { getEvaluationEligibility, getReceivedEvaluation } from '@/api/pickup'
 import { getUserAvatar } from '@/api/user'
-import RatingLevelLabel from '@/components/RatingLevelLabel.vue'
+import PickupEvaluationForm from './components/PickupEvaluationForm.vue'
 import RatingTag from '@/components/RatingTag.vue'
 
 const route = useRoute()
 const router = useRouter()
 const loading = ref(true)
-const submitting = ref(false)
 const eligibility = ref<Schema<'EvaluationEligibility'> | null>(null)
 const receivedEvaluation = ref<Schema<'ReceivedEvaluationDetail'> | null>(null)
 const avatarUrl = ref('')
@@ -114,10 +89,6 @@ const avatarUrl = ref('')
 const receivedMode = computed(() => route.query.mode === 'received')
 const pageTitle = computed(() => receivedMode.value ? '收到的评价' : '评价')
 
-const evalForm = reactive<JsonBody<'submitEvaluation'>>({
-  ratingLevel: 'GOOD',
-  content: ''
-})
 
 function formatTime(dateStr: string | null | undefined) {
   if (!dateStr) return ''
@@ -198,29 +169,6 @@ async function loadEligibility() {
     // error handled by interceptor
   } finally {
     loading.value = false
-  }
-}
-
-async function handleSubmit() {
-  if (!evalForm.ratingLevel) {
-    ElMessage.warning('请选择评分')
-    return
-  }
-  // [修复] 差评必须填写内容
-  if (evalForm.ratingLevel === 'BAD' && !evalForm.content?.trim()) {
-    ElMessage.warning('差评必须填写评价内容')
-    return
-  }
-
-  submitting.value = true
-  try {
-    await submitEvaluation(route.params.pickupId as string, evalForm)
-    ElMessage.success('评价成功')
-    router.push(`/pickup/${route.params.pickupId}`)
-  } catch {
-    // error handled by interceptor
-  } finally {
-    submitting.value = false
   }
 }
 

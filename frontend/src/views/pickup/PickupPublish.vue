@@ -57,76 +57,7 @@
           <template #header><span><span class="required-mark">*</span>接单截止</span></template>
           <el-form :model="form">
             <el-form-item prop="acceptDeadline">
-              <el-calendar
-                  v-model="deadlineDate"
-                  class="deadline-calendar"
-                  @update:model-value="onDeadlineDateChange"
-              >
-                <template #header="{ date }">
-                  <div class="calendar-header">
-                    <el-button class="calendar-nav-button" circle text @click.stop="shiftDeadlineMonth(-1)">
-                      <el-icon><ArrowLeft /></el-icon>
-                    </el-button>
-                    <span class="calendar-title">{{ date }}</span>
-                    <el-button class="calendar-nav-button" circle text @click.stop="shiftDeadlineMonth(1)">
-                      <el-icon><ArrowRight /></el-icon>
-                    </el-button>
-                  </div>
-                </template>
-                <template #date-cell="{ data }">
-                  <div
-                      class="calendar-day"
-                      :class="{
-                        'is-past': isBeforeToday(data.date),
-                        'is-current': isSameDate(data.date, deadlineDate)
-                      }"
-                  >
-                    {{ data.date.getDate() }}
-                  </div>
-                </template>
-              </el-calendar>
-              <div class="deadline-time-inputs">
-                <div class="time-unit">
-                  <el-input-number
-                      v-model="deadlineTime.hour"
-                      class="time-number"
-                      controls-position="right"
-                      :min="0"
-                      :max="23"
-                      :step="1"
-                      :precision="0"
-                      @change="syncDeadlineField"
-                  />
-                  <span class="time-label">时</span>
-                </div>
-                <div class="time-unit">
-                  <el-input-number
-                      v-model="deadlineTime.minute"
-                      class="time-number"
-                      controls-position="right"
-                      :min="0"
-                      :max="59"
-                      :step="1"
-                      :precision="0"
-                      @change="syncDeadlineField"
-                  />
-                  <span class="time-label">分</span>
-                </div>
-                <div class="time-unit">
-                  <el-input-number
-                      v-model="deadlineTime.second"
-                      class="time-number"
-                      controls-position="right"
-                      :min="0"
-                      :max="59"
-                      :step="1"
-                      :precision="0"
-                      @change="syncDeadlineField"
-                  />
-                  <span class="time-label">秒</span>
-                </div>
-              </div>
-              <div class="deadline-preview">{{ deadlinePreview }}</div>
+              <PickupDeadlinePicker v-model="form.acceptDeadline" />
             </el-form-item>
           </el-form>
         </el-card>
@@ -177,7 +108,6 @@
                   list-type="picture-card"
                   :on-change="onFileChange"
                   :on-remove="onFileRemove"
-                  :before-upload="beforeUpload"
                   :file-list="credentialFileList"
               >
                 <el-icon v-if="credentialFileList.length === 0"><Plus /></el-icon>
@@ -194,8 +124,9 @@
 <script setup lang="ts">
 import type { Campus, FormBody } from '@/api/types'
 import type { FormInstance, FormRules, FormItemRule, UploadInstance, UploadFile, UploadUserFile } from 'element-plus'
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
+import PickupDeadlinePicker from './components/PickupDeadlinePicker.vue'
 import { createPickup } from '@/api/pickup'
 import { showErrorMessage, showSuccessMessage } from '@/utils/message'
 
@@ -204,8 +135,6 @@ const formRef = ref<FormInstance>()
 const credentialFormRef = ref<FormInstance>()
 const uploadRef = ref<UploadInstance>()
 const loading = ref(false)
-const createdId = ref<string | null>(null)
-const credentialFile = ref<File | null>(null)
 // 用于控制上传按钮显示的文件列表
 const credentialFileList = ref<UploadUserFile[]>([])
 
@@ -224,17 +153,6 @@ const form = reactive<PublishForm>({
   acceptDeadline: '',
   pickupCredential: null
 })
-const deadlineDate = ref(new Date())
-const deadlineTime = reactive<{ hour: number | undefined; minute: number | undefined; second: number | undefined }>({
-  hour: 18,
-  minute: 0,
-  second: 0
-})
-const deadlinePreview = computed(() => {
-  if (!form.acceptDeadline) return '未选择'
-  return form.acceptDeadline.replace('T', ' ').slice(0, 16)
-})
-
 const validateRewardAmount: NonNullable<FormItemRule['validator']> = (_rule, value, callback) => {
   if (form.rewardType === 'PAID' && (!value || value < 1 || value > 200)) {
     callback(new Error('报酬金额为1-200积分'))
@@ -244,7 +162,7 @@ const validateRewardAmount: NonNullable<FormItemRule['validator']> = (_rule, val
 }
 
 const validateCredential: NonNullable<FormItemRule['validator']> = (_rule, _value, callback) => {
-  if (!credentialFile.value) {
+  if (!form.pickupCredential) {
     callback(new Error('请上传取件凭证图片'))
   } else {
     callback()
@@ -287,117 +205,25 @@ const rules: FormRules = {
   ]
 }
 
-function padDatePart(value: number) {
-  return String(value).padStart(2, '0')
-}
-
-function buildDeadline(date: Date) {
-  const deadline = new Date(date)
-  deadline.setHours(Number(deadlineTime.hour), Number(deadlineTime.minute), Number(deadlineTime.second), 0)
-  return deadline
-}
-
-function formatDeadline(date: Date) {
-  const year = date.getFullYear()
-  const month = padDatePart(date.getMonth() + 1)
-  const day = padDatePart(date.getDate())
-  const hour = padDatePart(date.getHours())
-  const minute = padDatePart(date.getMinutes())
-  const second = padDatePart(date.getSeconds())
-  return `${year}-${month}-${day}T${hour}:${minute}:${second}`
-}
-
-function isSameDate(a: Date, b: Date) {
-  return a.getFullYear() === b.getFullYear()
-      && a.getMonth() === b.getMonth()
-      && a.getDate() === b.getDate()
-}
-
-function isBeforeToday(date: Date) {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const target = new Date(date)
-  target.setHours(0, 0, 0, 0)
-  return target < today
-}
-
-function hasCompleteDeadlineTime() {
-  return deadlineTime.hour !== undefined
-      && deadlineTime.hour !== null
-      && deadlineTime.minute !== undefined
-      && deadlineTime.minute !== null
-      && deadlineTime.second !== undefined
-      && deadlineTime.second !== null
-}
-
-function isDeadlineExpired() {
-  return hasCompleteDeadlineTime() && isSameDate(deadlineDate.value, new Date()) && buildDeadline(deadlineDate.value) <= new Date()
-}
-
-function syncDeadlineField() {
-  if (!hasCompleteDeadlineTime() || isDeadlineExpired()) {
-    form.acceptDeadline = ''
-  } else {
-    form.acceptDeadline = formatDeadline(buildDeadline(deadlineDate.value))
-  }
-}
-
-function setDeadlineDate(value: Date) {
-  deadlineDate.value = isBeforeToday(value) ? new Date() : new Date(value)
-  syncDeadlineField()
-}
-
-function onDeadlineDateChange(value: Date) {
-  setDeadlineDate(value)
-}
-
-function shiftDeadlineMonth(offset: number) {
-  const current = deadlineDate.value
-  setDeadlineDate(new Date(current.getFullYear(), current.getMonth() + offset, 1))
-}
-
-function initDeadline() {
-  const initialDeadline = new Date(Date.now() + 60 * 60 * 1000)
-  deadlineDate.value = initialDeadline
-  deadlineTime.hour = initialDeadline.getHours()
-  deadlineTime.minute = initialDeadline.getMinutes()
-  deadlineTime.second = 0
-  syncDeadlineField()
-}
-
-initDeadline()
-
-function beforeUpload(file: File) {
-  if (file.size > 5 * 1024 * 1024) {
-    showErrorMessage('取件凭证图片不能超过5MB')
-    return false
-  }
-  return true
-}
-
 function onFileChange(file: UploadFile) {
-  // 二次校验文件大小（处理某些绕过 beforeUpload 的场景）
   if (file.raw && file.raw.size > 5 * 1024 * 1024) {
     showErrorMessage('取件凭证图片不能超过5MB')
     // 使用公开方法清除文件列表，同时清空文件引用和文件列表
     uploadRef.value?.clearFiles()
-    credentialFile.value = null
-    credentialFileList.value = []
     form.pickupCredential = null
+    credentialFileList.value = []
     credentialFormRef.value?.validateField('pickupCredential')
     return
   }
-  credentialFile.value = file.raw ?? null
-  form.pickupCredential = file.raw || null
+  form.pickupCredential = file.raw ?? null
   // 更新文件列表，控制按钮显隐（只保留当前文件）
   credentialFileList.value = [file]
   credentialFormRef.value?.validateField('pickupCredential')
 }
 
 function onFileRemove() {
-  credentialFile.value = null
-  credentialFileList.value = []
   form.pickupCredential = null
+  credentialFileList.value = []
   credentialFormRef.value?.validateField('pickupCredential')
 }
 
@@ -419,7 +245,7 @@ async function handleSubmit(event?: Event) {
       showErrorMessage('请选择晚于当前时间的接单截止时间')
       return
     }
-    if (!credentialFile.value) {
+    if (!form.pickupCredential) {
       showErrorMessage('请上传取件凭证图片')
       return
     }
@@ -432,13 +258,12 @@ async function handleSubmit(event?: Event) {
       itemDescription: form.itemDescription,
       rewardType: form.rewardType,
       acceptDeadline: form.acceptDeadline,
-      pickupCredential: credentialFile.value
+      pickupCredential: form.pickupCredential
     }
     if (form.rewardType === 'PAID') data.rewardAmount = form.rewardAmount
     const res = await createPickup(data)
-    createdId.value = res?.pickupId
     showSuccessMessage('发布成功')
-    goDetail()
+    router.push(res?.pickupId ? '/pickup/' + res.pickupId : '/hall')
   } catch {
     // error handled by interceptor (409 = 积分不足)
   } finally {
@@ -446,13 +271,6 @@ async function handleSubmit(event?: Event) {
   }
 }
 
-function goDetail() {
-  if (createdId.value) {
-    router.push(`/pickup/${createdId.value}`)
-  } else {
-    router.push('/hall')
-  }
-}
 </script>
 
 <style scoped>
@@ -594,147 +412,6 @@ function goDetail() {
   text-align: center;
   font-size: 13px;
   white-space: nowrap;
-}
-
-.deadline-calendar {
-  --el-calendar-cell-width: 30px;
-}
-
-.deadline-calendar :deep(.el-calendar__header) {
-  padding: 0 0 8px;
-}
-
-.deadline-calendar :deep(.el-calendar__body) {
-  padding: 0;
-}
-
-.deadline-calendar :deep(.el-calendar-table thead th) {
-  padding: 4px 0;
-  color: #909399;
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.deadline-calendar :deep(.el-calendar-table td) {
-  border: 0;
-}
-
-.deadline-calendar :deep(.el-calendar-day) {
-  height: 30px;
-  padding: 0;
-}
-
-.deadline-calendar :deep(.el-calendar-table .el-calendar-day:hover) {
-  background: transparent;
-}
-
-.deadline-calendar :deep(.el-calendar-table td.is-selected) {
-  background: transparent;
-}
-
-.deadline-calendar :deep(.el-calendar-table td.is-selected .el-calendar-day) {
-  background: transparent;
-}
-
-.calendar-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-}
-
-.calendar-nav-button {
-  width: 24px;
-  height: 24px;
-}
-
-.calendar-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: #303133;
-  white-space: nowrap;
-}
-
-.calendar-day {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  margin: 1px auto;
-  border-radius: 6px;
-  font-size: 12px;
-  color: #303133;
-}
-
-.deadline-calendar :deep(.el-calendar-day:hover) .calendar-day:not(.is-current) {
-  color: #409eff;
-  background: #ecf5ff;
-}
-
-.calendar-day.is-current {
-  color: #fff;
-  background: #409eff;
-}
-
-.calendar-day.is-past {
-  color: #c0c4cc;
-  background: #f5f7fa;
-}
-
-.deadline-time-inputs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: center;
-  column-gap: 8px;
-  margin-top: 12px;
-}
-
-.time-unit {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 4px;
-  min-width: 0;
-}
-
-.time-number {
-  width: 100%;
-  min-width: 0;
-}
-
-.time-number :deep(.el-input) {
-  width: 100%;
-}
-
-.time-number :deep(.el-input__wrapper) {
-  padding-left: 4px;
-  padding-right: 18px;
-}
-
-.time-number :deep(.el-input__inner) {
-  text-align: center;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.time-number :deep(.el-input-number__increase),
-.time-number :deep(.el-input-number__decrease) {
-  width: 16px;
-}
-
-.time-label {
-  flex: 0 0 auto;
-  color: #606266;
-  font-size: 12px;
-  margin-left: 3px;
-}
-
-.deadline-preview {
-  margin-top: 8px;
-  color: #606266;
-  font-size: 12px;
-  text-align: right;
 }
 
 .reward-amount {
