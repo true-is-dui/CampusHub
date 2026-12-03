@@ -18,30 +18,7 @@
         <el-card class="profile-section-card identity-card" shadow="never">
           <div class="identity-shell">
             <div class="identity-content">
-              <el-dropdown trigger="click" @command="handleAvatarCommand">
-                <button
-                    class="avatar-action-trigger"
-                    type="button"
-                    :disabled="avatarSaving"
-                    aria-label="头像操作"
-                >
-                  <el-avatar :size="104" :src="userStore.avatarUrl" icon="UserFilled" class="profile-avatar" />
-                  <span v-if="avatarSaving" class="avatar-saving-mask">上传中</span>
-                </button>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item command="view">查看头像</el-dropdown-item>
-                    <el-dropdown-item command="change" :disabled="avatarSaving">修改头像</el-dropdown-item>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
-              <input
-                  ref="avatarInputRef"
-                  class="avatar-file-input"
-                  type="file"
-                  accept="image/jpeg,image/png"
-                  @change="handleAvatarPicked"
-              >
+              <ProfileAvatar />
               <div class="identity-text">
                 <div class="identity-name">{{ userInfo?.nickname || '未设置' }}</div>
                 <div class="identity-username">
@@ -71,7 +48,7 @@
         </el-card>
 
         <el-card class="profile-section-card public-info-card" shadow="never">
-          <button class="public-edit-badge" type="button" aria-label="编辑公开资料" @click="openProfileEditor">
+          <button class="public-edit-badge" type="button" aria-label="编辑公开资料" @click="isEditing = true">
             <el-icon><EditPen /></el-icon>
             <span>编辑</span>
           </button>
@@ -107,7 +84,7 @@
               type="button"
               :disabled="!canStartVerification"
               aria-label="去认证"
-              @click="openVerificationDialog"
+              @click="verificationVisible = true"
           >
             <el-icon><Stamp /></el-icon>
             <span>去认证</span>
@@ -138,202 +115,40 @@
           </div>
         </el-card>
 
-        <div class="overview-item overview-item-publisher" @click="$router.push('/my-evaluations')">
-          <div class="overview-topline">
-            <span class="overview-label">作为发布方</span>
-            <span class="overview-badge">
-              <span class="thumb-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" focusable="false">
-                  <path d="M7 21H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3v11Zm2 0V10.7l4.4-7.1c.4-.6 1.2-.8 1.8-.5 1.2.6 1.6 2 1.1 3.2L15 10h4.6c1.4 0 2.5 1.2 2.4 2.6l-.7 5.7A3 3 0 0 1 18.4 21H9Z" />
-                </svg>
-              </span>
-              <span>好评</span>
-            </span>
-          </div>
-          <div class="overview-rate-block">
-            <span class="rate-label">好评率</span>
-            <div class="rate-number-row">
-              <strong>{{ formatRateNumber(publisherSummary.positiveRate) }}</strong>
-              <span v-if="publisherSummary.positiveRate != null" class="rate-percent">%</span>
-            </div>
-          </div>
-          <div class="overview-total">共收到 {{ publisherSummary.totalCount }} 条历史评价</div>
-        </div>
+        <RatingOverview role="publisher" :rating-summary="ratingSummary" interactive @click="$router.push('/my-evaluations')" />
+        <RatingOverview role="acceptor" :rating-summary="ratingSummary" interactive @click="$router.push('/my-evaluations')" />
 
-        <div class="overview-item overview-item-acceptor" @click="$router.push('/my-evaluations')">
-          <div class="overview-topline">
-            <span class="overview-label">作为接单方</span>
-            <span class="overview-badge">
-              <span class="thumb-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" focusable="false">
-                  <path d="M7 21H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3v11Zm2 0V10.7l4.4-7.1c.4-.6 1.2-.8 1.8-.5 1.2.6 1.6 2 1.1 3.2L15 10h4.6c1.4 0 2.5 1.2 2.4 2.6l-.7 5.7A3 3 0 0 1 18.4 21H9Z" />
-                </svg>
-              </span>
-              <span>好评</span>
-            </span>
-          </div>
-          <div class="overview-rate-block">
-            <span class="rate-label">好评率</span>
-            <div class="rate-number-row">
-              <strong>{{ formatRateNumber(acceptorSummary.positiveRate) }}</strong>
-              <span v-if="acceptorSummary.positiveRate != null" class="rate-percent">%</span>
-            </div>
-          </div>
-          <div class="overview-total">共收到 {{ acceptorSummary.totalCount }} 条历史评价</div>
-        </div>
       </div>
 
-      <el-dialog
-          v-model="isEditing"
-          class="profile-edit-dialog"
-          title="编辑资料"
-          width="min(560px, calc(100vw - 32px))"
-          :close-on-click-modal="!saving"
-          :close-on-press-escape="!saving"
-          :show-close="!saving"
-          @closed="handleEditClosed"
-      >
-        <el-form
-            ref="editFormRef"
-            :model="editForm"
-            :rules="editRules"
-            class="profile-edit-form"
-            label-width="80px"
-        >
-          <el-form-item label="昵称" prop="nickname">
-            <el-input v-model="editForm.nickname" placeholder="请输入昵称（1-20字符）" maxlength="20" show-word-limit />
-          </el-form-item>
-          <el-form-item label="学院" prop="college">
-            <el-input v-model="editForm.college" placeholder="请输入学院（最多50字符）" maxlength="50" show-word-limit />
-          </el-form-item>
-          <el-form-item label="联系方式" prop="contact">
-            <el-input v-model="editForm.contact" placeholder="请输入联系方式（最多100字符）" maxlength="100" show-word-limit />
-          </el-form-item>
-        </el-form>
-        <template #footer>
-          <div class="edit-dialog-actions">
-            <el-button size="large" :disabled="saving" @click="isEditing = false">取消</el-button>
-            <el-button type="primary" size="large" :loading="saving" @click="handleSave">保存</el-button>
-          </div>
-        </template>
-      </el-dialog>
+      <ProfileEditor v-model="isEditing" />
 
-      <el-dialog
-          v-model="verificationVisible"
-          class="verification-dialog"
-          title="实名认证"
-          width="min(600px, calc(100vw - 32px))"
-          :close-on-click-modal="!verificationSubmitting"
-          :close-on-press-escape="!verificationSubmitting"
-          :show-close="!verificationSubmitting"
-          @closed="handleVerificationClosed"
-      >
-        <el-form
-            ref="verificationFormRef"
-            :model="verificationForm"
-            :rules="verificationRules"
-            class="verification-form"
-            label-width="100px"
-        >
-          <el-form-item label="真实姓名" prop="realName">
-            <el-input v-model="verificationForm.realName" placeholder="请输入真实姓名（2-20字符）" maxlength="20" show-word-limit />
-          </el-form-item>
-          <el-form-item label="学号" prop="studentId">
-            <el-input v-model="verificationForm.studentId" placeholder="请输入学号（6-20位数字）" maxlength="20" show-word-limit />
-          </el-form-item>
-          <el-form-item label="认证图片" prop="verificationImage" required>
-            <el-upload
-                ref="verificationUploadRef"
-                :class="{ 'verification-upload--filled': verificationFileList.length > 0 }"
-                :auto-upload="false"
-                :limit="1"
-                accept="image/jpeg,image/png"
-                list-type="picture-card"
-                :file-list="verificationFileList"
-                :on-change="handleVerificationFileChange"
-                :on-remove="handleVerificationFileRemove"
-            >
-              <el-icon v-if="verificationFileList.length === 0"><Plus /></el-icon>
-            </el-upload>
-            <div class="verification-upload-tip">请上传学生证或校园卡照片，JPG/PNG，不超过5MB，最多上传一张</div>
-          </el-form-item>
-        </el-form>
+      <VerificationDialog v-model="verificationVisible" />
 
-        <template #footer>
-          <div class="verification-dialog-actions">
-            <el-button size="large" :disabled="verificationSubmitting" @click="verificationVisible = false">取消</el-button>
-            <el-button
-                type="primary"
-                size="large"
-                :loading="verificationSubmitting"
-                @click="handleVerificationSubmit"
-            >
-              {{ userInfo?.authStatus === 'REJECTED' ? '重新提交' : '提交认证' }}
-            </el-button>
-          </div>
-        </template>
-      </el-dialog>
-
-      <el-dialog
-          v-model="avatarPreviewVisible"
-          class="avatar-preview-dialog"
-          title="查看头像"
-          width="min(420px, calc(100vw - 32px))"
-          :close-on-click-modal="true"
-          :close-on-press-escape="true"
-      >
-        <div class="avatar-preview-body" @click="avatarPreviewVisible = false">
-          <img
-              v-if="userStore.avatarUrl"
-              class="avatar-preview-image"
-              :src="userStore.avatarUrl"
-              alt="当前头像"
-              @click.stop
-          >
-          <el-empty v-else description="暂无头像" @click.stop />
-        </div>
-      </el-dialog>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { Schema, FormBody } from '@/api/types'
-import type { FormInstance, FormRules, UploadInstance, UploadFile, UploadUserFile } from 'element-plus'
-import { errorMessage } from '../../api/error'
-import { ref, reactive, computed, onMounted, watch, nextTick } from 'vue'
+import ProfileAvatar from './ProfileAvatar.vue'
+import ProfileEditor from './ProfileEditor.vue'
+import VerificationDialog from './VerificationDialog.vue'
+import RatingOverview from '@/components/RatingOverview.vue'
+import type { Schema } from '@/api/types'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/store/user'
-import { getUserProfile, submitVerification, updateProfile } from '@/api/user'
-import { getPointBalance } from '@/api/points'
+import { getUserProfile } from '@/api/user'
 import UserPublicProfilePanel from './UserPublicProfilePanel.vue'
 
 const route = useRoute()
 const userStore = useUserStore()
 const isEditing = ref(false)
-const saving = ref(false)
-const avatarSaving = ref(false)
-const avatarPreviewVisible = ref(false)
 const verificationVisible = ref(false)
-const verificationSubmitting = ref(false)
-const editFormRef = ref<FormInstance>()
-const avatarInputRef = ref<HTMLInputElement>()
-const verificationFormRef = ref<FormInstance>()
-const verificationUploadRef = ref<UploadInstance>()
-const verificationImageFile = ref<File | null>(null)
-const verificationFileList = ref<UploadUserFile[]>([])
-const pointBalance = ref(0)
+const pointBalance = computed(() => userStore.userInfo?.pointBalance ?? 0)
 const ratingSummary = ref<Schema<'RatingSummary'> | null>(null)
 
 const userInfo = computed(() => userStore.userInfo)
 const profilePerspective = computed(() => route.query.perspective === 'visitor' ? 'visitor' : 'self')
-const emptyRoleSummary = {
-  totalCount: 0,
-  positiveRate: null
-}
-const publisherSummary = computed(() => ratingSummary.value?.publisherRoleSummary || emptyRoleSummary)
-const acceptorSummary = computed(() => ratingSummary.value?.acceptorRoleSummary || emptyRoleSummary)
 const pointsTips = [
   '通过实名认证可获得100积分。',
   '每日签到可获得5积分。',
@@ -372,8 +187,7 @@ const authStatusLabel = computed(() => {
   if (userInfo.value?.role === 'ADMIN') return '管理员'
   return userInfo.value ? authStatusMap[userInfo.value.authStatus] : '未知'
 })
-const canSubmitVerification = computed(() => userInfo.value?.authStatus === 'UNVERIFIED' || userInfo.value?.authStatus === 'REJECTED')
-const canStartVerification = computed(() => canSubmitVerification.value)
+const canStartVerification = computed(() => userInfo.value?.authStatus === 'UNVERIFIED' || userInfo.value?.authStatus === 'REJECTED')
 const isVerificationReviewing = computed(() => userInfo.value?.authStatus === 'REVIEWING')
 const authRealNameDisplay = computed(() => isVerificationReviewing.value ? '**' : (userInfo.value?.realName || '未认证'))
 const authStudentIdDisplay = computed(() => isVerificationReviewing.value ? '********' : (userInfo.value?.studentIdMasked || '未认证'))
@@ -389,231 +203,9 @@ const authStatusClass = computed(() => {
   return userInfo.value ? map[userInfo.value.authStatus] : 'auth-status-pill--unverified'
 })
 
-function formatRateNumber(rate: number | null) {
-  if (rate == null) return '暂无'
-  return (rate * 100).toFixed(1)
-}
-
-const editForm = reactive({
-  nickname: '',
-  college: '',
-  contact: ''
-})
-
-// 保存原始值（可能为 null），用于对比是否修改
-const original = reactive<Pick<Schema<'UserMeResponse'>, 'nickname' | 'college' | 'contact'>>({
-  nickname: '',
-  college: null,
-  contact: null
-})
-
-const editRules: FormRules = {
-  nickname: [
-    { min: 1, max: 20, message: '昵称长度为 1-20 字符', trigger: 'blur' }
-  ],
-  college: [
-    { max: 50, message: '学院名称不能超过 50 字符', trigger: 'blur' }
-  ],
-  contact: [
-    { max: 100, message: '联系方式不能超过 100 字符', trigger: 'blur' }
-  ]
-}
-
-const verificationForm = reactive<Omit<FormBody<'submitVerification', 'verificationImage'>, 'verificationImage'> & { verificationImage: File | null }>({
-  realName: '',
-  studentId: '',
-  verificationImage: null
-})
-
-const verificationRules: FormRules = {
-  realName: [
-    { required: true, message: '请输入真实姓名', trigger: 'blur' },
-    { min: 2, max: 20, message: '真实姓名长度为2-20个字符', trigger: 'blur' }
-  ],
-  studentId: [
-    { required: true, message: '请输入学号', trigger: 'blur' },
-    { min: 6, max: 20, message: '学号长度为6-20位', trigger: 'blur' },
-    { pattern: /^\d+$/, message: '学号只能包含数字', trigger: 'blur' }
-  ],
-  verificationImage: [
-    {
-      validator: (_rule, _value, callback) => {
-        if (!verificationForm.verificationImage) {
-          callback(new Error('请上传认证图片'))
-        } else {
-          callback()
-        }
-      },
-      trigger: 'change'
-    }
-  ]
-}
-
-function openProfileEditor() {
-  const cur = userInfo.value
-  if (!cur) return
-  editForm.nickname = cur.nickname || ''
-  editForm.college = cur.college || ''
-  editForm.contact = cur.contact || ''
-  // 保存原始值（保留 null）
-  original.nickname = editForm.nickname
-  original.college = cur.college  // 可能为 null
-  original.contact = cur.contact  // 可能为 null
-  isEditing.value = true
-  nextTick(() => {
-    editFormRef.value?.clearValidate()
-  })
-}
-
-function handleEditClosed() {
-  if (saving.value) return
-  editFormRef.value?.clearValidate()
-}
-
-function openVerificationDialog() {
-  if (!canStartVerification.value) return
-  verificationForm.realName = userInfo.value?.realName || ''
-  verificationForm.studentId = ''
-  verificationForm.verificationImage = null
-  verificationImageFile.value = null
-  verificationFileList.value = []
-  verificationVisible.value = true
-  nextTick(() => {
-    verificationFormRef.value?.clearValidate()
-    verificationUploadRef.value?.clearFiles()
-  })
-}
-
-function handleVerificationClosed() {
-  if (verificationSubmitting.value) return
-  verificationForm.realName = ''
-  verificationForm.studentId = ''
-  verificationForm.verificationImage = null
-  verificationImageFile.value = null
-  verificationFileList.value = []
-  verificationFormRef.value?.clearValidate()
-  verificationUploadRef.value?.clearFiles()
-}
-
-function handleAvatarCommand(command: 'view' | 'change') {
-  if (command === 'view') {
-    avatarPreviewVisible.value = true
-    return
-  }
-
-  if (command === 'change') {
-    avatarInputRef.value?.click()
-  }
-}
-
-function validateAvatarFile(file: File) {
-  if (!['image/jpeg', 'image/png'].includes(file.type)) {
-    ElMessage.error('头像仅支持 JPG/PNG 格式')
-    return false
-  }
-
-  if (file.size > 5 * 1024 * 1024) {
-    ElMessage.error('头像图片不能超过5MB')
-    return false
-  }
-
-  return true
-}
-
-async function handleAvatarPicked(event: Event) {
-  const input = event.target
-  if (!(input instanceof HTMLInputElement)) return
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file || !validateAvatarFile(file)) return
-
-
-  avatarSaving.value = true
-  try {
-    await updateProfile({ avatar: file })
-    await userStore.fetchUserInfo()
-    userStore.updateAvatarUrl(URL.createObjectURL(file))
-    ElMessage.success('头像已更新')
-  } catch {
-    // error handled by interceptor
-  } finally {
-    avatarSaving.value = false
-  }
-}
-
-function validateVerificationFile(file: File) {
-  if (!['image/jpeg', 'image/png'].includes(file.type)) {
-    ElMessage.error('认证图片仅支持 JPG/PNG 格式')
-    return false
-  }
-
-  if (file.size > 5 * 1024 * 1024) {
-    ElMessage.error('认证图片不能超过5MB')
-    return false
-  }
-
-  return true
-}
-
-function handleVerificationFileChange(file: UploadFile) {
-  if (!file.raw || !validateVerificationFile(file.raw)) {
-    verificationImageFile.value = null
-    verificationForm.verificationImage = null
-    verificationFileList.value = []
-    verificationUploadRef.value?.clearFiles()
-    verificationFormRef.value?.validateField('verificationImage').catch(() => {})
-    return
-  }
-  verificationImageFile.value = file.raw
-  verificationForm.verificationImage = file.raw
-  verificationFileList.value = [file]
-  verificationFormRef.value?.validateField('verificationImage').catch(() => {})
-}
-
-function handleVerificationFileRemove() {
-  verificationImageFile.value = null
-  verificationForm.verificationImage = null
-  verificationFileList.value = []
-  verificationFormRef.value?.validateField('verificationImage').catch(() => {})
-}
-
-async function handleVerificationSubmit() {
-  const valid = await verificationFormRef.value?.validate().catch(() => false)
-  if (!valid || !verificationForm.verificationImage) return
-
-  const data: FormBody<'submitVerification', 'verificationImage'> = {
-    realName: verificationForm.realName, studentId: verificationForm.studentId,
-    verificationImage: verificationForm.verificationImage
-  }
-
-  verificationSubmitting.value = true
-  try {
-    await submitVerification(data)
-    await userStore.fetchUserInfo()
-    ElMessage.success('认证提交成功，请等待审核')
-    verificationVisible.value = false
-  } catch {
-    // error handled by interceptor
-  } finally {
-    verificationSubmitting.value = false
-  }
-}
-
-function isValueChanged(field: keyof typeof editForm) {
-  const current = editForm[field]
-  const prev = original[field]
-  const normalize = (v: string | null) => (v === null || v === '' ? '' : v)
-  return normalize(current) !== normalize(prev)
-}
-
-function showProfileSaveError(error: unknown) {
-  ElMessage.error(errorMessage(error))
-}
-
 async function loadPointStatus() {
   try {
-    const balanceRes = await getPointBalance()
-    pointBalance.value = balanceRes?.pointBalance ?? 0
+    await userStore.fetchPointStatus()
   } catch {
     // error handled by interceptor
   }
@@ -627,56 +219,6 @@ async function loadRatingSummary() {
     ratingSummary.value = res?.ratingSummary || null
   } catch {
     // error handled by interceptor
-  }
-}
-
-async function handleSave() {
-  const valid = await editFormRef.value?.validate().catch(() => false)
-  if (!valid) return
-
-  // 额外校验：昵称部分更新时不能清空（API 昵称 minLength=1）
-  if (isValueChanged('nickname') && !editForm.nickname.trim()) {
-    ElMessage.warning('昵称不能为空')
-    return
-  }
-
-  const data: FormBody<'updateProfile', 'avatar'> = {}
-  let hasChange = false
-
-  // 昵称修改检查
-  if (isValueChanged('nickname')) {
-    data.nickname = editForm.nickname
-    hasChange = true
-  }
-
-  // 学院修改检查
-  if (isValueChanged('college')) {
-    data.college = editForm.college || ''
-    hasChange = true
-  }
-
-  // 联系方式修改检查
-  if (isValueChanged('contact')) {
-    data.contact = editForm.contact || ''
-    hasChange = true
-  }
-
-  if (!hasChange) {
-    isEditing.value = false
-    return
-  }
-
-  saving.value = true
-  try {
-    await updateProfile(data, { silentError: true })
-    await userStore.fetchUserInfo()
-
-    ElMessage.success('保存成功')
-    isEditing.value = false
-  } catch (error) {
-    showProfileSaveError(error)
-  } finally {
-    saving.value = false
   }
 }
 
@@ -712,28 +254,6 @@ onMounted(async () => {
   align-items: stretch;
 }
 
-.profile-visitor-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas:
-    "identity identity"
-    "publisher acceptor";
-}
-
-.visitor-identity-card {
-  min-height: 232px;
-}
-
-.visitor-name-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.visitor-name-row .auth-status-pill {
-  margin-left: 0;
-}
-
 .admin-role-tag {
   --el-tag-bg-color: #ff6f9f;
   --el-tag-border-color: #ff6f9f;
@@ -744,30 +264,6 @@ onMounted(async () => {
   font-size: 14px;
   font-weight: 700;
   box-shadow: 0 4px 10px rgba(255, 111, 159, 0.22);
-}
-
-.visitor-public-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.visitor-public-row {
-  flex-direction: row;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.visitor-public-row .info-label {
-  width: 64px;
-  flex: 0 0 auto;
-  color: #5d7f9f;
-}
-
-.visitor-public-row .info-value {
-  min-width: 0;
-  flex: 1;
-  color: #2b3a4a;
 }
 
 .profile-section-card {
@@ -818,65 +314,6 @@ onMounted(async () => {
   gap: 20px;
 }
 
-.profile-avatar {
-  flex: 0 0 auto;
-  box-shadow: 0 12px 28px rgba(64, 158, 255, 0.16);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-}
-
-.profile-avatar :deep(.el-icon) {
-  font-size: 46px;
-}
-
-.avatar-action-trigger {
-  width: 104px;
-  height: 104px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  color: inherit;
-  background: transparent;
-  cursor: pointer;
-}
-
-.avatar-action-trigger:hover:not(:disabled) .profile-avatar,
-.avatar-action-trigger:focus-visible .profile-avatar {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(64, 158, 255, 0.22);
-}
-
-.avatar-action-trigger:focus-visible {
-  outline: 3px solid rgba(64, 158, 255, 0.28);
-  outline-offset: 4px;
-}
-
-.avatar-action-trigger:disabled {
-  cursor: wait;
-}
-
-.avatar-saving-mask {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  background: rgba(31, 95, 159, 0.56);
-  font-size: 13px;
-  line-height: 1;
-  font-weight: 700;
-}
-
-.avatar-file-input {
-  display: none;
-}
-
 .identity-text {
   min-width: 0;
   display: flex;
@@ -885,10 +322,7 @@ onMounted(async () => {
   gap: 14px;
 }
 
-.identity-label,
-.section-label,
-.info-label,
-.point-caption {
+.info-label {
   color: #909399;
   font-size: 15px;
   font-weight: 700;
@@ -927,32 +361,11 @@ onMounted(async () => {
   line-height: 18px;
 }
 
-.card-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
-  color: #303133;
-  font-size: 18px;
-  font-weight: 800;
-}
-
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 24px;
-}
-
 .info-item {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.span-all {
-  grid-column: 1 / -1;
 }
 
 .info-value {
@@ -1049,10 +462,6 @@ onMounted(async () => {
   padding: 22px 24px;
 }
 
-.public-info-card--visitor .public-info-shell {
-  justify-content: center;
-}
-
 .public-edit-badge {
   position: absolute;
   top: 22px;
@@ -1090,22 +499,8 @@ onMounted(async () => {
   font-size: 15px;
 }
 
-.public-info-shell {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.public-info-content {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 20px;
-  padding-top: 57px;
-}
-
+.public-info-shell,
+.public-info-content,
 .public-info-icon {
   width: 108px;
   height: 108px;
@@ -1123,17 +518,8 @@ onMounted(async () => {
   font-size: 64px;
 }
 
-.public-info-copy {
-  min-width: 0;
-  flex: 1;
-}
-
-.public-info-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
+.public-info-copy,
+.public-info-list,
 .public-info-row {
   flex-direction: row;
   align-items: baseline;
@@ -1207,22 +593,6 @@ onMounted(async () => {
   font-size: 15px;
 }
 
-.auth-info-shell {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.auth-info-content {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 20px;
-  padding-top: 57px;
-}
-
 .auth-info-icon {
   width: 108px;
   height: 108px;
@@ -1237,17 +607,6 @@ onMounted(async () => {
 
 .auth-info-icon .el-icon {
   font-size: 64px;
-}
-
-.auth-info-copy {
-  min-width: 0;
-  flex: 1;
-}
-
-.auth-info-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
 }
 
 .auth-info-row {
@@ -1307,346 +666,6 @@ onMounted(async () => {
   line-height: 18px;
 }
 
-.overview-item {
-  min-height: 232px;
-  padding: 22px 24px;
-  border-radius: 8px;
-  border: none;
-  color: #fff;
-  overflow: hidden;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  box-shadow: 0 18px 36px rgba(37, 48, 78, 0.14);
-  cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-}
-
-.overview-item:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 20px 40px rgba(37, 48, 78, 0.18);
-}
-
-.profile-visitor-grid .overview-item {
-  cursor: default;
-}
-
-.profile-visitor-grid .overview-item:hover {
-  transform: none;
-  box-shadow: 0 18px 36px rgba(37, 48, 78, 0.14);
-}
-
-.overview-item::after {
-  content: '';
-  position: absolute;
-  inset: auto -44px -58px auto;
-  width: 160px;
-  height: 160px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.overview-item-publisher {
-  grid-area: publisher;
-  background: linear-gradient(135deg, #ff6f9f 0%, #ff9fbd 54%, #ffc0cf 100%);
-}
-
-.overview-item-acceptor {
-  grid-area: acceptor;
-  background: linear-gradient(135deg, #4f8cff 0%, #6db7ff 56%, #a5dcff 100%);
-}
-
-.overview-topline {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  position: relative;
-  z-index: 1;
-}
-
-.overview-label {
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.96);
-}
-
-.overview-badge {
-  min-width: 68px;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  color: rgba(255, 255, 255, 0.94);
-  background: rgba(255, 255, 255, 0.18);
-  font-size: 13px;
-  font-weight: 700;
-  box-sizing: border-box;
-  backdrop-filter: blur(6px);
-}
-
-.thumb-icon {
-  width: 16px;
-  height: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-}
-
-.thumb-icon svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  fill: currentColor;
-}
-
-.overview-rate-block {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.rate-label {
-  font-size: 14px;
-  line-height: 20px;
-  color: rgba(255, 255, 255, 0.78);
-  font-weight: 600;
-}
-
-.rate-number-row {
-  margin-top: 8px;
-  display: flex;
-  align-items: flex-end;
-  gap: 7px;
-  min-height: 1em;
-}
-
-.overview-item strong {
-  color: #fff;
-  font-size: 58px;
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 8px 22px rgba(118, 42, 72, 0.16);
-}
-
-.rate-percent {
-  padding-bottom: 6px;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 28px;
-  line-height: 1;
-  font-weight: 800;
-}
-
-.overview-total {
-  position: relative;
-  z-index: 1;
-  align-self: flex-end;
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
-}
-
-.eval-card {
-  margin-top: 20px;
-  border-radius: 8px;
-}
-
-.eval-card :deep(.el-card__header) {
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.eval-scroll-body {
-  max-height: 430px;
-  min-height: 220px;
-  overflow-y: auto;
-  padding-right: 8px;
-}
-
-.eval-scroll-body::-webkit-scrollbar {
-  width: 8px;
-}
-
-.eval-scroll-body::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: #dcdfe6;
-}
-
-.eval-scroll-body::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.eval-item {
-  padding: 14px 0;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.eval-item:last-child {
-  border-bottom: none;
-}
-
-.eval-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 8px;
-}
-
-.eval-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.role-text {
-  color: #606266;
-  font-size: 13px;
-}
-
-.eval-time {
-  color: #909399;
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-.eval-content {
-  margin: 0;
-  color: #303133;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.pagination-wrapper {
-  display: flex;
-  justify-content: center;
-  margin-top: 16px;
-}
-
-.profile-edit-form {
-  padding-right: 4px;
-}
-
-:deep(.profile-edit-dialog) {
-  border-radius: 8px;
-}
-
-:deep(.profile-edit-dialog .el-dialog__header) {
-  padding: 20px 24px 12px;
-  margin-right: 0;
-}
-
-:deep(.profile-edit-dialog .el-dialog__title) {
-  color: #303133;
-  font-size: 18px;
-  font-weight: 700;
-}
-
-:deep(.profile-edit-dialog .el-dialog__body) {
-  padding: 12px 24px 6px;
-}
-
-:deep(.profile-edit-dialog .el-dialog__footer) {
-  padding: 14px 24px 22px;
-}
-
-.edit-dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
-:deep(.verification-dialog) {
-  border-radius: 8px;
-}
-
-:deep(.verification-dialog .el-dialog__header) {
-  padding: 20px 24px 12px;
-  margin-right: 0;
-}
-
-:deep(.verification-dialog .el-dialog__title) {
-  color: #303133;
-  font-size: 18px;
-  font-weight: 700;
-}
-
-:deep(.verification-dialog .el-dialog__body) {
-  padding: 12px 24px 6px;
-}
-
-:deep(.verification-dialog .el-dialog__footer) {
-  padding: 14px 24px 22px;
-}
-
-.verification-form {
-  padding-right: 4px;
-}
-
-.verification-form :deep(.verification-upload--filled .el-upload--picture-card) {
-  display: none;
-}
-
-.verification-upload-tip {
-  margin-top: 8px;
-  color: #909399;
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.verification-dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
-:deep(.avatar-preview-dialog) {
-  border-radius: 8px;
-}
-
-:deep(.avatar-preview-dialog .el-dialog__header) {
-  padding: 20px 24px 12px;
-  margin-right: 0;
-}
-
-:deep(.avatar-preview-dialog .el-dialog__title) {
-  color: #303133;
-  font-size: 18px;
-  font-weight: 700;
-}
-
-:deep(.avatar-preview-dialog .el-dialog__body) {
-  padding: 12px 24px 24px;
-}
-
-.avatar-preview-body {
-  min-height: 260px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: 8px;
-  background: #f5f7fa;
-}
-
-.avatar-preview-image {
-  display: block;
-  width: 100%;
-  max-height: 320px;
-  object-fit: contain;
-}
-
 @media (max-width: 1080px) {
   .profile-view {
     width: calc(100% - 32px);
@@ -1661,15 +680,6 @@ onMounted(async () => {
       "publisher acceptor";
   }
 
-  .profile-visitor-grid {
-    grid-template-areas:
-      "identity identity"
-      "publisher acceptor";
-  }
-
-  .info-grid {
-    gap: 24px 48px;
-  }
 }
 
 @media (max-width: 640px) {
@@ -1684,25 +694,6 @@ onMounted(async () => {
       "acceptor";
   }
 
-  .profile-visitor-grid {
-    grid-template-areas:
-      "identity"
-      "publisher"
-      "acceptor";
-  }
-
-  .visitor-name-row {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .eval-header {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 6px;
-  }
-
   .identity-content {
     flex-direction: column;
     align-items: flex-start;
@@ -1713,13 +704,5 @@ onMounted(async () => {
     line-height: 32px;
   }
 
-  .info-grid,
-  .public-info-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .span-all {
-    grid-column: auto;
-  }
 }
 </style>
