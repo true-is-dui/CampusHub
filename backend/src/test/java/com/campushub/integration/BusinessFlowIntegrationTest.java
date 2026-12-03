@@ -8,6 +8,9 @@ import com.campushub.pickup.PickupStatus;
 import com.campushub.point.PointTransactionType;
 import com.campushub.verification.ReviewStatus;
 import com.campushub.notification.NotificationService;
+import com.campushub.notification.NotificationRecord;
+import com.campushub.notification.NotificationRecordMapper;
+import com.campushub.notification.NotificationType;
 import com.campushub.user.UserMapper;
 import com.campushub.evaluation.dto.EvaluationCreateRequest;
 import com.campushub.pickup.dto.PickupCreateRequest;
@@ -39,6 +42,10 @@ import com.campushub.file.FileBusinessType;
 import com.campushub.file.StoredFileMapper;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.IllegalTransactionStateException;
 import java.nio.file.Files;
 import java.util.Set;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -117,6 +124,7 @@ class BusinessFlowIntegrationTest {
     @Autowired com.campushub.user.LoginAttemptStore loginAttempts;
     @MockitoSpyBean PointTransactionMapper ledger;
     @MockitoSpyBean VerificationReviewMapper reviewRows;
+    @MockitoSpyBean NotificationRecordMapper notificationRows;
     private final List<Long> userIds = new ArrayList<>();
     private CurrentUserContext admin;
 
@@ -145,7 +153,7 @@ class BusinessFlowIntegrationTest {
     }
 
     @AfterEach void cleanup() {
-        reset(ledger, reviewRows);
+        reset(ledger, reviewRows, notificationRows);
         if (userIds.isEmpty()) return;
         String ids = userIds.stream().map(String::valueOf).collect(Collectors.joining(","));
         jdbc.update("DELETE FROM evaluations WHERE reviewer_id IN (" + ids + ") OR reviewee_id IN (" + ids + ")");
@@ -156,6 +164,68 @@ class BusinessFlowIntegrationTest {
         jdbc.update("UPDATE users SET avatar_file_id = NULL WHERE id IN (" + ids + ")");
         jdbc.update("DELETE FROM stored_files WHERE uploader_id IN (" + ids + ")");
         jdbc.update("DELETE FROM users WHERE id IN (" + ids + ")");
+    }
+
+    @Test
+    void welcomeNotificationIsVisibleOnlyAfterBusinessCommit() {
+        Long id = new TransactionTemplate(transactionManager).execute(status -> {
+            long userId = register();
+            assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ?", userId)).isZero();
+            return userId;
+        });
+        assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ? AND is_read = 0", id))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void businessRollbackDiscardsPendingNotification() {
+        var id = new java.util.concurrent.atomic.AtomicLong();
+        assertThatThrownBy(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            id.set(register());
+            throw new IllegalStateException("rollback registration");
+        })).isInstanceOf(IllegalStateException.class).hasMessage("rollback registration");
+        assertThat(count("SELECT COUNT(*) FROM users WHERE id = ?", id.get())).isZero();
+        assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ?", id.get())).isZero();
+    }
+
+    @Test
+    void notificationFlushFailureRollsBackOnlyThatNotification() {
+        NotificationRecordMapper real = sql.getMapper(NotificationRecordMapper.class);
+        doAnswer(invocation -> {
+            NotificationRecord record = invocation.getArgument(0);
+            int inserted = real.insert(record);
+            if (record.getTitle().equals("flush failure")) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void beforeCommit(boolean readOnly) {
+                        throw new DataIntegrityViolationException("notification flush failed");
+                    }
+                });
+            }
+            return inserted;
+        }).when(notificationRows).insert(any(NotificationRecord.class));
+
+        Long id = new TransactionTemplate(transactionManager).execute(status -> {
+            long userId = register();
+            notices.createNotice(userId, NotificationType.SYSTEM, "flush failure", "内容", null, null);
+            notices.createNotice(userId, NotificationType.SYSTEM, "after failure", "内容", null, null);
+            return userId;
+        });
+
+        assertThat(count("SELECT COUNT(*) FROM users WHERE id = ?", id)).isEqualTo(1);
+        assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ? AND title = 'flush failure'", id))
+                .isZero();
+        assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ? AND title = 'after failure'", id))
+                .isEqualTo(1);
+        assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ?", id)).isEqualTo(2);
+    }
+
+    @Test
+    void noticePublicationRequiresBusinessTransaction() {
+        long before = notices.countUnread(admin.getCurrentUserId());
+        assertThatThrownBy(() -> notices.createNotice(admin.getCurrentUserId(), NotificationType.SYSTEM,
+                "outside transaction", "内容", null, null)).isInstanceOf(IllegalTransactionStateException.class);
+        assertThat(notices.countUnread(admin.getCurrentUserId())).isEqualTo(before);
     }
 
     @Test void httpFlow_registerVerifyPublishAcceptCompleteAndEvaluatePersistsAllResults() throws Exception {

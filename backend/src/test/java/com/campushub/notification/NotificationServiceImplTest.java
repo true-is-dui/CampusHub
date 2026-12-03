@@ -13,15 +13,14 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -35,32 +34,21 @@ class NotificationServiceImplTest {
 
     @Mock
     private NotificationRecordMapper notificationRecordMapper;
+    @Mock private ApplicationEventPublisher events;
 
     @InjectMocks
     private NotificationServiceImpl notificationService;
 
     @Test
-    void createNotice_buildsRecordAsUnread() {
+    void createNotice_publishesContentWithoutWritingBeforeCommit() {
         notificationService.createNotice(7L, NotificationType.PICKUP, "标题", "内容",
                 BusinessType.PICKUP_REQUEST, 10L);
 
-        ArgumentCaptor<NotificationRecord> captor = ArgumentCaptor.forClass(NotificationRecord.class);
-        verify(notificationRecordMapper).insert(captor.capture());
-        NotificationRecord saved = captor.getValue();
-        assertThat(saved.getReceiverId()).isEqualTo(7L);
-        assertThat(saved.getType()).isEqualTo(NotificationType.PICKUP);
-        assertThat(saved.getBusinessType()).isEqualTo(BusinessType.PICKUP_REQUEST);
-        assertThat(saved.getBusinessId()).isEqualTo(10L);
-        assertThat(saved.getIsRead()).isFalse();
-    }
-
-    @Test
-    void createNotice_swallowsInsertFailure_doesNotThrow() {
-        doThrow(new RuntimeException("db down")).when(notificationRecordMapper).insert(any(NotificationRecord.class));
-
-        // 通知是旁路功能：insert 失败不应向调用方（主业务）抛出。
-        assertThatCode(() -> notificationService.createNotice(7L, NotificationType.SYSTEM,
-                "标题", "内容", null, null)).doesNotThrowAnyException();
+        ArgumentCaptor<NotificationRequested> captor = ArgumentCaptor.forClass(NotificationRequested.class);
+        verify(events).publishEvent(captor.capture());
+        assertThat(captor.getValue()).isEqualTo(new NotificationRequested(7L, NotificationType.PICKUP,
+                "标题", "内容", BusinessType.PICKUP_REQUEST, 10L));
+        verify(notificationRecordMapper, never()).insert(any(NotificationRecord.class));
     }
 
     @Test

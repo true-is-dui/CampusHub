@@ -1,0 +1,26 @@
+package com.campushub.notification;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 通知写入使用独立事务，事务提交也属于本次写入的失败边界。 */
+@Service
+@RequiredArgsConstructor
+public class NotificationWriter {
+    private final NotificationRecordMapper notifications;
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void write(NotificationRequested notice) {
+        var record = new NotificationRecord();
+        record.setReceiverId(notice.receiverId());
+        record.setType(notice.type());
+        record.setTitle(notice.title());
+        record.setContent(notice.content());
+        record.setBusinessType(notice.businessType());
+        record.setBusinessId(notice.businessId());
+        record.setIsRead(false);
+        notifications.insert(record);
+    }
+}

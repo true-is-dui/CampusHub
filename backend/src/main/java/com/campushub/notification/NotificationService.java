@@ -6,17 +6,13 @@ import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
 
 /**
- * 站内通知服务（Should 级能力）。
- *
- * <p>MVP 采用数据库通知记录 + 前端主动刷新 / 低频轮询未读数量，不引入 WebSocket 或消息队列
- * （见 P2 ADR-004）。{@link #createNotice} 由各业务 owner service 在关键状态变更后调用，
- * 查询类方法供 {@code /users/me/notifications*} 接口使用。
+ * 站内通知服务，由业务模块发布通知请求，提供通知查询与已读操作。
  */
 public interface NotificationService {
 
     /**
-     * 创建一条站内通知（业务事件触发）。被调用方应在自身事务内调用；
-     * 实现仅做单条 insert，不向上抛业务异常，避免阻断主业务流。
+     * 在调用方的业务事务内发布通知请求，成功提交后尝试独立保存通知。
+     * 保存失败记录日志，已提交的业务结果保留。
      *
      * @param receiverId   接收人用户 ID
      * @param type         通知类型
