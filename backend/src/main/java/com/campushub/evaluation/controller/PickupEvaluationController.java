@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "评价")
 @RestController
-@RequestMapping("/pickup-requests")
+@RequestMapping("/pickup-requests/{pickupId}")
 @RequiredArgsConstructor
 public class PickupEvaluationController {
 
@@ -38,7 +38,7 @@ public class PickupEvaluationController {
     /**
      * 提交代取服务评价。被评价人不由前端提交，后端按 pickupId + 当前用户推导。
      */
-    @PostMapping("/{pickupId}/evaluations")
+    @PostMapping("/evaluations")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "评价另一参与者")
     public ApiResponse<EvaluationSubmitResult> submitEvaluation(
@@ -53,7 +53,7 @@ public class PickupEvaluationController {
     }
 
     /** 查询该代取服务下已提交的双方评价列表（仅服务参与者可见：含评价者身份与完整内容）。 */
-    @GetMapping("/{pickupId}/evaluations")
+    @GetMapping("/evaluations")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询双方完整评价")
     public ApiResponse<List<PickupEvaluationItem>> pickupEvaluations(
@@ -67,7 +67,7 @@ public class PickupEvaluationController {
     }
 
     /** 查询当前用户对该代取服务的评价资格（供前端决定是否展示评价入口）。 */
-    @GetMapping("/{pickupId}/evaluation-eligibility")
+    @GetMapping("/evaluation-eligibility")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询评价资格")
     public ApiResponse<EvaluationEligibility> evaluationEligibility(
@@ -81,7 +81,7 @@ public class PickupEvaluationController {
     }
 
     /** 查询当前用户在该代取服务中收到的评价（供评价通知跳转展示）。 */
-    @GetMapping("/{pickupId}/received-evaluation")
+    @GetMapping("/received-evaluation")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询本人收到的评价")
     public ApiResponse<ReceivedEvaluationDetail> receivedEvaluation(

@@ -26,15 +26,16 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "通知")
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/users/me/notifications")
 @RequiredArgsConstructor
 public class NotificationController {
 
     private final NotificationService notificationService;
+
     /**
      * 查询当前用户的站内通知列表（分页，按创建时间倒序）。
      */
-    @GetMapping("/me/notifications")
+    @GetMapping
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询本人通知")
     public ApiResponse<PageResult<NotificationItem>> myNotifications(
@@ -47,7 +48,7 @@ public class NotificationController {
     }
 
     /** 查询当前用户的未读通知数量。 */
-    @GetMapping("/me/notifications/unread-count")
+    @GetMapping("/unread-count")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询未读通知数量")
     public ApiResponse<UnreadCountResponse> unreadCount(
@@ -58,7 +59,7 @@ public class NotificationController {
     }
 
     /** 将指定通知标记为已读（仅接收者本人可操作）。 */
-    @PostMapping("/me/notifications/{notificationId}/read")
+    @PostMapping("/{notificationId}/read")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "标记指定通知已读")
     public ApiResponse<Void> markNotificationRead(

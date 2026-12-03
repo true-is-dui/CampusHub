@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "代取")
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/users/me/pickup-requests")
 @RequiredArgsConstructor
 public class UserPickupController {
 
@@ -32,7 +32,7 @@ public class UserPickupController {
     /**
      * 查询当前用户参与的代取服务（role=PUBLISHER / ACCEPTOR）。
      */
-    @GetMapping("/me/pickup-requests")
+    @GetMapping
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询本人代取记录")
     public ApiResponse<PageResult<PickupSummary>> myPickups(

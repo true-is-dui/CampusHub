@@ -16,12 +16,12 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @Tag(name = "通知")
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/users/me/notifications")
 @RequiredArgsConstructor
 public class NotificationStreamController {
     private final NotificationStreams streams;
 
-    @GetMapping(value = "/me/notifications/stream", produces = "text/event-stream")
+    @GetMapping(value = "/stream", produces = "text/event-stream")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "订阅本人通知", description = "首个 notification.ready 事件的 data 为 true，客户端随后查询当前通知页；"
             + "notification.updated 推送单条通知及当前计数。连接随登录会话撤销或最终到期而结束。")

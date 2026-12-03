@@ -24,14 +24,14 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Tag(name = "实名认证")
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/users/me/verification")
 @RequiredArgsConstructor
 public class VerificationController {
 
     private final VerificationReviewService verificationReviewService;
 
     /** 提交实名认证申请。 */
-    @PostMapping(value = "/me/verification", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "提交实名认证")
     public ApiResponse<VerificationSubmitResponse> submitVerification(

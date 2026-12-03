@@ -25,14 +25,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "积分")
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/users/me")
 @RequiredArgsConstructor
 public class PointController {
 
     private final PointService pointService;
 
     /** 查询当前用户的平台积分余额。委托 {@link PointService}。 */
-    @GetMapping("/me/point-balance")
+    @GetMapping("/point-balance")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询积分余额")
     public ApiResponse<PointBalanceResponse> pointBalance(
@@ -43,7 +43,7 @@ public class PointController {
     }
 
     /** 每日签到领取积分（每日一次，重复签到返回 409）。委托 {@link PointService}。 */
-    @PostMapping("/me/check-in")
+    @PostMapping("/check-in")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "每日签到")
     public ApiResponse<CheckInResult> checkIn(
@@ -58,7 +58,7 @@ public class PointController {
      * 查询当前用户的积分流水（分页，按创建时间倒序，可按 {@code type} 筛选）。
      * 委托 {@link PointService}。
      */
-    @GetMapping("/me/point-transactions")
+    @GetMapping("/point-transactions")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询积分流水")
     public ApiResponse<PageResult<PointTransactionItem>> pointTransactions(

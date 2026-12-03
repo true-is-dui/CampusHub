@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "评价")
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/users/{userId}")
 @RequiredArgsConstructor
 public class UserEvaluationController {
 
@@ -31,7 +31,7 @@ public class UserEvaluationController {
     /**
      * 查询用户好评率摘要（公开访问）。
      */
-    @GetMapping("/{userId}/rating-summary")
+    @GetMapping("/rating-summary")
     @Operation(summary = "查询分角色好评率")
     public ApiResponse<RatingSummary> ratingSummary(
             @PathVariable @Positive
@@ -43,7 +43,7 @@ public class UserEvaluationController {
     }
 
     /** 查询用户收到的评价列表（公开访问，分页）。委托 {@link EvaluationService}。 */
-    @GetMapping("/{userId}/evaluations")
+    @GetMapping("/evaluations")
     @Operation(summary = "查询公开评价摘要")
     public ApiResponse<PageResult<EvaluationHistorySummary>> userEvaluations(
             @PathVariable @Positive
