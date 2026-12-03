@@ -262,7 +262,9 @@ class NotificationStreamIntegrationTest {
             assertThat(response.statusCode()).isEqualTo(200);
             assertThat(response.headers().firstValue("content-type").orElse("")).startsWith("text/event-stream");
             assertThat(response.headers().firstValue("x-accel-buffering")).contains("no");
-            assertThat(response.headers().firstValue("cache-control")).contains("no-store");
+            assertThat(response.headers().allValues("cache-control"))
+                    .flatExtracting(value -> List.of(value.split(",")))
+                    .extracting(String::trim).contains("no-store");
             input = response.body();
             reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8));
         }
