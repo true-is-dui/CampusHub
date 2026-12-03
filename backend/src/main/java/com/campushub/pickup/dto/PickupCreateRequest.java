@@ -6,16 +6,14 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import com.campushub.pickup.RewardType;
 import com.campushub.pickup.Campus;
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -55,12 +53,10 @@ public class PickupCreateRequest {
     private RewardType rewardType;
 
     /** 有报酬积分，范围 1-200；无报酬时为空。 */
-    @DecimalMin(value = "1", message = "报酬积分不能低于 1")
-    @DecimalMax(value = "200", message = "报酬积分不能高于 200")
-    @Digits(integer = 3, fraction = 0, message = "报酬积分必须为整数")
-    @Schema(type = "integer", format = "int32", minimum = "1", maximum = "200",
-            description = "平台积分报酬；PAID 时必填，UNPAID 时省略。")
-    private BigDecimal rewardAmount;
+    @Min(value = 1, message = "报酬积分不能低于 1")
+    @Max(value = 200, message = "报酬积分不能高于 200")
+    @Schema(description = "平台积分报酬；PAID 时必填，UNPAID 时省略。")
+    private Integer rewardAmount;
 
     /** 接单截止时间，必须晚于当前时间。 */
     @NotNull(message = "接单截止时间不能为空")

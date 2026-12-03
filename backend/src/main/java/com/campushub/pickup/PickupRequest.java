@@ -7,7 +7,6 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -50,8 +49,8 @@ public class PickupRequest {
     /** 报酬类型 */
     private RewardType rewardType;
 
-    /** 有报酬金额，范围 1-200；无报酬为空 */
-    private BigDecimal rewardAmount;
+    /** 有报酬积分，范围 1-200；无报酬为空 */
+    private Integer rewardAmount;
 
     /** 取件凭证文件 ID，接单前不向非发布方展示 */
     private Long pickupCredentialFileId;

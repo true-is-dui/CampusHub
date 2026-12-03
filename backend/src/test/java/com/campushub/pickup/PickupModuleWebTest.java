@@ -114,10 +114,14 @@ class PickupModuleWebTest {
     @CsvSource({
             "PAID,,400,rewardAmount",
             "PAID,20,200,",
+            "PAID,1,200,",
+            "PAID,200,200,",
             "UNPAID,,200,",
             "UNPAID,20,400,rewardAmount",
             ",,400,rewardType",
             "PAID,0,400,rewardAmount",
+            "PAID,201,400,rewardAmount",
+            "PAID,2147483648,400,rewardAmount",
             "PAID,20.5,400,rewardAmount"
     })
     void publish_validatesRewardFields(String rewardType, String rewardAmount,

@@ -852,8 +852,8 @@ paths:
                   type: integer
                   format: int32
                   description: 平台积分报酬；PAID 时必填，UNPAID 时省略。
-                  maximum: 200.0
-                  minimum: 1.0
+                  maximum: 200
+                  minimum: 1
                 rewardType:
                   type: string
                   enum:

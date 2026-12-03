@@ -38,7 +38,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.Duration;
 import java.util.Map;
@@ -119,7 +118,7 @@ class PickupExpiryTransactionTest {
         pickup.setDeliveryLocation("宿舍楼");
         pickup.setItemDescription("事务测试包裹");
         pickup.setRewardType(RewardType.PAID);
-        pickup.setRewardAmount(BigDecimal.TEN);
+        pickup.setRewardAmount(10);
         pickup.setPickupCredentialFileId(fileId);
         pickup.setStatus(PickupStatus.WAITING_ACCEPT);
         pickup.setAcceptDeadline(LocalDateTime.now().minusMinutes(1));
@@ -360,7 +359,7 @@ class PickupExpiryTransactionTest {
         pickup.setId(null);
         pickup.setAcceptDeadline(deadline);
         pickup.setRewardType(rewardType);
-        pickup.setRewardAmount(rewardType == RewardType.PAID ? BigDecimal.TEN : null);
+        pickup.setRewardAmount(rewardType == RewardType.PAID ? 10 : null);
         pickupMapper.insert(pickup);
         if (rewardType == RewardType.PAID) {
             jdbc.update("UPDATE users SET point_balance = point_balance - 10 WHERE id = ?", publisherId);

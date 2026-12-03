@@ -100,7 +100,7 @@ public class PickupServiceImpl implements PickupService {
 
         if (request.getRewardType() == RewardType.PAID) {
             pointService.spendForPublish(currentUserId,
-                    toPoints(request.getRewardAmount()), pickup.getId());
+                    request.getRewardAmount(), pickup.getId());
         }
 
         notificationService.createNotice(currentUserId, NotificationType.PICKUP,
@@ -144,7 +144,7 @@ public class PickupServiceImpl implements PickupService {
                 .deliveryLocation(pickup.getDeliveryLocation())
                 .itemDescriptionPreview(preview(pickup.getItemDescription()))
                 .rewardType(pickup.getRewardType())
-                .rewardAmount(pickup.getRewardAmount() == null ? null : pickup.getRewardAmount().intValueExact())
+                .rewardAmount(pickup.getRewardAmount())
                 .status(pickup.getStatus())
                 .cancelReason(pickup.getCancelReason())
                 .publisher(publisher)
@@ -256,7 +256,7 @@ public class PickupServiceImpl implements PickupService {
         // 有报酬服务：把发布时扣减的报酬积分转入接单方账户（发布方扣减已在发布时记账）。
         if (pickup.isPaid()) {
             pointService.transferOnComplete(pickup.getPublisherId(), pickup.getAcceptorId(),
-                    toPoints(pickup.getRewardAmount()), pickup.getId());
+                    pickup.getRewardAmount(), pickup.getId());
             // 报酬入账提醒（独立于下方的「确认完成」业务通知，一业务一账务）。
             notificationService.createNotice(pickup.getAcceptorId(), NotificationType.PAYMENT,
                     "报酬积分已到账", "本次代取服务的报酬积分已转入您的账户。",
@@ -363,7 +363,7 @@ public class PickupServiceImpl implements PickupService {
         int affected = pickupRequestMapper.cancelWaiting(pickup);
         if (affected == 1 && pickup.isPaid()) {
             pointService.refundForCancel(pickup.getPublisherId(),
-                    toPoints(pickup.getRewardAmount()), pickup.getId());
+                    pickup.getRewardAmount(), pickup.getId());
         }
         return affected;
     }
@@ -405,7 +405,7 @@ public class PickupServiceImpl implements PickupService {
                 .deliveryLocation(p.getDeliveryLocation())
                 .itemDescriptionPreview(preview(p.getItemDescription()))
                 .rewardType(p.getRewardType())
-                .rewardAmount(p.getRewardAmount() == null ? null : p.getRewardAmount().intValueExact())
+                .rewardAmount(p.getRewardAmount())
                 .status(p.getStatus())
                 .cancelReason(p.getCancelReason())
                 .publisher(publisher)
@@ -422,7 +422,7 @@ public class PickupServiceImpl implements PickupService {
                 .deliveryLocation(p.getDeliveryLocation())
                 .itemDescriptionPreview(preview(p.getItemDescription()))
                 .rewardType(p.getRewardType())
-                .rewardAmount(p.getRewardAmount() == null ? null : p.getRewardAmount().intValueExact())
+                .rewardAmount(p.getRewardAmount())
                 .status(p.getStatus())
                 .cancelReason(p.getCancelReason())
                 .createdAt(p.getCreatedAt())
@@ -435,14 +435,5 @@ public class PickupServiceImpl implements PickupService {
             return null;
         }
         return desc.length() <= DESC_PREVIEW_LEN ? desc : desc.substring(0, DESC_PREVIEW_LEN);
-    }
-
-    /**
-     * 报酬金额（DECIMAL，1-200 整数元）→ 积分量（long）。
-     * 金额由 DTO 校验保证为 1-200 且发布时为整数元；{@code longValueExact} 对含非零小数的值抛异常，
-     * 作为防御性兜底（库表 CHECK 也限定 PAID 金额范围）。
-     */
-    private long toPoints(java.math.BigDecimal rewardAmount) {
-        return rewardAmount.longValueExact();
     }
 }

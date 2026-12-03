@@ -19,7 +19,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Map;
 
@@ -62,7 +61,7 @@ class PickupServiceImplTest {
     private final MultipartFile image =
             new MockMultipartFile("f", "c.jpg", "image/jpeg", new byte[]{1});
 
-    private PickupCreateRequest createRequest(RewardType type, BigDecimal amount) {
+    private PickupCreateRequest createRequest(RewardType type, Integer amount) {
         PickupCreateRequest r = new PickupCreateRequest();
         r.setCampus(com.campushub.pickup.Campus.XIANLIN);
         r.setPickupLocation("A");
@@ -96,7 +95,7 @@ class PickupServiceImplTest {
         when(fileStorageService.uploadImage(any(), anyLong(), any(), any(), any())).thenReturn(99L);
 
         PickupCreateResult result =
-                pickupService.publishPickup(1L, createRequest(RewardType.PAID, new BigDecimal("10")), image);
+                pickupService.publishPickup(1L, createRequest(RewardType.PAID, 10), image);
 
         assertThat(result.getStatus()).isEqualTo(PickupStatus.WAITING_ACCEPT);
         // 有报酬发布直接进入待接单，并扣减发布方 10 积分（金额→积分）。
@@ -110,7 +109,7 @@ class PickupServiceImplTest {
                 .when(pointService).spendForPublish(anyLong(), anyLong(), any());
 
         assertThatThrownBy(() ->
-                pickupService.publishPickup(1L, createRequest(RewardType.PAID, new BigDecimal("10")), image))
+                pickupService.publishPickup(1L, createRequest(RewardType.PAID, 10), image))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INSUFFICIENT_POINTS);
@@ -147,7 +146,7 @@ class PickupServiceImplTest {
     void accept_expiredPaid_concurrentStateChange_doesNotRefund() {
         PickupRequest p = waitingAccept(10L, 1L);
         p.setRewardType(RewardType.PAID);
-        p.setRewardAmount(BigDecimal.TEN);
+        p.setRewardAmount(10);
         p.setAcceptDeadline(LocalDateTime.now().minusMinutes(1));
         when(pickupRequestMapper.selectById(10L)).thenReturn(p);
         when(pickupRequestMapper.cancelWaiting(any())).thenReturn(0);
@@ -211,7 +210,7 @@ class PickupServiceImplTest {
         p.setStatus(PickupStatus.IN_PROGRESS);
         p.setAcceptorId(2L);
         p.setRewardType(RewardType.PAID);
-        p.setRewardAmount(new BigDecimal("10"));
+        p.setRewardAmount(10);
         p.setCompletionProofFileId(77L);
         when(pickupRequestMapper.selectById(10L)).thenReturn(p);
         when(pickupRequestMapper.completeInProgress(any())).thenReturn(1);
@@ -267,7 +266,7 @@ class PickupServiceImplTest {
         PickupRequest p = waitingAccept(10L, 1L);
         p.setStatus(PickupStatus.WAITING_ACCEPT);
         p.setRewardType(RewardType.PAID);
-        p.setRewardAmount(new BigDecimal("10"));
+        p.setRewardAmount(10);
         when(pickupRequestMapper.selectById(10L)).thenReturn(p);
         when(pickupRequestMapper.cancelWaiting(any())).thenReturn(1);
 

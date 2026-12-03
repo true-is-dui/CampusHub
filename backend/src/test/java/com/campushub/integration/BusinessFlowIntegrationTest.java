@@ -52,7 +52,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -507,7 +506,7 @@ class BusinessFlowIntegrationTest {
         request.setDeliveryLocation("宿舍楼");
         request.setItemDescription("测试包裹");
         request.setRewardType(RewardType.PAID);
-        request.setRewardAmount(BigDecimal.valueOf(amount));
+        request.setRewardAmount(Math.toIntExact(amount));
         request.setAcceptDeadline(LocalDateTime.now().plusHours(1));
         return pickups.publishPickup(publisher, request, image("pickupCredential")).getPickupId();
     }
