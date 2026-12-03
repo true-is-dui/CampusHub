@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -21,7 +22,9 @@ public class RefreshSessionStore {
     private static final DefaultRedisScript<String> VALIDATE = script("validate");
     private static final DefaultRedisScript<String> ROTATE = script("rotate");
     private static final DefaultRedisScript<String> REVOKE = script("revoke");
+    private static final DefaultRedisScript<String> ACTIVE = script("active");
     private final StringRedisTemplate redis;
+    private final ApplicationEventPublisher events;
 
     public record Session(long userId, Instant expiresAt) {}
 
@@ -43,16 +46,29 @@ public class RefreshSessionStore {
         }
     }
 
+    public Session requireActive(String sessionId, long userId) {
+        if (sessionId == null || sessionId.isBlank()) throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
+        String expiry = execute(ACTIVE, sessionId, Long.toString(userId));
+        if (expiry == null) throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
+        return new Session(userId, Instant.ofEpochMilli(Long.parseLong(expiry)));
+    }
+
     public void revoke(RefreshCredential credential) {
         execute(REVOKE, credential.sessionId(), credential.hash());
     }
 
     private String execute(DefaultRedisScript<String> script, String sessionId, String... arguments) {
+        String result;
         try {
-            return redis.execute(script, List.of(PREFIX + sessionId), (Object[]) arguments);
+            result = redis.execute(script, List.of(PREFIX + sessionId), (Object[]) arguments);
         } catch (RedisConnectionFailureException | QueryTimeoutException exception) {
             throw new BusinessException(ErrorCode.AUTH_SERVICE_UNAVAILABLE);
         }
+        if ("REVOKED".equals(result)) {
+            events.publishEvent(new SessionRevoked(sessionId));
+            return null;
+        }
+        return result;
     }
 
     private static DefaultRedisScript<String> script(String name) {

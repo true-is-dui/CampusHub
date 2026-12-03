@@ -31,7 +31,7 @@ public class PointController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询积分余额")
     public ApiResponse<PointBalanceResponse> pointBalance(
-            @AuthenticationPrincipal CurrentUserContext me,
+            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext me,
             HttpServletRequest httpRequest) {
         long balance = pointService.getBalance(me.getCurrentUserId());
         return ApiResponse.ok(new PointBalanceResponse(balance), RequestIdFilter.requestId(httpRequest));
@@ -42,7 +42,7 @@ public class PointController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "每日签到")
     public ApiResponse<CheckInResult> checkIn(
-            @AuthenticationPrincipal CurrentUserContext me,
+            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext me,
             HttpServletRequest httpRequest) {
         return ApiResponse.ok(
                 pointService.checkIn(me.getCurrentUserId()),
@@ -57,7 +57,7 @@ public class PointController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询积分流水")
     public ApiResponse<PageResult<PointTransactionItem>> pointTransactions(
-            @AuthenticationPrincipal CurrentUserContext me,
+            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext me,
             @RequestParam(required = false) PointTransactionType type,
             @Valid PageQuery pageQuery,
             HttpServletRequest httpRequest) {

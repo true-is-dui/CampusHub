@@ -17,10 +17,10 @@ public class AccessTokenService {
     private final JwtEncoder encoder;
     private final JwtProperties properties;
 
-    public String generateToken(Long userId, UserRole role, AuthStatus authStatus) {
+    public String generateToken(Long userId, UserRole role, AuthStatus authStatus, String sessionId) {
         Instant now = Instant.now();
         var claims = JwtClaimsSet.builder().subject(userId.toString()).id(UUID.randomUUID().toString())
-                .claim("role", role.name()).claim("authStatus", authStatus.name())
+                .claim("sid", sessionId).claim("role", role.name()).claim("authStatus", authStatus.name())
                 .issuedAt(now).expiresAt(now.plus(properties.getExpiration())).build();
         return encoder.encode(JwtEncoderParameters.from(
                 JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();

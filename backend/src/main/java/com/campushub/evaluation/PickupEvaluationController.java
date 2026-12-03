@@ -41,7 +41,7 @@ public class PickupEvaluationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "评价另一参与者")
     public ApiResponse<EvaluationSubmitResult> submitEvaluation(
-            @AuthenticationPrincipal CurrentUserContext me,
+            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId,
             @Valid @RequestBody EvaluationCreateRequest request,
@@ -56,7 +56,7 @@ public class PickupEvaluationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询双方完整评价")
     public ApiResponse<List<PickupEvaluationItem>> pickupEvaluations(
-            @AuthenticationPrincipal CurrentUserContext me,
+            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId,
             HttpServletRequest httpRequest) {
@@ -70,7 +70,7 @@ public class PickupEvaluationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询评价资格")
     public ApiResponse<EvaluationEligibility> evaluationEligibility(
-            @AuthenticationPrincipal CurrentUserContext me,
+            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId,
             HttpServletRequest httpRequest) {
@@ -84,7 +84,7 @@ public class PickupEvaluationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询本人收到的评价")
     public ApiResponse<ReceivedEvaluationDetail> receivedEvaluation(
-            @AuthenticationPrincipal CurrentUserContext me,
+            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext me,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long pickupId,
             HttpServletRequest httpRequest) {

@@ -2,6 +2,8 @@ package com.campushub.notification;
 
 import java.time.Duration;
 import java.time.Instant;
+import com.campushub.user.AuthService;
+import com.campushub.user.SessionRevoked;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -29,16 +31,19 @@ public class NotificationStreams {
     private final ConcurrentHashMap<Long, Set<Connection>> connections = new ConcurrentHashMap<>();
     private final Sinks.Empty<Void> shutdown = Sinks.empty();
     private final NotificationFeed feed;
+    private final AuthService sessions;
+    private final ConcurrentHashMap<String, Set<Connection>> sessionConnections = new ConcurrentHashMap<>();
     private final Executor dispatcher;
 
-    public NotificationStreams(NotificationFeed feed, @Qualifier("notificationDispatcher") Executor dispatcher) {
+    public NotificationStreams(NotificationFeed feed, AuthService sessions,
+            @Qualifier("notificationDispatcher") Executor dispatcher) {
         this.feed = feed;
+        this.sessions = sessions;
         this.dispatcher = dispatcher;
     }
 
-    public Flux<ServerSentEvent<Object>> subscribe(Long userId, Instant expiresAt) {
+    public Flux<ServerSentEvent<Object>> subscribe(Long userId, String sessionId) {
         return Flux.defer(() -> {
-            if (!Instant.now().isBefore(expiresAt)) return Flux.empty();
             var connection = new Connection(Sinks.many().unicast().onBackpressureBuffer(
                     new ArrayBlockingQueue<>(MAX_PENDING)), Sinks.empty());
             connections.compute(userId, (id, current) -> {
@@ -46,18 +51,32 @@ public class NotificationStreams {
                 group.add(connection);
                 return group;
             });
+            sessionConnections.compute(sessionId, (id, current) -> {
+                var group = current == null ? ConcurrentHashMap.<Connection>newKeySet() : current;
+                group.add(connection);
+                return group;
+            });
             var heartbeat = Flux.interval(HEARTBEAT_INTERVAL)
                     .map(tick -> ServerSentEvent.builder().comment("heartbeat").build());
-            var lifetime = Mono.delay(Duration.between(Instant.now(), expiresAt)).then();
-            return connection.updates().asFlux()
-                    .map(update -> ServerSentEvent.builder().event("notification.updated").data((Object) update).build())
-                    .mergeWith(heartbeat)
-                    .startWith(ServerSentEvent.builder().event("notification.ready").data((Object) true).build())
-                    .takeUntilOther(Mono.firstWithSignal(lifetime, connection.closed().asMono(), shutdown.asMono()))
-                    .doFinally(signal -> connections.computeIfPresent(userId, (id, group) -> {
-                        group.remove(connection);
-                        return group.isEmpty() ? null : group;
-                    }));
+            return Mono.fromCallable(() -> sessions.requireActiveSession(sessionId, userId))
+                    .flatMapMany(expiresAt -> {
+                        var expiry = Mono.delay(Duration.between(Instant.now(), expiresAt)).then();
+                        return connection.updates().asFlux()
+                                .map(update -> ServerSentEvent.builder().event("notification.updated").data((Object) update).build())
+                                .mergeWith(heartbeat)
+                                .startWith(ServerSentEvent.builder().event("notification.ready").data((Object) true).build())
+                                .takeUntilOther(Mono.firstWithSignal(expiry, connection.closed().asMono(), shutdown.asMono()));
+                    })
+                    .doFinally(signal -> {
+                        sessionConnections.computeIfPresent(sessionId, (id, group) -> {
+                            group.remove(connection);
+                            return group.isEmpty() ? null : group;
+                        });
+                        connections.computeIfPresent(userId, (id, group) -> {
+                            group.remove(connection);
+                            return group.isEmpty() ? null : group;
+                        });
+                    });
         });
     }
 
@@ -86,6 +105,12 @@ public class NotificationStreams {
                     event.receiverId(), event.notificationId(), exception);
             recipients.forEach(Connection::close);
         }
+    }
+
+    @EventListener
+    public void revoked(SessionRevoked event) {
+        var group = sessionConnections.get(event.sessionId());
+        if (group != null) List.copyOf(group).forEach(Connection::close);
     }
 
     @EventListener(ContextClosedEvent.class)

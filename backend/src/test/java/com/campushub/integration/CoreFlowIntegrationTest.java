@@ -75,8 +75,8 @@ class CoreFlowIntegrationTest {
 
     @Test
     void normalFlow_registerLoginPublishAcceptUploadProofAndComplete() throws Exception {
-        String publisherToken = accessTokens.generateToken(7L, UserRole.USER, AuthStatus.APPROVED);
-        String acceptorToken = accessTokens.generateToken(8L, UserRole.USER, AuthStatus.APPROVED);
+        String publisherToken = accessTokens.generateToken(7L, UserRole.USER, AuthStatus.APPROVED, "session");
+        String acceptorToken = accessTokens.generateToken(8L, UserRole.USER, AuthStatus.APPROVED, "session");
 
         when(authService.login("publisher", "Passw0rd", null)).thenReturn(com.campushub.security.TestJwt.session(publisherToken));
         when(authService.login("runner", "Passw0rd", null)).thenReturn(com.campushub.security.TestJwt.session(acceptorToken));
@@ -171,7 +171,7 @@ class CoreFlowIntegrationTest {
 
     @Test
     void abnormalFlow_publishWithInvalidRewardPayload_returns40001() throws Exception {
-        String publisherToken = accessTokens.generateToken(7L, UserRole.USER, AuthStatus.APPROVED);
+        String publisherToken = accessTokens.generateToken(7L, UserRole.USER, AuthStatus.APPROVED, "session");
 
         mockMvc.perform(multipart("/pickup-requests")
                         .file(new org.springframework.mock.web.MockMultipartFile(
@@ -190,7 +190,7 @@ class CoreFlowIntegrationTest {
 
     @Test
     void abnormalFlow_duplicateAccept_returns40901() throws Exception {
-        String acceptorToken = accessTokens.generateToken(8L, UserRole.USER, AuthStatus.APPROVED);
+        String acceptorToken = accessTokens.generateToken(8L, UserRole.USER, AuthStatus.APPROVED, "session");
         doThrow(new BusinessException(ErrorCode.PICKUP_STATE_CONFLICT, "该需求已被其他用户接单"))
                 .when(pickupService).acceptPickup(101L, 8L);
 

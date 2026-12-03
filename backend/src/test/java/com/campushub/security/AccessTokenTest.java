@@ -47,10 +47,11 @@ class AccessTokenTest {
     @Test
     void generateThenParse_restoresIdentity() {
 
-        String token = issuer().generateToken(42L, UserRole.ADMIN, AuthStatus.APPROVED);
+        String token = issuer().generateToken(42L, UserRole.ADMIN, AuthStatus.APPROVED, "session");
         var context = decoder().decode(token);
 
         assertThat(context.getSubject()).isEqualTo("42");
+        assertThat(context.getClaimAsString("sid")).isEqualTo("session");
         assertThat(context.getClaimAsString("role")).isEqualTo("ADMIN");
         assertThat(context.getClaimAsString("authStatus")).isEqualTo("APPROVED");
     }
@@ -70,7 +71,7 @@ class AccessTokenTest {
 
     @Test
     void tamperedToken_failsToParse() {
-        String token = issuer().generateToken(1L, UserRole.USER, AuthStatus.APPROVED);
+        String token = issuer().generateToken(1L, UserRole.USER, AuthStatus.APPROVED, "session");
 
         // 改动签名段使验签失败
         String tampered = token + "tampered";

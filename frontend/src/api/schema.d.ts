@@ -373,7 +373,7 @@ export interface paths {
         };
         /**
          * 订阅本人通知
-         * @description 首个 notification.ready 事件的 data 为 true，客户端随后查询当前通知页；notification.updated 推送单条通知及当前计数。连接寿命受访问令牌有效期约束。
+         * @description 首个 notification.ready 事件的 data 为 true，客户端随后查询当前通知页；notification.updated 推送单条通知及当前计数。连接随登录会话撤销或最终到期而结束。
          */
         get: operations["stream"];
         put?: never;

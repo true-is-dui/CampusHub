@@ -1,10 +1,10 @@
 package com.campushub.config;
 
-import com.campushub.common.CurrentUserContext;
 import com.campushub.security.SecurityErrorHandler;
-import com.campushub.security.UserJwtAuthenticationToken;
-import com.campushub.user.AuthStatus;
-import com.campushub.user.UserRole;
+import com.campushub.security.CurrentUserIdentity;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import java.util.List;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -13,7 +13,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -49,7 +48,7 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder decoder, ObjectMapper mapper,
-                                            CookieCsrfTokenRepository csrf) throws Exception {
+                                            CookieCsrfTokenRepository csrf, CurrentUserIdentity identity) throws Exception {
         var errors = new SecurityErrorHandler(mapper);
         var bearer = new DefaultBearerTokenResolver();
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -68,15 +67,8 @@ public class SecurityConfig {
                         .bearerTokenResolver(request -> PUBLIC.matches(request) ? null : bearer.resolve(request))
                         .authenticationEntryPoint(errors).accessDeniedHandler(errors)
                         .jwt(jwt -> jwt.decoder(decoder).jwtAuthenticationConverter(token -> {
-                            try {
-                                long id = Long.parseLong(token.getSubject());
-                                if (id <= 0) throw new IllegalArgumentException("Invalid subject");
-                                var role = UserRole.valueOf(token.getClaimAsString("role"));
-                                var status = AuthStatus.valueOf(token.getClaimAsString("authStatus"));
-                                return new UserJwtAuthenticationToken(token, new CurrentUserContext(id, role, status));
-                            } catch (IllegalArgumentException | NullPointerException exception) {
-                                throw new BadCredentialsException("Invalid token identity", exception);
-                            }
+                            var user = identity.fromJwt(token);
+                            return new JwtAuthenticationToken(token, List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())));
                         })));
         return http.build();
     }
@@ -106,6 +98,9 @@ public class SecurityConfig {
                     .resolveCsrfTokenValue(request, token);
         }
     }
+
+    @Bean
+    CurrentUserIdentity currentUserIdentity() { return new CurrentUserIdentity(); }
 
     @Bean
     PasswordEncoder passwordEncoder() {

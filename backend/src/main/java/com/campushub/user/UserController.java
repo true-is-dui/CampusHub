@@ -46,7 +46,7 @@ public class UserController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询本人资料")
     public ApiResponse<UserMeResponse> getCurrentUser(
-            @AuthenticationPrincipal CurrentUserContext me,
+            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext me,
             HttpServletRequest httpRequest) {
         return ApiResponse.ok(
                 userService.getCurrentUser(me.getCurrentUserId()),
@@ -58,7 +58,7 @@ public class UserController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "编辑个人资料")
     public ApiResponse<Void> updateProfile(
-            @AuthenticationPrincipal CurrentUserContext me,
+            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext me,
             @Valid @ModelAttribute UpdateProfileRequest request,
             HttpServletRequest httpRequest) {
         userService.updateProfile(me.getCurrentUserId(), request.getNickname(), request.getAvatar(),

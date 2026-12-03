@@ -108,7 +108,7 @@ class AuthServiceImplTest {
         when(authenticationManager.authenticate(any())).thenReturn(
                 UsernamePasswordAuthenticationToken.authenticated(
                         new UserPrincipal(user), null, List.of()));
-        when(accessTokens.generateToken(7L, UserRole.USER, AuthStatus.APPROVED)).thenReturn("JWT");
+        when(accessTokens.generateToken(org.mockito.ArgumentMatchers.eq(7L), org.mockito.ArgumentMatchers.eq(UserRole.USER), org.mockito.ArgumentMatchers.eq(AuthStatus.APPROVED), org.mockito.ArgumentMatchers.anyString())).thenReturn("JWT");
 
         SessionTokens session = authService.login("alice", "Passw0rd", null);
 
@@ -124,7 +124,7 @@ class AuthServiceImplTest {
 
         assertThatThrownBy(() -> authService.login("alice", "wrongpass", null))
                 .isInstanceOf(BadCredentialsException.class);
-        verify(accessTokens, never()).generateToken(any(), any(), any());
+        verify(accessTokens, never()).generateToken(any(), any(), any(), any());
     }
 
     @Test
@@ -136,7 +136,7 @@ class AuthServiceImplTest {
                 .isInstanceOf(BadCredentialsException.class);
         // 服务将凭据校验交给 AuthenticationManager，认证失败时不签发令牌。
         verify(passwordEncoder, never()).matches(anyString(), anyString());
-        verify(accessTokens, never()).generateToken(any(), any(), any());
+        verify(accessTokens, never()).generateToken(any(), any(), any(), any());
     }
 
     @Test

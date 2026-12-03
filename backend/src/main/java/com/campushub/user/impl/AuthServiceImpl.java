@@ -130,8 +130,13 @@ public class AuthServiceImpl implements AuthService {
         if (credential != null) sessions.revoke(credential);
     }
 
+    @Override
+    public Instant requireActiveSession(String sessionId, long userId) {
+        return sessions.requireActive(sessionId, userId).expiresAt();
+    }
+
     private SessionTokens tokens(CurrentUserContext user, RefreshCredential credential, Instant expiresAt) {
-        var access = new LoginSession(accessTokens.generateToken(user.getCurrentUserId(), user.getRole(), user.getAuthStatus()),
+        var access = new LoginSession(accessTokens.generateToken(user.getCurrentUserId(), user.getRole(), user.getAuthStatus(), credential.sessionId()),
                 jwtProperties.getExpiration().toSeconds());
         return new SessionTokens(access, credential.value(), expiresAt);
     }

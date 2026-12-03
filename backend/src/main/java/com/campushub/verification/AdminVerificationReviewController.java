@@ -57,7 +57,7 @@ public class AdminVerificationReviewController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "审核实名认证")
     public ApiResponse<Void> handleReview(
-            @AuthenticationPrincipal CurrentUserContext admin,
+            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext admin,
             @PathVariable @Positive
             @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long reviewId,
             @Valid @RequestBody AdminHandleRequest request,

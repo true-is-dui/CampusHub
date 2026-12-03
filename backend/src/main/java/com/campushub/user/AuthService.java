@@ -31,4 +31,7 @@ public interface AuthService {
     SessionTokens refresh(String refreshToken);
 
     void logout(String refreshToken);
+
+    /** 校验登录会话的归属与有效性，返回其最终到期时间。 */
+    java.time.Instant requireActiveSession(String sessionId, long userId);
 }

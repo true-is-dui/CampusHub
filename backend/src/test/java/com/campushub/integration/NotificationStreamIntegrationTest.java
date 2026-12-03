@@ -58,11 +58,14 @@ class NotificationStreamIntegrationTest {
     @Autowired JwtEncoder encoder;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
+    @Autowired RefreshSessionStore sessions;
+    private final java.util.Map<Long, RefreshCredential> credentials = new java.util.HashMap<>();
     private final List<Long> ids = new ArrayList<>();
     private final HttpClient http = HttpClient.newHttpClient();
 
     @AfterEach void cleanup() {
         for (Long id : ids) {
+            sessions.revoke(credentials.get(id));
             jdbc.update("DELETE FROM notifications WHERE receiver_id = ?", id);
             jdbc.update("DELETE FROM users WHERE id = ?", id);
         }
@@ -120,9 +123,51 @@ class NotificationStreamIntegrationTest {
         }
     }
 
-    @Test void streamEndsWhenItsAccessTokenExpires() throws Exception {
+    @Test void streamSurvivesAccessExpiryAndEndsWhenItsSessionIsRevoked() throws Exception {
         long id = register();
         try (var stream = new Probe(token(id, Instant.now().plusSeconds(2)))) {
+            assertThat(stream.next().asBoolean()).isTrue();
+            Thread.sleep(2200);
+            new TransactionTemplate(transactions).executeWithoutResult(status ->
+                    notices.createNotice(id, NotificationType.SYSTEM, "after access expiry", "内容", null, null));
+            assertThat(stream.next().at("/notification/title").asText()).isEqualTo("after access expiry");
+            auth.logout(credentials.get(id).value());
+            assertThat(stream.next()).isNull();
+            var response = http.send(request().header("Authorization", "Bearer " + token(id, Instant.now().plusSeconds(60))).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(response.statusCode()).isEqualTo(401);
+        }
+    }
+
+    @Test void rotationPreservesConnectionsAndReplayRevokesAllTabsOfOnlyThatSession() throws Exception {
+        long id = register();
+        var otherSession = auth.login(users.selectById(id).getUsername(), "TestPass123", null);
+        try (var first = connect(id); var second = connect(id);
+                var other = new Probe(otherSession.access().getToken())) {
+            first.next(); second.next(); other.next();
+            var refreshed = auth.refresh(credentials.get(id).value());
+            assertThat(RefreshCredential.parse(refreshed.refreshToken()).sessionId())
+                    .isEqualTo(credentials.get(id).sessionId());
+            new TransactionTemplate(transactions).executeWithoutResult(status ->
+                    notices.createNotice(id, NotificationType.SYSTEM, "after rotation", "内容", null, null));
+            assertThat(first.next().at("/notification/title").asText()).isEqualTo("after rotation");
+            second.next(); other.next();
+            assertThatThrownBy(() -> auth.refresh(credentials.get(id).value()))
+                    .isInstanceOf(com.campushub.common.error.BusinessException.class);
+            assertThat(first.next()).isNull();
+            assertThat(second.next()).isNull();
+            new TransactionTemplate(transactions).executeWithoutResult(status ->
+                    notices.createNotice(id, NotificationType.SYSTEM, "other session", "内容", null, null));
+            assertThat(other.next().at("/notification/title").asText()).isEqualTo("other session");
+        } finally {
+            auth.logout(otherSession.refreshToken());
+        }
+    }
+
+    @Test void streamEndsAtTheLoginSessionsFinalExpiry() throws Exception {
+        long id = register();
+        sessions.create(credentials.get(id), id, Instant.now().plusSeconds(2));
+        try (var stream = connect(id)) {
             assertThat(stream.next().asBoolean()).isTrue();
             assertThat(stream.next()).isNull();
         }
@@ -166,12 +211,15 @@ class NotificationStreamIntegrationTest {
         auth.register(username, "TestPass123");
         long id = users.selectByUsername(username).getId();
         ids.add(id);
+        var credential = RefreshCredential.create();
+        sessions.create(credential, id, Instant.now().plusSeconds(3600));
+        credentials.put(id, credential);
         return id;
     }
 
     private String token(long id, Instant expires) {
         var claims = JwtClaimsSet.builder().subject(Long.toString(id)).issuedAt(Instant.now().minusSeconds(10))
-                .expiresAt(expires).claim("role", "USER").claim("authStatus", "UNVERIFIED").build();
+                .expiresAt(expires).claim("sid", credentials.get(id).sessionId()).claim("role", "USER").claim("authStatus", "UNVERIFIED").build();
         return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
     }
 

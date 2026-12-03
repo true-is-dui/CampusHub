@@ -34,7 +34,7 @@ public class VerificationController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "提交实名认证")
     public ApiResponse<VerificationSubmitResponse> submitVerification(
-            @AuthenticationPrincipal CurrentUserContext me,
+            @AuthenticationPrincipal(expression = "@currentUserIdentity.fromJwt(#this)") CurrentUserContext me,
             @Valid @ModelAttribute VerificationSubmitRequest request,
             @ValidImage @RequestPart MultipartFile verificationImage,
             HttpServletRequest httpRequest) {

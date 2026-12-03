@@ -119,7 +119,7 @@ class AuthSessionIntegrationTest {
     void signingFailureLeavesCredentialAvailableForRetry() {
         var credential = createSession();
         doThrow(new IllegalStateException("signing failed")).doCallRealMethod()
-                .when(accessTokens).generateToken(any(), any(), any());
+                .when(accessTokens).generateToken(any(), any(), any(), any());
         assertThatThrownBy(() -> auth.refresh(credential.value())).isInstanceOf(IllegalStateException.class);
         assertThat(auth.refresh(credential.value()).refreshToken()).isNotEqualTo(credential.value());
     }
@@ -130,7 +130,7 @@ class AuthSessionIntegrationTest {
         doAnswer(invocation -> {
             auth.logout(credential.value());
             return invocation.callRealMethod();
-        }).when(accessTokens).generateToken(any(), any(), any());
+        }).when(accessTokens).generateToken(any(), any(), any(), any());
         assertThatThrownBy(() -> auth.refresh(credential.value())).isInstanceOf(BusinessException.class)
                 .extracting(exception -> ((BusinessException) exception).getErrorCode())
                 .isEqualTo(ErrorCode.AUTHENTICATION_REQUIRED);

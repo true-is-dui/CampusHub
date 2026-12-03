@@ -3,6 +3,7 @@ if not current then return nil end
 if current ~= ARGV[1] then
     if redis.call('HEXISTS', KEYS[1], 'used:' .. ARGV[1]) == 1 then
         redis.call('DEL', KEYS[1])
+        return 'REVOKED'
     end
     return nil
 end
