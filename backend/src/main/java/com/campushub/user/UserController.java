@@ -1,9 +1,8 @@
 package com.campushub.user;
 
+import com.campushub.common.CurrentUserContext;
 import com.campushub.common.web.ApiResponse;
 import com.campushub.common.web.RequestIdFilter;
-import jakarta.servlet.http.HttpServletRequest;
-import com.campushub.common.CurrentUserContext;
 import com.campushub.evaluation.EvaluationService;
 import com.campushub.evaluation.dto.RatingSummary;
 import com.campushub.file.StoredFileContent;
@@ -12,11 +11,14 @@ import com.campushub.user.dto.UpdateProfileRequest;
 import com.campushub.user.dto.UserMeResponse;
 import com.campushub.user.dto.UserPublicProfile;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
@@ -27,9 +29,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
 
 /** 用户资料与头像接口；公开主页按需组合评价摘要。 */
 @Tag(name = "用户")
@@ -45,16 +45,22 @@ public class UserController {
     @GetMapping("/me")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询本人资料")
-    public ApiResponse<UserMeResponse> getCurrentUser(@CurrentUser CurrentUserContext me, HttpServletRequest httpRequest) {
-        return ApiResponse.ok(userService.getCurrentUser(me.getCurrentUserId()), RequestIdFilter.requestId(httpRequest));
+    public ApiResponse<UserMeResponse> getCurrentUser(
+            @CurrentUser CurrentUserContext me,
+            HttpServletRequest httpRequest) {
+        return ApiResponse.ok(
+                userService.getCurrentUser(me.getCurrentUserId()),
+                RequestIdFilter.requestId(httpRequest));
     }
 
     /** 编辑个人资料，支持部分更新和可选头像上传。 */
     @PutMapping(value = "/me/profile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "编辑个人资料")
-    public ApiResponse<Void> updateProfile(@CurrentUser CurrentUserContext me,
-                                           @Valid @ModelAttribute UpdateProfileRequest request, HttpServletRequest httpRequest) {
+    public ApiResponse<Void> updateProfile(
+            @CurrentUser CurrentUserContext me,
+            @Valid @ModelAttribute UpdateProfileRequest request,
+            HttpServletRequest httpRequest) {
         userService.updateProfile(me.getCurrentUserId(), request.getNickname(), request.getAvatar(),
                 request.getCollege(), request.getContact());
         return ApiResponse.ok(RequestIdFilter.requestId(httpRequest));
@@ -70,9 +76,9 @@ public class UserController {
             @Content(mediaType = "image/png",
                 schema = @Schema(type = "string", format = "binary"))
         })
-    public ResponseEntity<Resource> getAvatar(@PathVariable @jakarta.validation.constraints.Positive
-            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
-                    type = "string", pattern = "^[1-9][0-9]*$")) Long userId) {
+    public ResponseEntity<Resource> getAvatar(
+            @PathVariable @Positive
+            @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long userId) {
         StoredFileContent content = userService.loadAvatar(userId);
         return ResponseEntity.ok()
             .contentType(MediaType.parseMediaType(content.getMimeType()))
@@ -89,10 +95,10 @@ public class UserController {
     @GetMapping("/{userId}/profile")
     @Operation(summary = "查询公开资料")
     public ApiResponse<UserPublicProfile> publicProfile(
-            @PathVariable @jakarta.validation.constraints.Positive
-            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
-                    type = "string", pattern = "^[1-9][0-9]*$")) Long userId,
-            @RequestParam(required = false, defaultValue = "false") boolean includeRating, HttpServletRequest httpRequest) {
+            @PathVariable @Positive
+            @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long userId,
+            @RequestParam(required = false, defaultValue = "false") boolean includeRating,
+            HttpServletRequest httpRequest) {
         UserPublicProfile profile = userService.getPublicProfile(userId);
         if (includeRating) {
             RatingSummary ratingSummary = evaluationService.queryUserRatingSummary(userId);

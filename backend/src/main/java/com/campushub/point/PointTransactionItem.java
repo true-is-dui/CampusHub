@@ -9,7 +9,7 @@ import lombok.Getter;
 import java.time.LocalDateTime;
 
 /**
- * 积分流水列表项，对应 {@code api_design.yaml} 的 {@code PointTransactionItem}。
+ * 积分流水列表项。
  *
  * <p>不直接暴露实体；{@code type} 用 {@link PointTransactionType} 枚举（契约定义为 enum）。
  * {@code relatedPickupId} 对非代取流水（赠送/签到）为 null。

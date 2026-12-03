@@ -1,15 +1,15 @@
 package com.campushub.point;
 
-import com.campushub.common.web.ApiResponse;
-import com.campushub.common.web.RequestIdFilter;
-import jakarta.servlet.http.HttpServletRequest;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
+import com.campushub.common.web.ApiResponse;
+import com.campushub.common.web.RequestIdFilter;
 import com.campushub.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,7 +30,9 @@ public class PointController {
     @GetMapping("/me/point-balance")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询积分余额")
-    public ApiResponse<PointBalanceResponse> pointBalance(@CurrentUser CurrentUserContext me, HttpServletRequest httpRequest) {
+    public ApiResponse<PointBalanceResponse> pointBalance(
+            @CurrentUser CurrentUserContext me,
+            HttpServletRequest httpRequest) {
         long balance = pointService.getBalance(me.getCurrentUserId());
         return ApiResponse.ok(new PointBalanceResponse(balance), RequestIdFilter.requestId(httpRequest));
     }
@@ -39,8 +41,12 @@ public class PointController {
     @PostMapping("/me/check-in")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "每日签到")
-    public ApiResponse<CheckInResult> checkIn(@CurrentUser CurrentUserContext me, HttpServletRequest httpRequest) {
-        return ApiResponse.ok(pointService.checkIn(me.getCurrentUserId()), RequestIdFilter.requestId(httpRequest));
+    public ApiResponse<CheckInResult> checkIn(
+            @CurrentUser CurrentUserContext me,
+            HttpServletRequest httpRequest) {
+        return ApiResponse.ok(
+                pointService.checkIn(me.getCurrentUserId()),
+                RequestIdFilter.requestId(httpRequest));
     }
 
     /**
@@ -53,7 +59,10 @@ public class PointController {
     public ApiResponse<PageResult<PointTransactionItem>> pointTransactions(
             @CurrentUser CurrentUserContext me,
             @RequestParam(required = false) PointTransactionType type,
-            @Valid PageQuery pageQuery, HttpServletRequest httpRequest) {
-        return ApiResponse.ok(pointService.queryTransactions(me.getCurrentUserId(), type, pageQuery), RequestIdFilter.requestId(httpRequest));
+            @Valid PageQuery pageQuery,
+            HttpServletRequest httpRequest) {
+        return ApiResponse.ok(
+                pointService.queryTransactions(me.getCurrentUserId(), type, pageQuery),
+                RequestIdFilter.requestId(httpRequest));
     }
 }

@@ -13,9 +13,7 @@ import lombok.Getter;
 import java.time.LocalDateTime;
 
 /**
- * 代取服务通用展示摘要，对应 {@code api_design.yaml} 的 {@code PickupSummary}，
- * 用于「我的发布」「我的接单」列表。与大厅项 {@link PickupRequestSummary} 的差异：
- * 不含 publisher / acceptDeadline，含 completedAt。
+ * 我的发布和我的接单列表项。
  */
 @Getter
 @Builder

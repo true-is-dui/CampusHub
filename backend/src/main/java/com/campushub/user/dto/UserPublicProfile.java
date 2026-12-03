@@ -6,8 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
- * 用户公开主页，对应 {@code api_design.yaml} 的 {@code UserPublicProfile}
- * （{@code GET /users/{userId}/profile}，公开访问）。
+ * 用户公开资料及认证结果。
  *
  * <p>只暴露公开资料（昵称/学院/联系方式）+ 可选评价摘要，绝不含学号、真实姓名、认证材料等
  * 隐私字段（FR-UM-03）。{@code ratingSummary} 仅当查询参数 {@code includeRating=true} 时填充，

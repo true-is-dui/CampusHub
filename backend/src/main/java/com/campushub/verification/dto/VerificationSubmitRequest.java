@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
- * 提交实名认证请求的文本字段，对应 {@code api_design.yaml} 的 {@code VerificationSubmitRequest}。
+ * 实名认证申请的文本字段，认证图片由 Controller 单独接收。
  *
  * <p>仅承载文本字段并做声明式格式校验；认证材料图片作为独立 {@code @RequestPart} 接收，
  * 不放进本 DTO。学号/姓名为必填，约束逐字对齐契约。

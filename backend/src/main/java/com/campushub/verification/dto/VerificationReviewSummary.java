@@ -9,7 +9,9 @@ import lombok.Getter;
 
 import java.time.LocalDateTime;
 
-/** 管理员审核列表项，对应 api_design.yaml 的 VerificationReviewSummary。 */
+/**
+ * 管理员审核列表项。
+ */
 @Getter
 @Builder
 @Schema(requiredProperties = {"id", "userId", "username", "nickname", "studentId", "realName", "status", "rejectReason", "reviewerId", "createdAt", "reviewedAt"})

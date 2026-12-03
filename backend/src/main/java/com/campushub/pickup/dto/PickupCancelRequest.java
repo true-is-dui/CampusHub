@@ -4,7 +4,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
- * 取消代取服务的可选请求体，对应 {@code api_design.yaml} 的 {@code ReasonRequest}。
+ * 取消代取时可选提交的原因说明。
  *
  * <p>取消接口 requestBody 整体可省略（Controller 以 {@code @RequestBody(required=false)}
  * 接收）；若提供 body，则 reason 为发布方主动取消的补充说明，落到

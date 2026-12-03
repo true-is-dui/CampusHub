@@ -6,10 +6,9 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
- * 用户以某一业务角色（发布方 / 接单方）收到的评价统计，对应 {@code api_design.yaml} 的
- * {@code RatingRoleSummary}。
+ * 用户作为发布方或接单方收到的评价统计。
  *
- * <p>动态聚合计算、不缓存（DB 设计 §5.1：好评率统一从 evaluations 实时聚合）。
+ * <p>从 evaluations 实时聚合计算。
  * {@code positiveRate} = 好评数 / 评价总数；总数为 0 时由聚合方返回 0.0。
  */
 @Getter

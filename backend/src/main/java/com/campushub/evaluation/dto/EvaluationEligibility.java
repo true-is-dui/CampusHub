@@ -8,7 +8,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
- * 评价资格，对应 {@code api_design.yaml} 的 {@code EvaluationEligibility}。
+ * 当前用户对指定代取的评价资格。
  *
  * <p>供前端决定是否展示评价入口；仅作展示辅助，提交评价时后端仍重新校验。
  * 可评价时 {@code canEvaluate=true}、{@code reviewee} 为被评价人公开摘要、{@code reason} 为空；

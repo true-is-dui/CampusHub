@@ -5,8 +5,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 未读通知数量响应，对应 {@code api_design.yaml} 中 {@code GET /users/me/notifications/unread-count}
- * 的 {@code { unreadCount }} 结构。
+ * 当前用户的未读通知数量。
  */
 @Getter
 @RequiredArgsConstructor

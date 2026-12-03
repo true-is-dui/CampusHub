@@ -20,8 +20,8 @@ import java.util.List;
  * {@code applyPointChange} 经 REQUIRED 并入），保证「余额与流水」一致。
  *
  * <p><b>用户表读写收口 {@link UserService}（owner service）</b>：本类不注入 {@code UserMapper}，
- * 余额条件更新、签到去重、余额不足判定均在 {@code UserService.applyPointChange} 内（CLAUDE.md
- * 第四批准则「用户表读取/变更经 owner service」）。本类只持 {@link PointTransactionMapper}
+ * 余额条件更新、签到去重、余额不足判定均在 {@code UserService.applyPointChange} 内。
+ * 本类持有 {@link PointTransactionMapper}
  * （积分流水是本模块自有表）。
  */
 @Service

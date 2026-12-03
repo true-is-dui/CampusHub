@@ -15,8 +15,7 @@ import lombok.Getter;
 import java.time.LocalDateTime;
 
 /**
- * 代取大厅公开列表项，对应 {@code api_design.yaml} 的 {@code PickupRequestSummary}。
- * 物品说明为预览（preview），不含取件/完成凭证等敏感字段。
+ * 代取大厅列表项。
  */
 @Getter
 @Builder

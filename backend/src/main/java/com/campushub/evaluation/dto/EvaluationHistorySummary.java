@@ -12,10 +12,9 @@ import lombok.Getter;
 import java.time.LocalDateTime;
 
 /**
- * 用户收到的历史评价列表项，对应 {@code api_design.yaml} 的 {@code EvaluationHistorySummary}。
+ * 用户收到的历史评价列表项。
  *
- * <p>公开信誉展示项：只暴露被评价角色、评分等级、内容预览与时间，不暴露评价者身份与
- * 完整内容（评价详情接口有意不做，见 backend/CLAUDE.md 第四批决策）。
+ * <p>公开展示评价编号、被评价角色、评分等级、内容预览与时间。
  */
 @Getter
 @Builder

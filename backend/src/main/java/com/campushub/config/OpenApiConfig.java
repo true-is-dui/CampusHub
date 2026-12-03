@@ -5,6 +5,7 @@ import com.campushub.common.web.ErrorResponse;
 import com.campushub.common.web.RequestIdFilter;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.core.converter.AnnotatedType;
+import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
@@ -17,6 +18,7 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springdoc.core.customizers.PropertyCustomizer;
 import java.util.List;
 import java.util.Set;
 import org.springframework.context.annotation.Bean;
@@ -93,10 +95,17 @@ public class OpenApiConfig {
     }
 
     @Bean
+    PropertyCustomizer voidPropertySchema() {
+        return (schema, type) -> {
+            var javaType = Json.mapper().constructType(type.getType());
+            return javaType.hasRawClass(Void.class)
+                    ? new Schema<>().types(Set.of("null")).description("该操作无业务数据") : schema;
+        };
+    }
+
+    @Bean
     OpenApiCustomizer schemaNullability() {
         return api -> {
-            api.getComponents().getSchemas().get("ApiResponseVoid").getProperties()
-                    .put("data", new Schema<>().types(Set.of("null")).description("该操作无业务数据"));
             for (Schema<?> model : api.getComponents().getSchemas().values()) {
                 if (model.getProperties() == null) continue;
                 model.getProperties().replaceAll((name, property) -> {

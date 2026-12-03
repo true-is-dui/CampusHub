@@ -23,13 +23,8 @@ import org.springframework.util.StringUtils;
 import java.util.UUID;
 
 /**
- * 本地文件存储实现。
- *
- * <p>实现顺序为：图片校验（{@link ImageValidator}）-> 保存磁盘文件 -> 写入 stored_files
- * 元数据。元数据插入失败或外层事务回滚时，删除本次新建的磁盘文件。
- *
- * <p>本类只负责存储编排与路径/哈希等技术细节；「是否合法图片」的判断委托给
- * {@link ImageValidator}，保持职责单一。
+ * 保存已通过入口校验的图片及其元数据。
+ * 元数据插入失败或外层事务回滚时，删除本次新建的磁盘文件。
  */
 @Service
 @RequiredArgsConstructor

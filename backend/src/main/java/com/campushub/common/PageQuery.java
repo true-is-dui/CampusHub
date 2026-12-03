@@ -8,9 +8,7 @@ import org.springdoc.core.annotations.ParameterObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * 分页查询参数，绑定接口的 {@code page} / {@code pageSize} 查询参数。
- * 取值约束与 {@code api_design.yaml} 的 {@code parameters.Page} /
- * {@code parameters.PageSize} 一致：page 从 1 起，pageSize 默认 20、上限 50。
+ * 分页查询参数，页码从 1 开始，每页默认 20 条、最多 50 条。
  *
  * <p>用普通可变 POJO（Lombok {@code @Data} 生成 getter/setter）以便 Spring MVC
  * 按查询参数名反射注入；字段初始值即为契约默认值，调用方不传时生效。

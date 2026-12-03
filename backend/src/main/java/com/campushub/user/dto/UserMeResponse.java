@@ -9,7 +9,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
- * 当前用户信息响应，对应 {@code api_design.yaml} 的 {@code UserMe}。
+ * 当前用户本人的资料。
  *
  * <p>由 {@code UserService} 读库后组装：学号以脱敏形式（{@code studentIdMasked}）
  * 返回而非明文；未认证时学号、真实姓名相关字段为 null。设计为不可变对象，

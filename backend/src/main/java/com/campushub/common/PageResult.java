@@ -7,8 +7,7 @@ import lombok.Getter;
 import java.util.List;
 
 /**
- * 分页结果体，字段与 {@code api_design.yaml} 的 {@code PageResult} 契约一致：
- * {@code total} / {@code page} / {@code pageSize} / {@code list}。
+ * 分页结果，包含总数、页码、每页条数和数据列表。
  *
  * <p>注意字段名是 {@code list}，与 MyBatis Plus {@code IPage} 内部的
  * {@code records} 不同；本类负责把框架分页对象转换为对外契约形状，

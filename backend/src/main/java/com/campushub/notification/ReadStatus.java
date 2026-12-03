@@ -1,7 +1,7 @@
 package com.campushub.notification;
 
 /**
- * 通知读状态，对应 {@code api_design.yaml} 中 {@code NotificationItem.readStatus} 的枚举值。
+ * 通知的已读状态。
  *
  * <p>仅用于 API 响应 VO：数据库与实体（{@link com.campushub.notification.NotificationRecord#getIsRead()}）
  * 用 {@code Boolean read}（is_read 列）存储已读状态，没有对应的领域枚举列，故本枚举归在

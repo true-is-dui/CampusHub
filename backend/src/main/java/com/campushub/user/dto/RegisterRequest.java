@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
- * 注册请求体，对应 {@code api_design.yaml} 的 {@code RegisterRequest}。
+ * 注册账号和密码。
  *
  * <p>字段约束逐字映射契约：用户名 3-30 位、仅字母数字下划线；密码 8-32 位、
  * 至少含字母和数字，允许 {@code _@#$%^&*.-} 等常见符号。校验注解由 Controller

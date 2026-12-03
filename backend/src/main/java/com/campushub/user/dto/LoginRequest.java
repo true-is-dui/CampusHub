@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 /**
- * 登录请求体，对应 {@code api_design.yaml} 的 {@code LoginRequest}。
+ * 登录账号和密码。
  *
  * <p>登录只校验"是否填写"，不复用注册的长度/字符集格式校验：登录的职责是核对
  * 凭证对不对，而非凭证是否合规；格式不符的输入按"用户名或密码错误"处理即可，

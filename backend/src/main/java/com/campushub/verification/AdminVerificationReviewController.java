@@ -1,21 +1,23 @@
 package com.campushub.verification;
 
-import com.campushub.common.web.ApiResponse;
-import com.campushub.common.web.RequestIdFilter;
-import jakarta.servlet.http.HttpServletRequest;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
+import com.campushub.common.web.ApiResponse;
+import com.campushub.common.web.RequestIdFilter;
 import com.campushub.file.StoredFileContent;
 import com.campushub.security.CurrentUser;
 import com.campushub.verification.dto.AdminHandleRequest;
 import com.campushub.verification.dto.VerificationReviewSummary;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
@@ -45,18 +47,22 @@ public class AdminVerificationReviewController {
     public ApiResponse<PageResult<VerificationReviewSummary>> queryReviews(
             @CurrentUser CurrentUserContext admin,
             @RequestParam(required = false) ReviewStatus status,
-            @Valid PageQuery pageQuery, HttpServletRequest httpRequest) {
-        return ApiResponse.ok(verificationReviewService.queryReviews(admin, status, pageQuery), RequestIdFilter.requestId(httpRequest));
+            @Valid PageQuery pageQuery,
+            HttpServletRequest httpRequest) {
+        return ApiResponse.ok(
+                verificationReviewService.queryReviews(admin, status, pageQuery),
+                RequestIdFilter.requestId(httpRequest));
     }
 
     @PostMapping("/{reviewId}/handle")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "审核实名认证")
-    public ApiResponse<Void> handleReview(@CurrentUser CurrentUserContext admin,
-                                          @PathVariable @jakarta.validation.constraints.Positive
-            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
-                    type = "string", pattern = "^[1-9][0-9]*$")) Long reviewId,
-                                          @Valid @RequestBody AdminHandleRequest request, HttpServletRequest httpRequest) {
+    public ApiResponse<Void> handleReview(
+            @CurrentUser CurrentUserContext admin,
+            @PathVariable @Positive
+            @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long reviewId,
+            @Valid @RequestBody AdminHandleRequest request,
+            HttpServletRequest httpRequest) {
         verificationReviewService.handleReview(admin, reviewId, request);
         return ApiResponse.ok(RequestIdFilter.requestId(httpRequest));
     }
@@ -71,10 +77,10 @@ public class AdminVerificationReviewController {
             @Content(mediaType = "image/png",
                 schema = @Schema(type = "string", format = "binary"))
         })
-    public ResponseEntity<Resource> getReviewImage(@CurrentUser CurrentUserContext admin,
-                                                   @PathVariable @jakarta.validation.constraints.Positive
-            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
-                    type = "string", pattern = "^[1-9][0-9]*$")) Long reviewId) {
+    public ResponseEntity<Resource> getReviewImage(
+            @CurrentUser CurrentUserContext admin,
+            @PathVariable @Positive
+            @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long reviewId) {
         StoredFileContent content = verificationReviewService.loadReviewImage(admin, reviewId);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(content.getMimeType()))

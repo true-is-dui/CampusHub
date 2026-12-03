@@ -10,7 +10,7 @@ import lombok.Getter;
 import java.time.LocalDateTime;
 
 /**
- * 站内通知列表项，对应 {@code api_design.yaml} 的 {@code NotificationItem}。
+ * 站内通知列表项。
  *
  * <p>不直接暴露实体：实体用 {@code Boolean read}，本 VO 按契约输出
  * {@code readStatus}（UNREAD/READ）。{@code businessType} 按契约用 {@link BusinessType}

@@ -1,16 +1,19 @@
 package com.campushub.notification;
 
-import com.campushub.common.web.ApiResponse;
-import com.campushub.common.web.RequestIdFilter;
-import jakarta.servlet.http.HttpServletRequest;
 import com.campushub.common.CurrentUserContext;
 import com.campushub.common.PageQuery;
 import com.campushub.common.PageResult;
+import com.campushub.common.web.ApiResponse;
+import com.campushub.common.web.RequestIdFilter;
 import com.campushub.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,15 +37,20 @@ public class NotificationController {
     @Operation(summary = "查询本人通知")
     public ApiResponse<PageResult<NotificationItem>> myNotifications(
             @CurrentUser CurrentUserContext me,
-            @Valid PageQuery pageQuery, HttpServletRequest httpRequest) {
-        return ApiResponse.ok(notificationService.queryMyNotices(me.getCurrentUserId(), pageQuery), RequestIdFilter.requestId(httpRequest));
+            @Valid PageQuery pageQuery,
+            HttpServletRequest httpRequest) {
+        return ApiResponse.ok(
+                notificationService.queryMyNotices(me.getCurrentUserId(), pageQuery),
+                RequestIdFilter.requestId(httpRequest));
     }
 
     /** 查询当前用户的未读通知数量（供前端低频轮询）。 */
     @GetMapping("/me/notifications/unread-count")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询未读通知数量")
-    public ApiResponse<UnreadCountResponse> unreadCount(@CurrentUser CurrentUserContext me, HttpServletRequest httpRequest) {
+    public ApiResponse<UnreadCountResponse> unreadCount(
+            @CurrentUser CurrentUserContext me,
+            HttpServletRequest httpRequest) {
         long count = notificationService.countUnread(me.getCurrentUserId());
         return ApiResponse.ok(new UnreadCountResponse(count), RequestIdFilter.requestId(httpRequest));
     }
@@ -51,10 +59,11 @@ public class NotificationController {
     @PostMapping("/me/notifications/{notificationId}/read")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "标记指定通知已读")
-    public ApiResponse<Void> markNotificationRead(@CurrentUser CurrentUserContext me,
-                                                  @PathVariable @jakarta.validation.constraints.Positive
-            @io.swagger.v3.oas.annotations.Parameter(schema = @io.swagger.v3.oas.annotations.media.Schema(
-                    type = "string", pattern = "^[1-9][0-9]*$")) Long notificationId, HttpServletRequest httpRequest) {
+    public ApiResponse<Void> markNotificationRead(
+            @CurrentUser CurrentUserContext me,
+            @PathVariable @Positive
+            @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long notificationId,
+            HttpServletRequest httpRequest) {
         notificationService.markRead(notificationId, me.getCurrentUserId());
         return ApiResponse.ok(RequestIdFilter.requestId(httpRequest));
     }
