@@ -14,6 +14,8 @@ if [[ ! "$MYSQL_PASSWORD" =~ ^[a-fA-F0-9]{64}$ ]]; then
   exit 1
 fi
 
+docker network inspect shared-mysql >/dev/null
+
 mysql_root() {
   docker exec -i "$MYSQL_CONTAINER" sh -c \
     'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot --batch --skip-column-names'
@@ -42,12 +44,4 @@ for sql in mysql/init/01-schema.sql mysql/init/02-data-test.sql; do
     mysql -ucampushub campushub < "$sql"
 done
 
-# 仅为共享 MySQL 增加 CampusHub 专用网络连接，不重建或重启原容器。
-if ! docker network inspect campushub-data >/dev/null 2>&1; then
-  docker network create campushub-data >/dev/null
-fi
-if ! docker network inspect -f '{{range .Containers}}{{println .Name}}{{end}}' campushub-data \
-    | grep -Fxq "$MYSQL_CONTAINER"; then
-  docker network connect --alias campushub-mysql campushub-data "$MYSQL_CONTAINER"
-fi
 echo 'CampusHub database and demo data initialized.'
