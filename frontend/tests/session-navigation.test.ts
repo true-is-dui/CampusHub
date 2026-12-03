@@ -17,7 +17,9 @@ vi.mock('../src/api/user', () => ({ getMe: vi.fn(), getUserAvatar: vi.fn().mockR
 vi.mock('../src/api/points', () => ({ getPointBalance: vi.fn(), getPointTransactions: vi.fn(), checkIn: vi.fn() }))
 vi.mock('../src/api/notification', () => ({ getUnreadCount: vi.fn().mockResolvedValue({ unreadCount: 0 }) }))
 vi.mock('../src/views/notification/NotificationList.vue', () => ({ default: { template: '<div class="private-notifications">通知内容</div>' } }))
-vi.mock('../src/views/auth/AuthDialog.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('../src/views/auth/AuthDialog.vue', () => ({ default: {
+  props: ['modelValue'], template: '<div v-if="modelValue" class="login-dialog" />'
+} }))
 
 let screen: VueWrapper | undefined
 let stopListening: (() => void) | undefined
@@ -58,6 +60,17 @@ async function openPoints() {
   expect(screen.text()).toContain('transaction:101')
   return screen
 }
+
+it('closes an existing login dialog when another tab establishes the user profile', async () => {
+  const view = await openPoints()
+  await view.get('.logout-action').trigger('click')
+  await flushPromises()
+  expect(view.find('.login-dialog').exists()).toBe(true)
+  remoteSession('login:b')
+  await flushPromises()
+  expect(useUserStore().userInfo?.userId).toBe('2')
+  expect(view.find('.login-dialog').exists()).toBe(false)
+})
 
 function remoteSession(value: string) {
   localStorage.setItem('campushub.session', value)

@@ -296,8 +296,12 @@ watch(() => userStore.userInfo?.userId, () => {
 })
 
 watch(
-  () => [route.path, route.query.auth, userStore.isLoggedIn],
+  () => [route.path, route.query.auth, userStore.isLoggedIn, userStore.userInfo?.userId],
   () => {
+    if (userStore.isLoggedIn && userStore.userInfo && authDialogVisible.value) {
+      authLoginSucceeded.value = true
+      authDialogVisible.value = false
+    }
     if (userStore.isLoggedIn || route.path !== '/hall') return
     if (route.query.auth === 'login' || route.query.auth === 'register') {
       authDialogMode.value = route.query.auth
