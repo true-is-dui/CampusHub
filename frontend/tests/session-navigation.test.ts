@@ -117,3 +117,4 @@ it('keeps the page and shows check-in success when only the access token changes
   expect(store.sessionVersion).toBe(revision)
   expect(alert).toHaveBeenCalledOnce()
 })
+vi.mock('../src/api/notification-stream', () => ({ subscribeNotifications: vi.fn(() => vi.fn()) }))

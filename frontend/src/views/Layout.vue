@@ -175,11 +175,11 @@ import { showErrorMessage } from '../utils/message'
 import type { Schema } from '@/api/types'
 import type { TagProps, MenuInstance } from 'element-plus'
 import { ApiError } from '@/api/error'
-import { ref, computed, nextTick, onMounted, onUnmounted, watch, provide } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/store/user'
-import { getUnreadCount } from '@/api/notification'
+import { useNotificationStore } from '@/store/notification'
 import { storeToRefs } from 'pinia'
 import NotificationList from '@/views/notification/NotificationList.vue'
 import AuthDialog from '@/views/auth/AuthDialog.vue'
@@ -191,7 +191,12 @@ const router = useRouter()
 const userStore = useUserStore()
 const canRenderRoute = computed(() => !route.meta?.auth
     || (userStore.isLoggedIn && !!userStore.userInfo && (!route.meta.admin || userStore.isAdmin)))
-const unreadCount = ref(0)
+const notificationStore = useNotificationStore()
+const { unreadCount } = storeToRefs(notificationStore)
+watch(() => [userStore.token, userStore.sessionVersion], () => {
+  notificationStore.stop()
+  if (userStore.isLoggedIn) notificationStore.connect()
+}, { immediate: true })
 const userPopoverVisible = ref(false)
 const notificationDrawerVisible = ref(false)
 const authDialogVisible = ref(false)
@@ -199,7 +204,6 @@ const authDialogMode = ref<'login' | 'register'>('login')
 const authLoginSucceeded = ref(false)
 const { checkedIn, checkInStatusLoaded, checkInLoading } = storeToRefs(userStore)
 const navMenuRef = ref<MenuInstance>()
-let pollTimer: ReturnType<typeof setInterval> | null = null
 let userPopoverTimer: ReturnType<typeof setTimeout> | null = null
 const POINT_STATUS_UPDATED_EVENT = 'campushub:point-status-updated'
 const MY_PICKUPS_RETURN_STATE_KEY = 'campushub:my-pickups:return-state'
@@ -290,8 +294,6 @@ watch(() => userStore.sessionVersion, () => {
 // 监听用户 ID 变化，自动触发 Store 加载头像
 watch(() => userStore.userInfo?.userId, () => {
   userStore.loadAvatar()
-  unreadCount.value = 0
-  fetchUnreadCount()
   loadCheckInStatus()
 })
 
@@ -332,28 +334,8 @@ watch(authDialogVisible, (visible) => {
   router.replace({ path: '/hall', query })
 })
 
-async function fetchUnreadCount() {
-  const session = userStore.sessionVersion
-  if (!userStore.isLoggedIn) {
-    unreadCount.value = 0
-    return
-  }
-  try {
-    const res = await getUnreadCount()
-    if (session === userStore.sessionVersion) unreadCount.value = res?.unreadCount || 0
-  } catch {
-    // ignore
-  }
-}
-
-// 将 fetchUnreadCount 提供给子组件，以便标记已读后立即刷新
-provide('refreshUnreadCount', fetchUnreadCount)
-
 function toggleNotificationDrawer() {
   notificationDrawerVisible.value = !notificationDrawerVisible.value
-  if (notificationDrawerVisible.value) {
-    fetchUnreadCount()
-  }
 }
 
 function closeNotificationDrawer() {
@@ -470,22 +452,17 @@ function scheduleHideUserPopover() {
 }
 
 onMounted(() => {
-  fetchUnreadCount()
   loadCheckInStatus()
   window.addEventListener(POINT_STATUS_UPDATED_EVENT, handlePointStatusUpdated)
   // 若用户信息已存在，立即从 Store 加载头像
   if (userStore.userInfo?.userId) {
     userStore.loadAvatar()
   }
-  pollTimer = setInterval(fetchUnreadCount, 30000)
 })
 
 onUnmounted(() => {
   window.removeEventListener(POINT_STATUS_UPDATED_EVENT, handlePointStatusUpdated)
-  if (pollTimer) {
-    clearInterval(pollTimer)
-    pollTimer = null
-  }
+  notificationStore.stop()
   if (userPopoverTimer) {
     clearTimeout(userPopoverTimer)
     userPopoverTimer = null

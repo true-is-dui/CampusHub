@@ -3,9 +3,9 @@
     <div class="notification-toolbar">
       <div>
         <div class="notification-heading">消息通知</div>
-        <div class="notification-subtitle">{{ pagination.total }} 条通知</div>
+        <div class="notification-subtitle">{{ feed.total }} 条通知{{ feed.connected ? '' : ' · 正在连接' }}</div>
       </div>
-      <el-button :loading="loading" circle @click="loadNotifications" aria-label="刷新消息通知">
+      <el-button :loading="loading" circle @click="refreshNotifications" aria-label="刷新消息通知">
         <el-icon><Refresh /></el-icon>
       </el-button>
     </div>
@@ -42,11 +42,10 @@
       <el-pagination
           v-model:current-page="pagination.page"
           v-model:page-size="pagination.pageSize"
-          :total="pagination.total"
+          :total="feed.total"
           :pager-count="5"
           small
           layout="prev, pager, next"
-          @current-change="loadNotifications"
       />
     </div>
   </div>
@@ -55,19 +54,24 @@
 <script setup lang="ts">
 import type { Schema } from '@/api/types'
 
-import { ref, reactive, onMounted, inject } from 'vue'
+import { ref, reactive, computed, watch, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getNotifications, markRead } from '@/api/notification'
+import { useNotificationStore } from '@/store/notification'
+import { useUserStore } from '@/store/user'
 
 const emit = defineEmits(['navigate'])
 const router = useRouter()
 const loading = ref(false)
-const notifications = ref<Schema<'NotificationItem'>[]>([])
+const feed = useNotificationStore()
+const user = useUserStore()
+const history = ref<Schema<'NotificationItem'>[]>([])
+const notifications = computed(() => pagination.page === 1 ? feed.list : history.value)
+let requestVersion = 0
 
 const pagination = reactive({
   page: 1,
-  pageSize: 10,
-  total: 0
+  pageSize: 10
 })
 
 const typeLabelMap = {
@@ -94,31 +98,36 @@ function formatTime(dateStr: string | null | undefined) {
 }
 
 async function loadNotifications() {
+  const request = ++requestVersion
+  const session = user.sessionVersion
+  if (pagination.page === 1 || !user.isLoggedIn) {
+    history.value = []
+    loading.value = false
+    return
+  }
   loading.value = true
   try {
     const res = await getNotifications({
       page: pagination.page,
       pageSize: pagination.pageSize
     })
-    notifications.value = res?.list || []
-    pagination.total = res?.total || 0
+    if (request === requestVersion && session === user.sessionVersion) history.value = res.list
   } catch {
     // error handled by interceptor
   } finally {
-    loading.value = false
+    if (request === requestVersion) loading.value = false
   }
 }
 
-// 注入 Layout 提供的刷新未读数方法
-const refreshUnreadCount = inject<() => Promise<void> | void>('refreshUnreadCount')
+function refreshNotifications() {
+  feed.connect()
+}
 
 async function handleRead(item: Schema<'NotificationItem'>) {
   if (item.readStatus === 'UNREAD') {
     try {
       await markRead(item.notificationId)
       item.readStatus = 'READ'
-      // 立即刷新全局未读数
-      if (refreshUnreadCount) refreshUnreadCount()
     } catch {
       // ignore
     }
@@ -147,9 +156,8 @@ async function handleRead(item: Schema<'NotificationItem'>) {
   }
 }
 
-onMounted(() => {
-  loadNotifications()
-})
+watch(() => [pagination.page, feed.revision], loadNotifications, { immediate: true })
+onUnmounted(() => { requestVersion++ })
 </script>
 
 <style scoped>
