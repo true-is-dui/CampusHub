@@ -1,11 +1,11 @@
-package com.campushub.common;
+package com.campushub.common.page;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.Data;
 import org.springdoc.core.annotations.ParameterObject;
-import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * 分页查询参数，页码从 1 开始，每页默认 20 条、最多 50 条。

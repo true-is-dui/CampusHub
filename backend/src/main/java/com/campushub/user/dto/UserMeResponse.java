@@ -1,10 +1,10 @@
 package com.campushub.user.dto;
 
+import com.campushub.user.enums.AuthStatus;
+import com.campushub.user.enums.UserRole;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
-import com.campushub.user.enums.AuthStatus;
-import com.campushub.user.enums.UserRole;
 import lombok.Builder;
 import lombok.Getter;
 

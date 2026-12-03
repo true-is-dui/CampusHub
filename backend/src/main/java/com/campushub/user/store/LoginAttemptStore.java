@@ -1,7 +1,7 @@
 package com.campushub.user.store;
 
-import com.campushub.common.error.BusinessException;
 import com.campushub.common.enums.ErrorCode;
+import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.LoginRateLimitException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

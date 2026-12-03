@@ -1,7 +1,7 @@
 package com.campushub.evaluation.validation;
 
-import com.campushub.evaluation.enums.RatingLevel;
 import com.campushub.evaluation.dto.EvaluationCreateRequest;
+import com.campushub.evaluation.enums.RatingLevel;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import org.springframework.util.StringUtils;

@@ -5,6 +5,7 @@ import com.campushub.config.JwtProperties;
 import com.campushub.user.enums.AuthStatus;
 import com.campushub.user.enums.UserRole;
 import com.campushub.user.service.AccessTokenService;
+import com.campushub.user.service.impl.AccessTokenServiceImpl;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -41,7 +42,7 @@ class AccessTokenTest {
         return configuration.jwtDecoder(configuration.jwtSigningKey(properties()));
     }
     private AccessTokenService issuer() {
-        return new AccessTokenService(configuration.jwtEncoder(
+        return new AccessTokenServiceImpl(configuration.jwtEncoder(
                 configuration.jwtSigningKey(properties())), properties());
     }
 

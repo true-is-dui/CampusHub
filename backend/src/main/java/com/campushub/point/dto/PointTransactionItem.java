@@ -1,7 +1,7 @@
 package com.campushub.point.dto;
 
-import com.campushub.point.enums.PointTransactionType;
 import com.campushub.point.entity.PointTransaction;
+import com.campushub.point.enums.PointTransactionType;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;

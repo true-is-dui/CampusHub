@@ -1,13 +1,12 @@
 package com.campushub.verification.dto;
 
+import com.campushub.verification.enums.ReviewStatus;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
-import com.campushub.verification.enums.ReviewStatus;
+import java.time.LocalDateTime;
 import lombok.Builder;
 import lombok.Getter;
-
-import java.time.LocalDateTime;
 
 /**
  * 管理员审核列表项。

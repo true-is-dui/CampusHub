@@ -1,8 +1,8 @@
 package com.campushub.pickup.dto;
 
-import io.swagger.v3.oas.annotations.media.Schema;
 import com.campushub.pickup.enums.PickupCancelReason;
 import com.campushub.pickup.enums.PickupStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Getter;
 

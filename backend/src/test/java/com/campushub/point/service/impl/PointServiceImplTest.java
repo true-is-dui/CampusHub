@@ -1,14 +1,14 @@
 package com.campushub.point.service.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.campushub.common.PageQuery;
-import com.campushub.common.PageResult;
-import com.campushub.common.error.BusinessException;
 import com.campushub.common.enums.ErrorCode;
-import com.campushub.point.enums.PointTransactionType;
+import com.campushub.common.error.BusinessException;
+import com.campushub.common.page.PageQuery;
+import com.campushub.common.page.PageResult;
 import com.campushub.point.dto.CheckInResult;
 import com.campushub.point.dto.PointTransactionItem;
 import com.campushub.point.entity.PointTransaction;
+import com.campushub.point.enums.PointTransactionType;
 import com.campushub.point.mapper.PointTransactionMapper;
 import com.campushub.point.service.PointService;
 import com.campushub.user.service.UserService;

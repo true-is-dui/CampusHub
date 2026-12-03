@@ -1,11 +1,8 @@
 package com.campushub.pickup.service;
 
-import com.campushub.common.PageQuery;
-import com.campushub.common.PageResult;
+import com.campushub.common.page.PageQuery;
+import com.campushub.common.page.PageResult;
 import com.campushub.file.dto.StoredFileContent;
-import com.campushub.pickup.enums.Campus;
-import com.campushub.pickup.enums.PickupStatus;
-import com.campushub.pickup.enums.RewardType;
 import com.campushub.pickup.dto.CompletionConfirmResult;
 import com.campushub.pickup.dto.PickupAcceptResult;
 import com.campushub.pickup.dto.PickupCancelResult;
@@ -16,6 +13,9 @@ import com.campushub.pickup.dto.PickupRequestDetail;
 import com.campushub.pickup.dto.PickupRequestSummary;
 import com.campushub.pickup.dto.PickupSummary;
 import com.campushub.pickup.entity.PickupRequest;
+import com.campushub.pickup.enums.Campus;
+import com.campushub.pickup.enums.PickupStatus;
+import com.campushub.pickup.enums.RewardType;
 import com.campushub.point.service.PointService;
 import org.springframework.web.multipart.MultipartFile;
 

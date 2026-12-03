@@ -1,12 +1,9 @@
 package com.campushub.user;
 
-import com.campushub.user.enums.AuthStatus;
-import com.campushub.user.enums.UserRole;
-
-import com.campushub.common.PageResult;
+import com.campushub.common.page.PageResult;
+import com.campushub.pickup.dto.PickupSummary;
 import com.campushub.pickup.enums.PickupParticipantRole;
 import com.campushub.pickup.enums.PickupStatus;
-import com.campushub.pickup.dto.PickupSummary;
 import com.campushub.pickup.service.PickupService;
 import com.campushub.security.CurrentUserContext;
 import com.campushub.user.controller.AuthController;
@@ -14,6 +11,8 @@ import com.campushub.user.controller.UserController;
 import com.campushub.user.dto.LoginSession;
 import com.campushub.user.dto.UserMeResponse;
 import com.campushub.user.dto.UserPublicProfile;
+import com.campushub.user.enums.AuthStatus;
+import com.campushub.user.enums.UserRole;
 import com.campushub.user.service.AuthService;
 import com.campushub.user.service.UserService;
 import com.campushub.verification.service.VerificationReviewService;

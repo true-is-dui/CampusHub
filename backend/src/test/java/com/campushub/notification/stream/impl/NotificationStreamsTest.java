@@ -1,7 +1,7 @@
-package com.campushub.notification.stream;
+package com.campushub.notification.stream.impl;
 
-import com.campushub.common.error.BusinessException;
 import com.campushub.common.enums.ErrorCode;
+import com.campushub.common.error.BusinessException;
 import com.campushub.notification.dto.NotificationUpdate;
 import com.campushub.notification.event.NotificationChanged;
 import com.campushub.notification.service.NotificationService;
@@ -32,8 +32,8 @@ class NotificationStreamsTest {
         when(auth.requireActiveSession(anyString(), anyLong())).thenReturn(Instant.now().plusSeconds(60));
     }
 
-    private NotificationStreams streams(java.util.concurrent.Executor dispatcher, java.util.concurrent.Executor sender) {
-        return new NotificationStreams(notifications, auth, dispatcher, sender) {
+    private NotificationStreamsImpl streams(java.util.concurrent.Executor dispatcher, java.util.concurrent.Executor sender) {
+        return new NotificationStreamsImpl(notifications, auth, dispatcher, sender) {
             @Override SseEmitter createEmitter(long timeout) {
                 assertThat(timeout).isBetween(1L, 60_000L);
                 var emitter = mock(SseEmitter.class);

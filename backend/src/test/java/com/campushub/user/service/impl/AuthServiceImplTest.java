@@ -1,15 +1,15 @@
 package com.campushub.user.service.impl;
 
-import com.campushub.common.error.BusinessException;
 import com.campushub.common.enums.ErrorCode;
+import com.campushub.common.error.BusinessException;
 import com.campushub.config.JwtProperties;
 import com.campushub.config.SessionProperties;
 import com.campushub.notification.enums.NotificationType;
 import com.campushub.notification.service.NotificationService;
 import com.campushub.security.UserPrincipal;
+import com.campushub.user.entity.User;
 import com.campushub.user.enums.AuthStatus;
 import com.campushub.user.enums.UserRole;
-import com.campushub.user.entity.User;
 import com.campushub.user.mapper.UserMapper;
 import com.campushub.user.service.AccessTokenService;
 import com.campushub.user.session.SessionTokens;

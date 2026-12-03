@@ -1,13 +1,11 @@
 package com.campushub.pickup.controller;
 
-import com.campushub.common.PageQuery;
-import com.campushub.common.PageResult;
+import com.campushub.common.page.PageQuery;
+import com.campushub.common.page.PageResult;
 import com.campushub.common.web.ApiResponse;
 import com.campushub.common.web.RequestIdFilter;
 import com.campushub.file.dto.StoredFileContent;
 import com.campushub.file.validation.ValidImage;
-import com.campushub.pickup.enums.Campus;
-import com.campushub.pickup.enums.RewardType;
 import com.campushub.pickup.dto.CompletionConfirmResult;
 import com.campushub.pickup.dto.PickupAcceptResult;
 import com.campushub.pickup.dto.PickupCancelRequest;
@@ -16,6 +14,8 @@ import com.campushub.pickup.dto.PickupCreateRequest;
 import com.campushub.pickup.dto.PickupCreateResult;
 import com.campushub.pickup.dto.PickupRequestDetail;
 import com.campushub.pickup.dto.PickupRequestSummary;
+import com.campushub.pickup.enums.Campus;
+import com.campushub.pickup.enums.RewardType;
 import com.campushub.pickup.service.PickupService;
 import com.campushub.security.CurrentUserContext;
 import io.swagger.v3.oas.annotations.Operation;

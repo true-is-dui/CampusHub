@@ -1,11 +1,10 @@
 package com.campushub.pickup.dto;
 
-import io.swagger.v3.oas.annotations.media.Schema;
 import com.campushub.pickup.enums.PickupStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDateTime;
 import lombok.Builder;
 import lombok.Getter;
-
-import java.time.LocalDateTime;
 
 /**
  * 确认完成后的状态和完成时间。

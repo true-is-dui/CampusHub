@@ -1,13 +1,13 @@
 package com.campushub.point.controller;
 
-import com.campushub.common.PageQuery;
-import com.campushub.common.PageResult;
+import com.campushub.common.page.PageQuery;
+import com.campushub.common.page.PageResult;
 import com.campushub.common.web.ApiResponse;
 import com.campushub.common.web.RequestIdFilter;
-import com.campushub.point.enums.PointTransactionType;
 import com.campushub.point.dto.CheckInResult;
 import com.campushub.point.dto.PointBalanceResponse;
 import com.campushub.point.dto.PointTransactionItem;
+import com.campushub.point.enums.PointTransactionType;
 import com.campushub.point.service.PointService;
 import com.campushub.security.CurrentUserContext;
 import io.swagger.v3.oas.annotations.Operation;

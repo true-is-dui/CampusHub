@@ -1,7 +1,7 @@
 package com.campushub.verification.validation;
 
-import com.campushub.verification.enums.AdminHandleResult;
 import com.campushub.verification.dto.AdminHandleRequest;
+import com.campushub.verification.enums.AdminHandleResult;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import org.springframework.util.StringUtils;

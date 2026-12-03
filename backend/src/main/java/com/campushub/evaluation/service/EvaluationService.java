@@ -1,7 +1,7 @@
 package com.campushub.evaluation.service;
 
-import com.campushub.common.PageQuery;
-import com.campushub.common.PageResult;
+import com.campushub.common.page.PageQuery;
+import com.campushub.common.page.PageResult;
 import com.campushub.evaluation.dto.EvaluationCreateRequest;
 import com.campushub.evaluation.dto.EvaluationEligibility;
 import com.campushub.evaluation.dto.EvaluationHistorySummary;

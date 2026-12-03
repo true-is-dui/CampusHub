@@ -1,13 +1,13 @@
 package com.campushub.user.service.impl;
 
-import com.campushub.common.error.BusinessException;
 import com.campushub.common.enums.ErrorCode;
+import com.campushub.common.error.BusinessException;
 import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
 import com.campushub.file.service.FileStorageService;
+import com.campushub.user.entity.User;
 import com.campushub.user.enums.AuthStatus;
 import com.campushub.user.enums.UserRole;
-import com.campushub.user.entity.User;
 import com.campushub.user.mapper.UserMapper;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;

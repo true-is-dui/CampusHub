@@ -158,7 +158,7 @@
                         <include>com/campushub/user/StudentIdMasker*</include>
                     </includes>
                     <excludes>
-                        <exclude>com/campushub/common/Page*</exclude>
+                        <exclude>com/campushub/common/page/*</exclude>
                         <exclude>com/campushub/common/enums/BusinessType*</exclude>
                     </excludes>
                 </configuration>

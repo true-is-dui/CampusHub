@@ -1,11 +1,11 @@
 package com.campushub.point.service;
 
-import com.campushub.common.PageQuery;
-import com.campushub.common.PageResult;
+import com.campushub.common.page.PageQuery;
+import com.campushub.common.page.PageResult;
 import com.campushub.pickup.service.PickupService;
-import com.campushub.point.enums.PointTransactionType;
 import com.campushub.point.dto.CheckInResult;
 import com.campushub.point.dto.PointTransactionItem;
+import com.campushub.point.enums.PointTransactionType;
 
 /**
  * 积分服务，维护用户积分余额与积分流水，是平台内虚拟积分的唯一入口，对应

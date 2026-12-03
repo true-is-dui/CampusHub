@@ -1,17 +1,17 @@
 package com.campushub.user.service.impl;
 
-import com.campushub.common.error.BusinessException;
 import com.campushub.common.enums.ErrorCode;
+import com.campushub.common.error.BusinessException;
+import com.campushub.file.dto.StoredFileContent;
 import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
-import com.campushub.file.dto.StoredFileContent;
 import com.campushub.file.service.FileStorageService;
-import com.campushub.user.enums.AuthStatus;
 import com.campushub.user.StudentIdMasker;
 import com.campushub.user.dto.UserBrief;
 import com.campushub.user.dto.UserMeResponse;
 import com.campushub.user.dto.UserPublicProfile;
 import com.campushub.user.entity.User;
+import com.campushub.user.enums.AuthStatus;
 import com.campushub.user.mapper.UserMapper;
 import com.campushub.user.service.UserService;
 import java.time.LocalDate;

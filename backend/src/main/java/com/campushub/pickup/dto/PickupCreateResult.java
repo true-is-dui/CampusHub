@@ -1,9 +1,9 @@
 package com.campushub.pickup.dto;
 
+import com.campushub.pickup.enums.PickupStatus;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
-import com.campushub.pickup.enums.PickupStatus;
 import lombok.Builder;
 import lombok.Getter;
 

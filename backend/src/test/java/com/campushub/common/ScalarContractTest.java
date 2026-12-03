@@ -1,17 +1,17 @@
 package com.campushub.common;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.campushub.common.page.PageResult;
 import com.campushub.config.JsonConfig;
-import com.campushub.pickup.enums.Campus;
 import com.campushub.pickup.dto.PickupSummary;
+import com.campushub.pickup.enums.Campus;
 import com.campushub.user.dto.UserMeResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.json.JsonTest;
 import org.springframework.context.annotation.Import;
-
-import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

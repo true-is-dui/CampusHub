@@ -1,12 +1,12 @@
 package com.campushub.pickup.controller;
 
-import com.campushub.common.PageQuery;
-import com.campushub.common.PageResult;
+import com.campushub.common.page.PageQuery;
+import com.campushub.common.page.PageResult;
 import com.campushub.common.web.ApiResponse;
 import com.campushub.common.web.RequestIdFilter;
+import com.campushub.pickup.dto.PickupSummary;
 import com.campushub.pickup.enums.PickupParticipantRole;
 import com.campushub.pickup.enums.PickupStatus;
-import com.campushub.pickup.dto.PickupSummary;
 import com.campushub.pickup.service.PickupService;
 import com.campushub.security.CurrentUserContext;
 import io.swagger.v3.oas.annotations.Operation;

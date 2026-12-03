@@ -1,12 +1,12 @@
 package com.campushub.verification;
 
-import com.campushub.common.PageQuery;
-import com.campushub.common.PageResult;
+import com.campushub.common.page.PageQuery;
+import com.campushub.common.page.PageResult;
 import com.campushub.file.dto.StoredFileContent;
 import com.campushub.security.CurrentUserContext;
+import com.campushub.user.controller.UserController;
 import com.campushub.user.enums.AuthStatus;
 import com.campushub.user.enums.UserRole;
-import com.campushub.user.controller.UserController;
 import com.campushub.user.service.UserService;
 import com.campushub.verification.controller.AdminVerificationReviewController;
 import com.campushub.verification.controller.VerificationController;

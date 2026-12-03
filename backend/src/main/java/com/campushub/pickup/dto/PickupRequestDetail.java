@@ -1,18 +1,16 @@
 package com.campushub.pickup.dto;
 
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
-import io.swagger.v3.oas.annotations.media.Schema;
-import com.campushub.user.dto.UserSummary;
-
+import com.campushub.pickup.enums.Campus;
 import com.campushub.pickup.enums.PickupCancelReason;
 import com.campushub.pickup.enums.PickupStatus;
 import com.campushub.pickup.enums.RewardType;
-import com.campushub.pickup.enums.Campus;
+import com.campushub.user.dto.UserSummary;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDateTime;
 import lombok.Builder;
 import lombok.Getter;
-
-import java.time.LocalDateTime;
 
 /**
  * 代取详情及参与者公开摘要。
