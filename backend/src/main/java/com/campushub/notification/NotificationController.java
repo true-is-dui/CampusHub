@@ -15,6 +15,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
+import java.time.Instant;
+import com.campushub.common.error.BusinessException;
+import com.campushub.common.error.ErrorCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,6 +34,28 @@ import org.springframework.web.bind.annotation.RestController;
 public class NotificationController {
 
     private final NotificationService notificationService;
+    private final NotificationStreams streams;
+
+    @GetMapping(value = "/me/notifications/stream", produces = "text/event-stream")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "订阅本人通知", description = "首个 notification.snapshot 事件同步最新十条通知；"
+            + "notification.updated 推送单条通知及当前计数。连接寿命受访问令牌有效期约束，重连重新同步快照。")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+            description = "SSE 事件流；data 分别为 NotificationSnapshot 或 NotificationUpdate",
+            content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "text/event-stream",
+                    schema = @Schema(oneOf = {NotificationSnapshot.class, NotificationUpdate.class})))
+    public ResponseEntity<SseEmitter> stream(
+            @AuthenticationPrincipal CurrentUserContext me,
+            @Parameter(hidden = true) JwtAuthenticationToken authentication) {
+        var token = authentication.getToken();
+        if (!Instant.now().isBefore(token.getExpiresAt())) {
+            throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
+        }
+        return ResponseEntity.ok()
+                .header("Cache-Control", "no-store")
+                .header("X-Accel-Buffering", "no")
+                .body(streams.subscribe(me.getCurrentUserId(), token.getExpiresAt()));
+    }
 
     /**
      * 查询当前用户的站内通知列表（分页，按创建时间倒序）。
@@ -44,7 +72,7 @@ public class NotificationController {
                 RequestIdFilter.requestId(httpRequest));
     }
 
-    /** 查询当前用户的未读通知数量（供前端低频轮询）。 */
+    /** 查询当前用户的未读通知数量。 */
     @GetMapping("/me/notifications/unread-count")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "查询未读通知数量")

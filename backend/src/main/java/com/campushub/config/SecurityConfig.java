@@ -2,22 +2,20 @@ package com.campushub.config;
 
 import com.campushub.common.CurrentUserContext;
 import com.campushub.security.SecurityErrorHandler;
+import com.campushub.security.UserJwtAuthenticationToken;
 import com.campushub.user.AuthStatus;
 import com.campushub.user.UserRole;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.util.List;
 import java.util.function.Supplier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -75,9 +73,7 @@ public class SecurityConfig {
                                 if (id <= 0) throw new IllegalArgumentException("Invalid subject");
                                 var role = UserRole.valueOf(token.getClaimAsString("role"));
                                 var status = AuthStatus.valueOf(token.getClaimAsString("authStatus"));
-                                return UsernamePasswordAuthenticationToken.authenticated(
-                                        new CurrentUserContext(id, role, status), token,
-                                        List.of(new SimpleGrantedAuthority("ROLE_" + role.name())));
+                                return new UserJwtAuthenticationToken(token, new CurrentUserContext(id, role, status));
                             } catch (IllegalArgumentException | NullPointerException exception) {
                                 throw new BadCredentialsException("Invalid token identity", exception);
                             }

@@ -1,6 +1,7 @@
 package com.campushub.notification;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class NotificationWriter {
     private final NotificationRecordMapper notifications;
+    private final ApplicationEventPublisher events;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void write(NotificationRequested notice) {
@@ -22,5 +24,6 @@ public class NotificationWriter {
         record.setBusinessId(notice.businessId());
         record.setIsRead(false);
         notifications.insert(record);
+        events.publishEvent(new NotificationChanged(record.getReceiverId(), record.getId()));
     }
 }

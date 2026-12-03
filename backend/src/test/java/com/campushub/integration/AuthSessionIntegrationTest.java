@@ -68,6 +68,7 @@ class AuthSessionIntegrationTest {
     @MockitoBean UserMapper users;
     @MockitoBean UserService userService;
     @MockitoBean NotificationService notices;
+    @MockitoBean com.campushub.notification.NotificationStreams streams;
     @MockitoBean PickupService pickups;
     private Cookie csrf;
     private final List<String> keys = new ArrayList<>();

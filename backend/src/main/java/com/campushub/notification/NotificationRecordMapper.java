@@ -11,7 +11,12 @@ public interface NotificationRecordMapper extends BaseMapper<NotificationRecord>
     default Page<NotificationRecord> selectReceivedPage(Page<NotificationRecord> page, Long userId) {
         return selectPage(page, Wrappers.<NotificationRecord>lambdaQuery()
                 .eq(NotificationRecord::getReceiverId, userId)
-                .orderByDesc(NotificationRecord::getCreatedAt));
+                .orderByDesc(NotificationRecord::getCreatedAt, NotificationRecord::getId));
+    }
+
+    default long countReceived(Long userId) {
+        return selectCount(Wrappers.<NotificationRecord>lambdaQuery()
+                .eq(NotificationRecord::getReceiverId, userId));
     }
 
     default long countUnread(Long userId) {

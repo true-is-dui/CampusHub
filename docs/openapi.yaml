@@ -3446,6 +3446,139 @@ paths:
       summary: 查询本人通知
       tags:
       - 通知
+  /users/me/notifications/stream:
+    get:
+      description: 首个 notification.snapshot 事件同步最新十条通知；notification.updated 推送单条通知及当前计数。连接寿命受访问令牌有效期约束，重连重新同步快照。
+      operationId: stream
+      responses:
+        "200":
+          content:
+            text/event-stream:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/NotificationSnapshot"
+                - $ref: "#/components/schemas/NotificationUpdate"
+          description: SSE 事件流；data 分别为 NotificationSnapshot 或 NotificationUpdate
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Bad Request
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unauthorized
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Forbidden
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Not Found
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Conflict
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+      security:
+      - bearerAuth: []
+      summary: 订阅本人通知
+      tags:
+      - 通知
   /users/me/notifications/unread-count:
     get:
       operationId: unreadCount
@@ -5703,6 +5836,38 @@ components:
       - readStatus
       - title
       - type
+    NotificationSnapshot:
+      type: object
+      properties:
+        list:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationItem"
+        total:
+          type: integer
+          format: int64
+        unreadCount:
+          type: integer
+          format: int64
+      required:
+      - list
+      - total
+      - unreadCount
+    NotificationUpdate:
+      type: object
+      properties:
+        notification:
+          $ref: "#/components/schemas/NotificationItem"
+        total:
+          type: integer
+          format: int64
+        unreadCount:
+          type: integer
+          format: int64
+      required:
+      - notification
+      - total
+      - unreadCount
     PageResultEvaluationHistorySummary:
       type: object
       properties:

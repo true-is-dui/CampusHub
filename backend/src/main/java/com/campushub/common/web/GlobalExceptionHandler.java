@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
 import org.springframework.validation.method.ParameterErrors;
@@ -29,6 +30,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(LoginRateLimitException.class)
     public ResponseEntity<Object> handleLoginRateLimit(LoginRateLimitException ex, HttpServletRequest request) {
         return ResponseEntity.status(ex.getErrorCode().getHttpStatus())
+                .contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.RETRY_AFTER, Long.toString(ex.getRetryAfterSeconds()))
                 .body(ErrorResponse.of(ex.getErrorCode(), ex.getMessage(), RequestIdFilter.requestId(request)));
     }
@@ -36,6 +38,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Object> handleBusiness(BusinessException ex, HttpServletRequest request) {
         return ResponseEntity.status(ex.getErrorCode().getHttpStatus())
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(ErrorResponse.of(ex.getErrorCode(), ex.getMessage(), RequestIdFilter.requestId(request)));
     }
 
@@ -43,7 +46,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             UsernameNotFoundException.class})
     public ResponseEntity<Object> handleCredentials(Exception ex, HttpServletRequest request) {
         var code = ErrorCode.INVALID_CREDENTIALS;
-        return ResponseEntity.status(code.getHttpStatus()).body(
+        return ResponseEntity.status(code.getHttpStatus()).contentType(MediaType.APPLICATION_JSON).body(
                 ErrorResponse.of(code, code.getDefaultMessage(), RequestIdFilter.requestId(request)));
     }
 
@@ -52,6 +55,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.error("Request failed requestId={}", RequestIdFilter.requestId(request), ex);
         ErrorCode code = ErrorCode.INTERNAL_ERROR;
         return ResponseEntity.status(code.getHttpStatus())
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(ErrorResponse.of(code, code.getDefaultMessage(), RequestIdFilter.requestId(request)));
     }
 
@@ -104,6 +108,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             body = ErrorResponse.of(code, code.getDefaultMessage(), requestId(request));
         }
         if ("HEAD".equals(((ServletWebRequest) request).getRequest().getMethod())) body = null;
+        if (body instanceof ErrorResponse) {
+            var jsonHeaders = new HttpHeaders();
+            jsonHeaders.putAll(headers);
+            jsonHeaders.setContentType(MediaType.APPLICATION_JSON);
+            headers = jsonHeaders;
+        }
         return super.createResponseEntity(body, headers, status, request);
     }
 

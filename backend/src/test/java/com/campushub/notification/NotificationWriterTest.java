@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verify;
 @ExtendWith(MockitoExtension.class)
 class NotificationWriterTest {
     @Mock NotificationRecordMapper notifications;
+    @Mock org.springframework.context.ApplicationEventPublisher events;
     @InjectMocks NotificationWriter writer;
 
     @Test

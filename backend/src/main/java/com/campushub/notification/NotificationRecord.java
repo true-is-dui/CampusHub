@@ -12,11 +12,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
- * 站内通知实体，映射 notifications 表（Should 级能力）。
- *
- * <p>MVP 采用数据库通知记录 + 前端主动刷新 / 低频轮询未读数量，
- * 不引入 WebSocket 或消息队列。businessType + businessId 用于回溯
- * 通知关联的业务上下文。
+ * 站内通知实体，映射 notifications 表；businessType 与 businessId 关联业务上下文。
  */
 @Data
 @TableName("notifications")

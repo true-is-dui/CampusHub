@@ -45,6 +45,7 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
+    @Transactional
     public void markRead(Long notificationId, Long userId) {
         NotificationRecord record = notificationRecordMapper.selectById(notificationId);
         if (record == null) {
@@ -59,5 +60,6 @@ public class NotificationServiceImpl implements NotificationService {
         }
         record.markRead();
         notificationRecordMapper.updateById(record);
+        events.publishEvent(new NotificationChanged(userId, notificationId));
     }
 }

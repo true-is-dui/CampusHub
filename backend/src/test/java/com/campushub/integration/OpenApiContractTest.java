@@ -50,6 +50,7 @@ class OpenApiContractTest {
     @MockitoBean private VerificationReviewService verificationReviewService;
     @MockitoBean private PickupService pickupService;
     @MockitoBean private NotificationService notificationService;
+    @MockitoBean private com.campushub.notification.NotificationFeed notificationFeed;
     @MockitoBean private EvaluationService evaluationService;
     @MockitoBean private PointService pointService;
 
@@ -64,6 +65,8 @@ class OpenApiContractTest {
         JsonNode spec = Yaml.mapper().readTree(yaml);
 
         assertThat(spec.at("/servers/0/url").asText()).isEqualTo("/api/v1");
+        assertThat(spec.at("/paths/~1users~1me~1notifications~1stream/get/responses/200/content/text~1event-stream/schema/oneOf")
+                .size()).isEqualTo(2);
         assertThat(spec.at("/components/securitySchemes/bearerAuth/scheme").asText()).isEqualTo("bearer");
         assertThat(spec.at("/paths/~1auth~1refresh/post/parameters").toString()).contains("X-XSRF-TOKEN", "campushub-refresh");
         assertThat(spec.at("/components/schemas/LoginSession/properties/expiresIn/type").asText()).isEqualTo("integer");
