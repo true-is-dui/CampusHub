@@ -6,7 +6,7 @@ import lombok.Getter;
 
 /** Spring Security 中的业务身份，通过 AuthenticationPrincipal 注入 Controller。 */
 @Getter
-public class CurrentUserContext implements java.security.Principal {
+public class CurrentUserContext {
 
     /** 当前登录用户 ID。 */
     private final Long currentUserId;
@@ -29,11 +29,6 @@ public class CurrentUserContext implements java.security.Principal {
         this.role = role;
         this.authStatus = authStatus;
         this.sessionId = sessionId;
-    }
-
-    @Override
-    public String getName() {
-        return currentUserId.toString();
     }
 
     /** 是否为管理员，便于 Service 做角色判断而不散落字符串比较。 */

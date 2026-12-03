@@ -27,6 +27,9 @@ public interface NotificationService {
     /** 分页查询当前用户的通知，按创建时间倒序。 */
     PageResult<NotificationItem> queryMyNotices(Long userId, PageQuery pageQuery);
 
+    /** 查询推送所需的通知内容与当前计数。 */
+    NotificationUpdate queryUpdate(Long userId, Long notificationId);
+
     /** 查询当前用户的未读通知数量。 */
     long countUnread(Long userId);
 

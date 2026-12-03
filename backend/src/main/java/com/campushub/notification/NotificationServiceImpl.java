@@ -40,6 +40,15 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public NotificationUpdate queryUpdate(Long userId, Long notificationId) {
+        var record = notificationRecordMapper.selectById(notificationId);
+        if (record == null || !record.getReceiverId().equals(userId)) return null;
+        return new NotificationUpdate(NotificationItem.from(record),
+                notificationRecordMapper.countReceived(userId), notificationRecordMapper.countUnread(userId));
+    }
+
+    @Override
     public long countUnread(Long userId) {
         return notificationRecordMapper.countUnread(userId);
     }

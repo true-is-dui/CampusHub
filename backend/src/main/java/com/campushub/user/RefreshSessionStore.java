@@ -35,13 +35,22 @@ public class RefreshSessionStore {
 
     public Session validate(RefreshCredential credential) {
         String value = execute(VALIDATE, credential.sessionId(), credential.hash());
+        if ("REVOKED".equals(value)) {
+            events.publishEvent(new SessionRevoked(credential.sessionId()));
+            throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
+        }
         if (value == null) throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
         String[] fields = value.split(":");
         return new Session(Long.parseLong(fields[0]), Instant.ofEpochMilli(Long.parseLong(fields[1])));
     }
 
     public void rotate(RefreshCredential previous, RefreshCredential next) {
-        if (execute(ROTATE, previous.sessionId(), previous.hash(), next.hash()) == null) {
+        String result = execute(ROTATE, previous.sessionId(), previous.hash(), next.hash());
+        if ("REVOKED".equals(result)) {
+            events.publishEvent(new SessionRevoked(previous.sessionId()));
+            throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
+        }
+        if (result == null) {
             throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
         }
     }
@@ -54,21 +63,17 @@ public class RefreshSessionStore {
     }
 
     public void revoke(RefreshCredential credential) {
-        execute(REVOKE, credential.sessionId(), credential.hash());
+        if ("REVOKED".equals(execute(REVOKE, credential.sessionId(), credential.hash()))) {
+            events.publishEvent(new SessionRevoked(credential.sessionId()));
+        }
     }
 
     private String execute(DefaultRedisScript<String> script, String sessionId, String... arguments) {
-        String result;
         try {
-            result = redis.execute(script, List.of(PREFIX + sessionId), (Object[]) arguments);
+            return redis.execute(script, List.of(PREFIX + sessionId), (Object[]) arguments);
         } catch (RedisConnectionFailureException | QueryTimeoutException exception) {
             throw new BusinessException(ErrorCode.AUTH_SERVICE_UNAVAILABLE);
         }
-        if ("REVOKED".equals(result)) {
-            events.publishEvent(new SessionRevoked(sessionId));
-            return null;
-        }
-        return result;
     }
 
     private static DefaultRedisScript<String> script(String name) {

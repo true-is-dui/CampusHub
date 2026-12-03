@@ -16,8 +16,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.codec.ServerSentEvent;
-import reactor.core.publisher.Flux;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,7 +31,6 @@ public class NotificationController {
 
     private final NotificationService notificationService;
     private final NotificationStreams streams;
-    private final com.campushub.user.AuthService sessions;
 
     @GetMapping(value = "/me/notifications/stream", produces = "text/event-stream")
     @SecurityRequirement(name = "bearerAuth")
@@ -42,10 +40,9 @@ public class NotificationController {
             description = "SSE 事件流；data 分别为布尔值 true 或 NotificationUpdate",
             content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "text/event-stream",
                     schema = @Schema(oneOf = {Boolean.class, NotificationUpdate.class})))
-    public ResponseEntity<Flux<ServerSentEvent<Object>>> stream(
+    public ResponseEntity<SseEmitter> stream(
             @AuthenticationPrincipal CurrentUserContext me) {
         String sessionId = me.getSessionId();
-        sessions.requireActiveSession(sessionId, me.getCurrentUserId());
         return ResponseEntity.ok()
                 .header("Cache-Control", "no-store")
                 .header("X-Accel-Buffering", "no")

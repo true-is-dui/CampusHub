@@ -50,7 +50,6 @@ class OpenApiContractTest {
     @MockitoBean private VerificationReviewService verificationReviewService;
     @MockitoBean private PickupService pickupService;
     @MockitoBean private NotificationService notificationService;
-    @MockitoBean private com.campushub.notification.NotificationFeed notificationFeed;
     @MockitoBean private EvaluationService evaluationService;
     @MockitoBean private PointService pointService;
 

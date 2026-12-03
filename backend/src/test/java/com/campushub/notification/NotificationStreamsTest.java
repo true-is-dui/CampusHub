@@ -1,137 +1,197 @@
 package com.campushub.notification;
 
+import com.campushub.common.error.BusinessException;
+import com.campushub.common.error.ErrorCode;
+import com.campushub.user.AuthService;
+import com.campushub.user.SessionRevoked;
+import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.reactivestreams.Subscription;
-import org.springframework.http.codec.ServerSentEvent;
-import reactor.core.publisher.BaseSubscriber;
+import org.mockito.ArgumentCaptor;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class NotificationStreamsTest {
-    private com.campushub.user.AuthService sessions() {
-        var sessions = mock(com.campushub.user.AuthService.class);
-        when(sessions.requireActiveSession(anyString(), anyLong())).thenAnswer(call ->
-                Instant.now().plusSeconds(60));
-        return sessions;
-    }
-    @Test void queriesOncePerRecipientAndBroadcastsToAllTheirTabs() {
-        var feed = mock(NotificationFeed.class);
-        var tasks = new ArrayDeque<Runnable>();
-        var streams = new NotificationStreams(feed, sessions(), tasks::add);
-        var first = new ArrayList<ServerSentEvent<Object>>();
-        var second = new ArrayList<ServerSentEvent<Object>>();
-        var other = new ArrayList<ServerSentEvent<Object>>();
-        var a = streams.subscribe(7L, "session").subscribe(first::add);
-        var b = streams.subscribe(7L, "session").subscribe(second::add);
-        var c = streams.subscribe(8L, "session").subscribe(other::add);
-        try {
-            var update = new NotificationUpdate(null, 1, 1);
-            when(feed.update(7L, 2L)).thenReturn(update);
-            streams.changed(new NotificationChanged(7L, 2L));
-            verifyNoInteractions(feed);
-            assertThat(tasks).hasSize(1);
-            tasks.remove().run();
-            verify(feed).update(7L, 2L);
-            verifyNoMoreInteractions(feed);
-            assertThat(first).extracting(ServerSentEvent::event)
-                    .containsExactly("notification.ready", "notification.updated");
-            assertThat(first.get(1).data()).isSameAs(update);
-            assertThat(second.get(1).data()).isSameAs(update);
-            assertThat(other).hasSize(1);
-        } finally {
-            a.dispose(); b.dispose(); c.dispose();
-        }
-        streams.changed(new NotificationChanged(7L, 3L));
-        assertThat(tasks).isEmpty();
+    private final NotificationService notifications = mock(NotificationService.class);
+    private final AuthService auth = mock(AuthService.class);
+    private final java.util.ArrayList<SseEmitter> emitters = new java.util.ArrayList<>();
+
+    @BeforeEach void setup() {
+        when(auth.requireActiveSession(anyString(), anyLong())).thenReturn(Instant.now().plusSeconds(60));
     }
 
-    @Test void overflowingASlowConnectionClosesItWithoutAffectingAFastTab() {
-        var feed = mock(NotificationFeed.class);
-        when(feed.update(anyLong(), anyLong())).thenReturn(new NotificationUpdate(null, 1, 1));
-        var streams = new NotificationStreams(feed, sessions(), Runnable::run);
-        var closed = new AtomicBoolean();
-        var slow = new BaseSubscriber<ServerSentEvent<Object>>() {
-            @Override protected void hookOnSubscribe(Subscription subscription) { request(1); }
-            @Override protected void hookOnComplete() { closed.set(true); }
+    private NotificationStreams streams(java.util.concurrent.Executor dispatcher, java.util.concurrent.Executor sender) {
+        return new NotificationStreams(notifications, auth, dispatcher, sender) {
+            @Override SseEmitter createEmitter(long timeout) {
+                assertThat(timeout).isBetween(1L, 60_000L);
+                var emitter = mock(SseEmitter.class);
+                emitters.add(emitter);
+                return emitter;
+            }
         };
-        streams.subscribe(7L, "session").subscribe(slow);
-        var received = new ArrayList<ServerSentEvent<Object>>();
-        var fast = streams.subscribe(7L, "session").subscribe(received::add);
-        try {
-            for (long id = 1; id <= 400; id++) streams.changed(new NotificationChanged(7L, id));
-            assertThat(closed).isTrue();
-            assertThat(received).hasSize(401);
-        } finally {
-            slow.dispose(); fast.dispose();
-        }
-        clearInvocations(feed);
-        streams.changed(new NotificationChanged(7L, 401L));
-        verifyNoInteractions(feed);
     }
 
-    @Test void aRevokedSessionCannotSubscribe() {
-        var feed = mock(NotificationFeed.class);
-        var sessionStore = sessions();
-        when(sessionStore.requireActiveSession("revoked", 7L)).thenThrow(new com.campushub.common.error.BusinessException(com.campushub.common.error.ErrorCode.AUTHENTICATION_REQUIRED));
-        var rejected = new NotificationStreams(feed, sessionStore, Runnable::run);
-        assertThatThrownBy(() -> rejected.subscribe(7L, "revoked").collectList().block()).isInstanceOf(com.campushub.common.error.BusinessException.class);
-        rejected.changed(new NotificationChanged(7L, 1L));
-        verifyNoInteractions(feed);
-    }
-
-    @Test void dispatcherSaturationClosesConnectionsWithoutEscapingToTheBusinessCaller() {
-        var feed = mock(NotificationFeed.class);
-        var sender = mock(java.util.concurrent.Executor.class);
-        doThrow(new RejectedExecutionException()).when(sender).execute(any());
-        var streams = new NotificationStreams(feed, sessions(), sender);
-        var closed = new AtomicBoolean();
-        streams.subscribe(7L, "session").subscribe(event -> {}, error -> fail(error),
-                () -> closed.set(true));
-        assertThatCode(() -> streams.changed(new NotificationChanged(7L, 1L))).doesNotThrowAnyException();
-        assertThat(closed).isTrue();
+    @Test void queriesOnceAndBroadcastsOnlyToTheReceiversTabs() throws Exception {
+        var tasks = new ArrayDeque<Runnable>();
+        var streams = streams(tasks::add, Runnable::run);
+        var first = streams.subscribe(7L, "one");
+        var second = streams.subscribe(7L, "two");
+        var other = streams.subscribe(8L, "three");
+        var update = new NotificationUpdate(null, 2, 1);
+        when(notifications.queryUpdate(7L, 2L)).thenReturn(update);
         streams.changed(new NotificationChanged(7L, 2L));
-        verify(sender).execute(any());
-        verifyNoInteractions(feed);
+        verifyNoInteractions(notifications);
+        assertThat(tasks).hasSize(1);
+        tasks.remove().run();
+        verify(notifications).queryUpdate(7L, 2L);
+        verifyNoMoreInteractions(notifications);
+        for (var emitter : List.of(first, second)) {
+            var events = ArgumentCaptor.forClass(SseEmitter.SseEventBuilder.class);
+            verify(emitter, times(2)).send(events.capture());
+            assertThat(events.getAllValues().get(0).build()).anyMatch(data -> Boolean.TRUE.equals(data.getData()));
+            assertThat(events.getAllValues().get(1).build()).anyMatch(data -> data.getData() == update);
+        }
+        verify(other).send(any(SseEmitter.SseEventBuilder.class));
+        verify(auth).requireActiveSession("one", 7L);
+        verify(auth).requireActiveSession("two", 7L);
+        verify(auth).requireActiveSession("three", 8L);
+        streams.closeConnections();
     }
 
-    @Test void revocationDuringRegistrationClosesTheConnection() {
-        var feed = mock(NotificationFeed.class);
-        var sessionStore = sessions();
-        var streams = new NotificationStreams(feed, sessionStore, Runnable::run);
-        when(sessionStore.requireActiveSession("session", 7L)).thenAnswer(call -> {
-            streams.revoked(new com.campushub.user.SessionRevoked("session"));
+    @Test void aSlowWriterDoesNotBlockAnotherTabAndItsOverflowIsIsolated() throws Exception {
+        var sender = Executors.newFixedThreadPool(2);
+        var release = new CountDownLatch(1);
+        var entered = new CountDownLatch(1);
+        var streams = streams(Runnable::run, sender);
+        try {
+            var slow = streams.subscribe(7L, "one");
+            var fast = streams.subscribe(7L, "two");
+            verify(slow, timeout(1000)).send(any(SseEmitter.SseEventBuilder.class));
+            verify(fast, timeout(1000)).send(any(SseEmitter.SseEventBuilder.class));
+            doAnswer(call -> {
+                entered.countDown();
+                assertThat(release.await(5, TimeUnit.SECONDS)).isTrue();
+                return null;
+            }).when(slow).send(any(SseEmitter.SseEventBuilder.class));
+            when(notifications.queryUpdate(anyLong(), anyLong())).thenReturn(new NotificationUpdate(null, 1, 1));
+            streams.changed(new NotificationChanged(7L, 1L));
+            assertThat(entered.await(1, TimeUnit.SECONDS)).isTrue();
+            verify(fast, timeout(1000).times(2)).send(any(SseEmitter.SseEventBuilder.class));
+            for (int i = 0; i < 70; i++) {
+                streams.heartbeat();
+                verify(fast, timeout(1000).times(i + 3)).send(any(SseEmitter.SseEventBuilder.class));
+            }
+            verify(slow, times(2)).send(any(SseEmitter.SseEventBuilder.class));
+            verify(fast, never()).complete();
+            release.countDown();
+            verify(slow, timeout(1000)).complete();
+            streams.changed(new NotificationChanged(7L, 2L));
+            verify(fast, timeout(1000).times(73)).send(any(SseEmitter.SseEventBuilder.class));
+        } finally {
+            release.countDown();
+            streams.closeConnections();
+            sender.shutdown();
+            assertThat(sender.awaitTermination(3, TimeUnit.SECONDS)).isTrue();
+        }
+    }
+
+    @Test void conversionFailureEndsOnlyTheFailingResponse() throws Exception {
+        var streams = streams(Runnable::run, Runnable::run);
+        var bad = streams.subscribe(7L, "one");
+        var good = streams.subscribe(7L, "two");
+        var failure = new IllegalStateException("converter failed");
+        doThrow(failure).when(bad).send(any(SseEmitter.SseEventBuilder.class));
+        when(notifications.queryUpdate(anyLong(), anyLong())).thenReturn(new NotificationUpdate(null, 1, 1));
+        assertThatCode(() -> streams.changed(new NotificationChanged(7L, 1L))).doesNotThrowAnyException();
+        verify(bad).completeWithError(failure);
+        verify(good, times(2)).send(any(SseEmitter.SseEventBuilder.class));
+        streams.heartbeat();
+        verify(bad, times(2)).send(any(SseEmitter.SseEventBuilder.class));
+        verify(good, times(3)).send(any(SseEmitter.SseEventBuilder.class));
+        streams.closeConnections();
+    }
+
+    @Test void networkFailureRemovesTheConnectionAndLeavesCompletionToTheContainer() throws Exception {
+        var streams = streams(Runnable::run, Runnable::run);
+        var emitter = streams.subscribe(7L, "one");
+        doThrow(new IOException("disconnected")).when(emitter).send(any(SseEmitter.SseEventBuilder.class));
+        streams.heartbeat();
+        streams.changed(new NotificationChanged(7L, 1L));
+        verifyNoInteractions(notifications);
+        verify(emitter, never()).completeWithError(any());
+    }
+
+    @Test void invalidSessionsFailSynchronouslyAndLeaveNoRegistration() {
+        var streams = streams(Runnable::run, Runnable::run);
+        when(auth.requireActiveSession("expired", 7L)).thenThrow(new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED));
+        assertThatThrownBy(() -> streams.subscribe(7L, "expired")).isInstanceOf(BusinessException.class);
+        verify(auth).requireActiveSession("expired", 7L);
+        assertThat(emitters).isEmpty();
+        streams.changed(new NotificationChanged(7L, 1L));
+        verifyNoInteractions(notifications);
+    }
+
+    @Test void revocationBetweenValidationAndRegistrationRejectsTheConnection() {
+        var streams = streams(Runnable::run, Runnable::run);
+        when(auth.requireActiveSession("one", 7L)).thenAnswer(call -> {
+            streams.revoked(new SessionRevoked("one"));
             return Instant.now().plusSeconds(60);
         });
-        assertThat(streams.subscribe(7L, "session").collectList().block()).isEmpty();
+        assertThatThrownBy(() -> streams.subscribe(7L, "one")).isInstanceOf(BusinessException.class)
+                .extracting(error -> ((BusinessException) error).getErrorCode())
+                .isEqualTo(ErrorCode.AUTHENTICATION_REQUIRED);
+        verify(auth).requireActiveSession("one", 7L);
+        assertThat(emitters).isEmpty();
         streams.changed(new NotificationChanged(7L, 1L));
-        verifyNoInteractions(feed);
+        verifyNoInteractions(notifications);
     }
 
-    @Test void revocationClosesOnlyConnectionsOfThatSession() {
-        var streams = new NotificationStreams(mock(NotificationFeed.class), sessions(), Runnable::run);
-        var closed = new java.util.concurrent.atomic.AtomicInteger();
-        var otherClosed = new AtomicBoolean();
-        streams.subscribe(7L, "one").subscribe(event -> {}, error -> fail(error), closed::incrementAndGet);
-        streams.subscribe(7L, "one").subscribe(event -> {}, error -> fail(error), closed::incrementAndGet);
-        var other = streams.subscribe(7L, "two").subscribe(event -> {}, error -> fail(error), () -> otherClosed.set(true));
-        try {
-            streams.revoked(new com.campushub.user.SessionRevoked("one"));
-            assertThat(closed).hasValue(2);
-            assertThat(otherClosed).isFalse();
-        } finally { other.dispose(); }
-    }
-
-    @Test void shutdownClosesAllStreams() {
-        var streams = new NotificationStreams(mock(NotificationFeed.class), sessions(), Runnable::run);
-        var closed = new AtomicBoolean();
-        streams.subscribe(7L, "session").subscribe(event -> {}, error -> fail(error),
-                () -> closed.set(true));
+    @Test void revocationClosesOnlyThatSessionAndShutdownClosesTheRest() {
+        var streams = streams(Runnable::run, Runnable::run);
+        var first = streams.subscribe(7L, "one");
+        var second = streams.subscribe(7L, "one");
+        var other = streams.subscribe(7L, "two");
+        streams.revoked(new SessionRevoked("one"));
+        verify(first).complete();
+        verify(second).complete();
+        verify(other, never()).complete();
         streams.closeConnections();
-        assertThat(closed).isTrue();
+        verify(other).complete();
+        streams.changed(new NotificationChanged(7L, 1L));
+        verifyNoInteractions(notifications);
+    }
+
+    @Test void containerTimeoutAndCompletionRemoveConnections() {
+        var streams = streams(Runnable::run, Runnable::run);
+        var first = streams.subscribe(7L, "one");
+        var second = streams.subscribe(7L, "two");
+        var timeout = ArgumentCaptor.forClass(Runnable.class);
+        var completion = ArgumentCaptor.forClass(Runnable.class);
+        verify(first).onTimeout(timeout.capture());
+        verify(second).onCompletion(completion.capture());
+        timeout.getValue().run();
+        completion.getValue().run();
+        streams.changed(new NotificationChanged(7L, 1L));
+        verifyNoInteractions(notifications);
+    }
+
+    @Test void dispatcherRejectionClosesRecipientsWithoutEscapingToBusinessCode() {
+        var dispatcher = mock(java.util.concurrent.Executor.class);
+        doThrow(new RejectedExecutionException()).when(dispatcher).execute(any());
+        var streams = streams(dispatcher, Runnable::run);
+        var emitter = streams.subscribe(7L, "one");
+        assertThatCode(() -> streams.changed(new NotificationChanged(7L, 1L))).doesNotThrowAnyException();
+        verify(emitter).complete();
+        streams.changed(new NotificationChanged(7L, 2L));
+        verify(dispatcher).execute(any());
+        verifyNoInteractions(notifications);
     }
 }

@@ -51,7 +51,7 @@ import static org.assertj.core.api.Assertions.*;
 @Import(NotificationStreamIntegrationTest.FailingConverter.class)
 class NotificationStreamIntegrationTest {
     @LocalServerPort int port;
-    @Autowired AuthService auth;
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean AuthService auth;
     @Autowired UserMapper users;
     @Autowired NotificationService notices;
     @Autowired PlatformTransactionManager transactions;
@@ -173,6 +173,22 @@ class NotificationStreamIntegrationTest {
         }
     }
 
+    @Test void revocationDuringSessionValidationReturns401Json() throws Exception {
+        long id = register();
+        String sessionId = credentials.get(id).sessionId();
+        org.mockito.Mockito.doAnswer(call -> {
+            var expiresAt = call.callRealMethod();
+            auth.logout(credentials.get(id).value());
+            return expiresAt;
+        }).when(auth).requireActiveSession(sessionId, id);
+        var response = http.send(request().header("Authorization", "Bearer " + token(id, Instant.now().plusSeconds(60)))
+                .build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).isEqualTo(401);
+        assertThat(response.headers().firstValue("content-type").orElse("")).startsWith("application/json");
+        assertThat(json.readTree(response.body()).path("code").asText()).isEqualTo("AUTHENTICATION_REQUIRED");
+        org.mockito.Mockito.verify(auth).requireActiveSession(sessionId, id);
+    }
+
     @Test void serializationFailureEndsTheHttpResponse() throws Exception {
         long id = register();
         try (var stream = connect(id)) {
@@ -240,6 +256,7 @@ class NotificationStreamIntegrationTest {
             assertThat(response.statusCode()).isEqualTo(200);
             assertThat(response.headers().firstValue("content-type").orElse("")).startsWith("text/event-stream");
             assertThat(response.headers().firstValue("x-accel-buffering")).contains("no");
+            assertThat(response.headers().firstValue("cache-control")).contains("no-store");
             input = response.body();
             reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8));
         }

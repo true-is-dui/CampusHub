@@ -5,7 +5,7 @@ import com.campushub.common.CurrentUserContext;
 import com.campushub.user.UserRole;
 import com.campushub.user.AuthStatus;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import java.util.List;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -76,7 +76,7 @@ public class SecurityConfig {
                                 var role = UserRole.valueOf(token.getClaimAsString("role"));
                                 var status = AuthStatus.valueOf(token.getClaimAsString("authStatus"));
                                 var user = new CurrentUserContext(id, role, status, token.getClaimAsString("sid"));
-                                return new PreAuthenticatedAuthenticationToken(user, null,
+                                return UsernamePasswordAuthenticationToken.authenticated(user, null,
                                         List.of(new SimpleGrantedAuthority("ROLE_" + role.name())));
                             } catch (IllegalArgumentException | NullPointerException exception) {
                                 throw new BadCredentialsException("Invalid token identity", exception);

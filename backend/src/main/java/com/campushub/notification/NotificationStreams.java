@@ -1,13 +1,18 @@
 package com.campushub.notification;
 
-import java.time.Duration;
-import java.time.Instant;
+import com.campushub.common.error.BusinessException;
+import com.campushub.common.error.ErrorCode;
 import com.campushub.user.AuthService;
 import com.campushub.user.SessionRevoked;
+import java.io.IOException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import lombok.extern.slf4j.Slf4j;
@@ -15,112 +20,222 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataAccessException;
-import org.springframework.http.codec.ServerSentEvent;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.event.TransactionalEventListener;
-import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
-import reactor.core.publisher.Sinks;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @Component
 @Slf4j
 public class NotificationStreams {
     private static final int MAX_PENDING = 64;
-    private static final Duration HEARTBEAT_INTERVAL = Duration.ofSeconds(20);
-    private final ConcurrentHashMap<Long, Set<Connection>> connections = new ConcurrentHashMap<>();
-    private final Sinks.Empty<Void> shutdown = Sinks.empty();
-    private final NotificationFeed feed;
-    private final AuthService sessions;
-    private final ConcurrentHashMap<String, Set<Connection>> sessionConnections = new ConcurrentHashMap<>();
+    private final Object registry = new Object();
+    private final Map<Long, Set<Connection>> users = new HashMap<>();
+    private final Map<String, Set<Connection>> sessions = new HashMap<>();
+    private boolean stopping;
+    private final NotificationService notifications;
+    private final AuthService auth;
     private final Executor dispatcher;
+    private final Executor sender;
 
-    public NotificationStreams(NotificationFeed feed, AuthService sessions,
-            @Qualifier("notificationDispatcher") Executor dispatcher) {
-        this.feed = feed;
-        this.sessions = sessions;
+    public NotificationStreams(NotificationService notifications, AuthService auth,
+            @Qualifier("notificationDispatcher") Executor dispatcher,
+            @Qualifier("notificationSender") Executor sender) {
+        this.notifications = notifications;
+        this.auth = auth;
         this.dispatcher = dispatcher;
+        this.sender = sender;
     }
 
-    public Flux<ServerSentEvent<Object>> subscribe(Long userId, String sessionId) {
-        return Flux.defer(() -> {
-            var connection = new Connection(Sinks.many().unicast().onBackpressureBuffer(
-                    new ArrayBlockingQueue<>(MAX_PENDING)), Sinks.empty());
-            connections.compute(userId, (id, current) -> {
-                var group = current == null ? ConcurrentHashMap.<Connection>newKeySet() : current;
-                group.add(connection);
-                return group;
-            });
-            sessionConnections.compute(sessionId, (id, current) -> {
-                var group = current == null ? ConcurrentHashMap.<Connection>newKeySet() : current;
-                group.add(connection);
-                return group;
-            });
-            var heartbeat = Flux.interval(HEARTBEAT_INTERVAL)
-                    .map(tick -> ServerSentEvent.builder().comment("heartbeat").build());
-            return Mono.fromCallable(() -> sessions.requireActiveSession(sessionId, userId))
-                    .flatMapMany(expiresAt -> {
-                        var expiry = Mono.delay(Duration.between(Instant.now(), expiresAt)).then();
-                        return connection.updates().asFlux()
-                                .map(update -> ServerSentEvent.builder().event("notification.updated").data((Object) update).build())
-                                .mergeWith(heartbeat)
-                                .startWith(ServerSentEvent.builder().event("notification.ready").data((Object) true).build())
-                                .takeUntilOther(Mono.firstWithSignal(expiry, connection.closed().asMono(), shutdown.asMono()));
-                    })
-                    .doFinally(signal -> {
-                        sessionConnections.computeIfPresent(sessionId, (id, group) -> {
-                            group.remove(connection);
-                            return group.isEmpty() ? null : group;
-                        });
-                        connections.computeIfPresent(userId, (id, group) -> {
-                            group.remove(connection);
-                            return group.isEmpty() ? null : group;
-                        });
-                    });
-        });
+    public SseEmitter subscribe(Long userId, String sessionId) {
+        var connection = new Connection(userId, sessionId);
+        synchronized (registry) {
+            if (stopping) throw new BusinessException(ErrorCode.AUTH_SERVICE_UNAVAILABLE);
+            // 先登记待校验连接，使校验期间发生的撤销也能关闭它。
+            sessions.computeIfAbsent(sessionId, id -> new HashSet<>()).add(connection);
+        }
+        try {
+            Instant expiresAt = auth.requireActiveSession(sessionId, userId);
+            long timeout = Duration.between(Instant.now(), expiresAt).toMillis();
+            if (timeout <= 0) throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
+            synchronized (registry) {
+                var emitter = connection.initialize(timeout);
+                users.computeIfAbsent(userId, id -> new HashSet<>()).add(connection);
+                connection.offer(SseEmitter.event().name("notification.ready").data(true));
+                return emitter;
+            }
+        } catch (RuntimeException exception) {
+            connection.close();
+            throw exception;
+        }
+    }
+
+    SseEmitter createEmitter(long timeout) {
+        return new SseEmitter(timeout);
     }
 
     @TransactionalEventListener
     public void changed(NotificationChanged event) {
-        var group = connections.get(event.receiverId());
-        if (group == null) return;
-        // 在入队时确定接收连接；之后建立的连接通过订阅就绪后的查询同步。
-        var recipients = List.copyOf(group);
+        List<Connection> recipients;
+        synchronized (registry) {
+            recipients = List.copyOf(users.getOrDefault(event.receiverId(), Set.of()));
+        }
+        if (recipients.isEmpty()) return;
         try {
-            dispatcher.execute(() -> deliver(event, recipients));
+            dispatcher.execute(() -> {
+                try {
+                    var update = notifications.queryUpdate(event.receiverId(), event.notificationId());
+                    if (update != null) recipients.forEach(connection -> connection.offer(
+                            SseEmitter.event().name("notification.updated").data(update)));
+                } catch (DataAccessException | TransactionException exception) {
+                    log.warn("Notification query failed: userId={}, notificationId={}",
+                            event.receiverId(), event.notificationId(), exception);
+                    recipients.forEach(Connection::close);
+                }
+            });
         } catch (RejectedExecutionException exception) {
             recipients.forEach(Connection::close);
         }
     }
 
-    private void deliver(NotificationChanged event, List<Connection> recipients) {
-        try {
-            var update = feed.update(event.receiverId(), event.notificationId());
-            if (update == null) return;
-            for (var connection : recipients) {
-                if (connection.updates().tryEmitNext(update).isFailure()) connection.close();
-            }
-        } catch (DataAccessException | TransactionException exception) {
-            log.warn("Notification query failed: userId={}, notificationId={}",
-                    event.receiverId(), event.notificationId(), exception);
-            recipients.forEach(Connection::close);
+    @Scheduled(fixedDelay = 20_000)
+    public void heartbeat() {
+        List<Connection> online;
+        synchronized (registry) {
+            online = users.values().stream().flatMap(Set::stream).toList();
         }
+        online.forEach(connection -> connection.offer(SseEmitter.event().comment("heartbeat")));
     }
 
     @EventListener
     public void revoked(SessionRevoked event) {
-        var group = sessionConnections.get(event.sessionId());
-        if (group != null) List.copyOf(group).forEach(Connection::close);
+        List<Connection> affected;
+        synchronized (registry) {
+            affected = List.copyOf(sessions.getOrDefault(event.sessionId(), Set.of()));
+        }
+        affected.forEach(Connection::close);
     }
 
     @EventListener(ContextClosedEvent.class)
     public void closeConnections() {
-        shutdown.tryEmitEmpty();
+        List<Connection> online;
+        synchronized (registry) {
+            stopping = true;
+            online = sessions.values().stream().flatMap(Set::stream).toList();
+        }
+        online.forEach(Connection::close);
     }
 
-    private record Connection(Sinks.Many<NotificationUpdate> updates, Sinks.Empty<Void> closed) {
+    private final class Connection {
+        private final Long userId;
+        private final String sessionId;
+        private final ArrayDeque<SseEmitter.SseEventBuilder> pending = new ArrayDeque<>();
+        private SseEmitter emitter;
+        private boolean closed;
+        private boolean sending;
+
+        Connection(Long userId, String sessionId) {
+            this.userId = userId;
+            this.sessionId = sessionId;
+        }
+
+        synchronized SseEmitter initialize(long timeout) {
+            if (closed) throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
+            emitter = createEmitter(timeout);
+            emitter.onCompletion(this::dispose);
+            emitter.onTimeout(this::dispose);
+            emitter.onError(error -> dispose());
+            return emitter;
+        }
+
+        void offer(SseEmitter.SseEventBuilder event) {
+            boolean overflow;
+            boolean start = false;
+            synchronized (this) {
+                if (closed) return;
+                overflow = pending.size() >= MAX_PENDING;
+                if (!overflow) {
+                    pending.add(event);
+                    if (!sending) {
+                        sending = true;
+                        start = true;
+                    }
+                }
+            }
+            if (overflow) close();
+            else if (start) schedule();
+        }
+
         void close() {
-            closed.tryEmitEmpty();
+            boolean start;
+            synchronized (this) {
+                if (closed) return;
+                closed = true;
+                pending.clear();
+                start = emitter != null && !sending;
+                if (start) sending = true;
+            }
+            remove();
+            if (start) schedule();
+        }
+
+        void dispose() {
+            synchronized (this) {
+                closed = true;
+                pending.clear();
+            }
+            remove();
+        }
+
+        private void remove() {
+            synchronized (registry) {
+                users.computeIfPresent(userId, (id, group) -> {
+                    group.remove(this);
+                    return group.isEmpty() ? null : group;
+                });
+                sessions.computeIfPresent(sessionId, (id, group) -> {
+                    group.remove(this);
+                    return group.isEmpty() ? null : group;
+                });
+            }
+        }
+
+        private void schedule() {
+            try {
+                sender.execute(this::drain);
+            } catch (RejectedExecutionException exception) {
+                dispose();
+                emitter.complete();
+            }
+        }
+
+        private void drain() {
+            while (true) {
+                SseEmitter.SseEventBuilder event;
+                synchronized (this) {
+                    event = closed ? null : pending.poll();
+                    if (event == null && !closed) {
+                        sending = false;
+                        return;
+                    }
+                }
+                if (event == null) {
+                    emitter.complete();
+                    return;
+                }
+                try {
+                    emitter.send(event);
+                } catch (IOException exception) {
+                    // Servlet 容器负责网络异常后的响应结束。
+                    dispose();
+                    return;
+                } catch (RuntimeException exception) {
+                    dispose();
+                    emitter.completeWithError(exception);
+                    return;
+                }
+            }
         }
     }
 }
