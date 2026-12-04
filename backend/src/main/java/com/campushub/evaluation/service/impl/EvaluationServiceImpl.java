@@ -4,8 +4,10 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.enums.BusinessType;
 import com.campushub.common.enums.ErrorCode;
 import com.campushub.common.error.BusinessException;
+import com.campushub.common.error.FieldValidationException;
 import com.campushub.common.page.PageQuery;
 import com.campushub.common.page.PageResult;
+import com.campushub.common.validation.TextRules;
 import com.campushub.evaluation.dto.EvaluationCreateRequest;
 import com.campushub.evaluation.dto.EvaluationEligibility;
 import com.campushub.evaluation.dto.EvaluationHistorySummary;
@@ -17,6 +19,7 @@ import com.campushub.evaluation.dto.RatingSummary;
 import com.campushub.evaluation.dto.ReceivedEvaluationDetail;
 import com.campushub.evaluation.entity.Evaluation;
 import com.campushub.evaluation.enums.EvaluationEligibilityReason;
+import com.campushub.evaluation.enums.RatingLevel;
 import com.campushub.evaluation.mapper.EvaluationMapper;
 import com.campushub.evaluation.service.EvaluationService;
 import com.campushub.notification.enums.NotificationType;
@@ -115,7 +118,11 @@ public class EvaluationServiceImpl implements EvaluationService {
         evaluation.setRevieweeId(revieweeId);
         evaluation.setRevieweeRole(revieweeRole);
         evaluation.setRatingLevel(request.getRatingLevel());
-        evaluation.setContent(normalizeContent(request.getContent()));
+        if (TextRules.hasContent(request.getContent())) {
+            evaluation.setContent(request.getContent());
+        } else if (request.getRatingLevel() == RatingLevel.BAD) {
+            throw new FieldValidationException("content", "差评必须填写评价内容");
+        }
         try {
             evaluationMapper.insert(evaluation);
         } catch (DuplicateKeyException ex) {
@@ -237,15 +244,6 @@ public class EvaluationServiceImpl implements EvaluationService {
             return PickupParticipantRole.ACCEPTOR;
         }
         return null;
-    }
-
-    /** content 归一化：trim 后空串转 null，差评内容由请求校验保证。 */
-    private String normalizeContent(String content) {
-        if (content == null) {
-            return null;
-        }
-        String trimmed = content.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private RatingRoleSummary summarize(List<RatingCounts> counts, PickupParticipantRole role) {

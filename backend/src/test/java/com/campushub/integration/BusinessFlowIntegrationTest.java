@@ -607,6 +607,37 @@ class BusinessFlowIntegrationTest {
         assertThat(pickups.queryMyAccepted(publisher, null, new PageQuery()).getTotal()).isZero();
     }
 
+    @Test void rejectReviewWithoutReasonReturnsFieldError() throws Exception {
+        long review = submit(register());
+        mvc.perform(post("/admin/verification-reviews/" + review + "/handle")
+                        .header("Authorization", "Bearer " + token(admin.getCurrentUserId()))
+                        .contentType(APPLICATION_JSON).content("{\"result\":\"REJECT\",\"reason\":\"  \\n\\t\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[0].field").value("reason"))
+                .andExpect(jsonPath("$.errors[0].message").value("驳回时必须填写驳回原因"));
+    }
+
+    @Test void badEvaluationRequiresContentAndPreservesFormatting() throws Exception {
+        long publisher = certified(), acceptor = certified();
+        long pickup = inProgress(publisher, acceptor);
+        pickups.confirmComplete(pickup, publisher);
+        String path = "/pickup-requests/" + pickup + "/evaluations";
+        String auth = "Bearer " + token(publisher);
+        mvc.perform(post(path).header("Authorization", auth).contentType(APPLICATION_JSON)
+                        .content("{\"ratingLevel\":\"BAD\",\"content\":\"\\u00a0\\t\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[0].field").value("content"))
+                .andExpect(jsonPath("$.errors[0].message").value("差评必须填写评价内容"));
+
+        String content = "  送错地址\n    请核对地址\n";
+        mvc.perform(post(path).header("Authorization", auth).contentType(APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(java.util.Map.of("ratingLevel", "BAD", "content", content))))
+                .andExpect(status().isOk());
+        assertThat(evaluations.queryReceivedEvaluation(pickup, acceptor).getContent()).isEqualTo(content);
+    }
+
     @Test void rejectedVerificationCanBeResubmittedAndQueriesFilterReviewStatus() {
         long id = register(), review = submit(id);
         var reject = new AdminHandleRequest();

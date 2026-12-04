@@ -27,7 +27,7 @@ class ErrorResponseTest {
     void validationPreservesFieldAndObjectErrors() {
         var json = mapper.valueToTree(ErrorResponse.validation(List.of(
                 new ValidationError("password", "密码至少 8 位"),
-                new ValidationError(null, "至少提交一个要修改的字段")), "request-id"));
+                new ValidationError(null, "请求字段组合无效")), "request-id"));
         assertThat(json.path("code").asText()).isEqualTo("VALIDATION_FAILED");
         assertThat(json.at("/errors/0/field").asText()).isEqualTo("password");
         assertThat(json.at("/errors/1").has("field") && json.at("/errors/1/field").isNull()).isTrue();

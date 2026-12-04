@@ -137,7 +137,7 @@ class UserFileAndVerificationWebTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "   ", "\t\r\n", "\u3000", "\u2003", "\u00a0", "abcdefghijklmnopqrstu"})
+    @ValueSource(strings = {"", "   ", "\t\r\n", "\u3000", "\u2003", "\u00a0", "  小明  ", "小\t明", "小\u0085明", "abcdefghijklmnopqrstu"})
     void updateProfile_rejectsInvalidNicknameBeforeSaving(String nickname) throws Exception {
         when(jwtDecoder.decode("VALID"))
                 .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.APPROVED));
@@ -156,7 +156,7 @@ class UserFileAndVerificationWebTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"小明", "  小明  ", "小 明", "abcdefghijklmnopqrst"})
+    @ValueSource(strings = {"𠮷", "abcdefghijklmnopqrs𠮷", "小 明", "abcdefghijklmnopqrst"})
     void updateProfile_acceptsValidNickname(String nickname) throws Exception {
         when(jwtDecoder.decode("VALID"))
                 .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.APPROVED));
@@ -190,11 +190,27 @@ class UserFileAndVerificationWebTest {
         verify(userService).updateProfile(7L, null, null, "软件学院", null);
     }
 
-    @Test
-    void submitVerification_returnsReviewing() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"𠮷", "王 ", " 张三", "张\t三", "张三\u3000"})
+    void submitVerification_rejectsInvalidRealName(String realName) throws Exception {
         when(jwtDecoder.decode("VALID"))
                 .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.UNVERIFIED));
-        when(verificationReviewService.submitVerification(eq(7L), eq("20260001"), eq("张三"), any()))
+        mockMvc.perform(multipart("/users/me/verification")
+                        .file(new MockMultipartFile("verificationImage", "card.jpg", "image/jpeg",
+                                com.campushub.file.TestImages.bytes("jpeg")))
+                        .param("studentId", "20260001").param("realName", realName)
+                        .header("Authorization", "Bearer VALID"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("realName"));
+        verifyNoInteractions(verificationReviewService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"张三", "𠮷 田", "abcdefghijklmnopqrs𠮷"})
+    void submitVerification_returnsReviewing(String realName) throws Exception {
+        when(jwtDecoder.decode("VALID"))
+                .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.UNVERIFIED));
+        when(verificationReviewService.submitVerification(eq(7L), eq("20260001"), eq(realName), any()))
                 .thenReturn(new VerificationSubmitResponse(AuthStatus.REVIEWING));
         MockMultipartFile image = new MockMultipartFile(
                 "verificationImage", "card.jpg", "image/jpeg", com.campushub.file.TestImages.bytes("jpeg"));
@@ -202,7 +218,7 @@ class UserFileAndVerificationWebTest {
         mockMvc.perform(multipart("/users/me/verification")
                         .file(image)
                         .param("studentId", "20260001")
-                        .param("realName", "张三")
+                        .param("realName", realName)
                         .header("Authorization", "Bearer VALID"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.authStatus").value("REVIEWING"));
@@ -263,24 +279,6 @@ class UserFileAndVerificationWebTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.errors[?(@.field == 'result')].message").value(org.hamcrest.Matchers.hasItem("审核结果不能为空")))
                 .andExpect(jsonPath("$.errors[?(@.field == 'reason')].message").doesNotExist());
-
-        verifyNoInteractions(verificationReviewService);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"{\"result\":\"REJECT\"}", "{\"result\":\"REJECT\",\"reason\":\"   \"}"})
-    void adminHandleRejectWithoutReason_locatesReasonField(String body) throws Exception {
-        when(jwtDecoder.decode("ADMIN"))
-                .thenReturn(com.campushub.security.TestJwt.identity(99L, UserRole.ADMIN, AuthStatus.APPROVED));
-
-        mockMvc.perform(post("/admin/verification-reviews/1/handle")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body)
-                        .header("Authorization", "Bearer ADMIN"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.errors[?(@.field == 'reason')].message").value(org.hamcrest.Matchers.hasItem("驳回时必须填写驳回原因")))
-                .andExpect(jsonPath("$.errors[?(@.field == 'reasonValidForReject')].message").doesNotExist());
 
         verifyNoInteractions(verificationReviewService);
     }

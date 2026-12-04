@@ -170,6 +170,7 @@ const roleLabel = computed(() => props.role === 'PUBLISHER' ? '发布者' : '接
 }
 
 .eval-content {
+  white-space: pre-wrap;
   color: var(--el-text-color-regular);
   margin: 0;
   font-size: 14px;

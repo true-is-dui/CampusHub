@@ -109,13 +109,13 @@ class VerificationReviewServiceImplTest {
         when(reviewMapper.updatePendingReview(any())).thenReturn(1);
         AdminHandleRequest request = new AdminHandleRequest();
         request.setResult(AdminHandleResult.REJECT);
-        request.setReason("  材料模糊  ");
+        request.setReason("  材料模糊\n请重传");
 
         service.handleReview(99L, 1L, request);
 
         assertThat(review.getStatus()).isEqualTo(ReviewStatus.REJECTED);
         assertThat(review.getReviewerId()).isEqualTo(99L);
-        assertThat(review.getRejectReason()).isEqualTo("材料模糊");
+        assertThat(review.getRejectReason()).isEqualTo(request.getReason());
         verify(userService).markVerificationRejected(7L);
         verify(reviewMapper).updatePendingReview(review);
         // 驳回不赠送积分。

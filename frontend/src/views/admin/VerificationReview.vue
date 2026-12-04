@@ -45,7 +45,7 @@
       </el-table-column>
       <el-table-column prop="rejectReason" label="拒绝原因" min-width="150">
         <template #default="{ row }">
-          {{ row.rejectReason || '-' }}
+          <span class="reject-reason">{{ row.rejectReason || '-' }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="createdAt" label="提交时间" width="170">
@@ -134,6 +134,7 @@
 </template>
 
 <script setup lang="ts">
+import { contentCharacter } from '@/utils/text'
 import { useObjectUrl } from '@/composables/useObjectUrl'
 import { usePagedList } from '@/composables/usePagedList'
 import { formatDateTime } from '@/utils/date'
@@ -159,7 +160,7 @@ const { list, loading, pagination, loadList, resetPage } = usePagedList(
 
 const rejectRules: FormRules = {
   reason: [
-    { required: true, message: '请输入拒绝原因', trigger: 'blur' },
+    { required: true, pattern: contentCharacter, message: '请输入拒绝原因', trigger: 'blur' },
     { min: 1, max: 200, message: '拒绝原因为1-200个字符', trigger: 'blur' }
   ]
 }
@@ -231,7 +232,7 @@ async function handleReject() {
   try {
     await handleReview(currentReviewId.value, {
       result: 'REJECT',
-      reason: rejectForm.reason.trim()
+      reason: rejectForm.reason
     })
     ElMessage.success('已拒绝')
     rejectDialogVisible.value = false
@@ -249,6 +250,10 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.reject-reason {
+  white-space: pre-wrap;
+}
+
 .verification-review {
   max-width: 1100px;
   margin: 0 auto;

@@ -23,6 +23,7 @@
 </template>
 
 <script setup lang="ts">
+import { contentCharacter } from '@/utils/text'
 import { reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { JsonBody } from '@/api/types'
@@ -37,7 +38,7 @@ const submitting = ref(false)
 
 async function submit() {
   if (submitting.value) return
-  if (form.ratingLevel === 'BAD' && !form.content?.trim()) {
+  if (form.ratingLevel === 'BAD' && !contentCharacter.test(form.content ?? '')) {
     ElMessage.warning('差评必须填写评价内容')
     return
   }

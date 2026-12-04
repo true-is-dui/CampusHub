@@ -49,7 +49,7 @@ class UserServiceImplTest {
                 eq(FileBusinessType.USER_AVATAR), eq(7L))).thenReturn(99L);
         when(userMapper.updateProfile(7L, "新昵称", 99L, "", null)).thenReturn(1);
 
-        service.updateProfile(7L, " 新昵称 ", file, " ", null);
+        service.updateProfile(7L, "新昵称", file, " ", null);
 
         verify(userMapper).updateProfile(7L, "新昵称", 99L, "", null);
         verify(fileStorageService).deleteAfterCommit(20L);

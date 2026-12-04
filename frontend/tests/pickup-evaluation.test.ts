@@ -21,10 +21,11 @@ it('requires meaningful content for a negative rating', async () => {
   await wrapper.get('textarea').setValue('   ')
   await wrapper.get('button').trigger('click')
   expect(submitEvaluation).not.toHaveBeenCalled()
-  await wrapper.get('textarea').setValue('未送达约定地点')
+  const content = '  未送达约定地点\n    联系后仍未送达。'
+  await wrapper.get('textarea').setValue(content)
   await wrapper.get('button').trigger('click')
   await flushPromises()
-  expect(submitEvaluation).toHaveBeenCalledWith('42', expect.objectContaining({ ratingLevel: 'BAD', content: '未送达约定地点' }))
+  expect(submitEvaluation).toHaveBeenCalledWith('42', expect.objectContaining({ ratingLevel: 'BAD', content }))
   expect(wrapper.emitted('submitted')).toHaveLength(1)
 })
 

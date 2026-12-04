@@ -154,21 +154,6 @@ class PickupModuleWebTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"{\"ratingLevel\":\"BAD\"}", "{\"ratingLevel\":\"BAD\",\"content\":\"   \"}"})
-    void submitEvaluation_badWithoutContent_locatesContentField(String body) throws Exception {
-        mockMvc.perform(post("/pickup-requests/5/evaluations")
-                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                        .content(body)
-                        .header("Authorization", "Bearer VALID"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.errors[?(@.field == 'content')].message").value(org.hamcrest.Matchers.hasItem("差评必须填写评价内容")))
-                .andExpect(jsonPath("$.errors[?(@.field == 'contentConsistentForBad')].message").doesNotExist());
-
-        verifyNoInteractions(evaluationService);
-    }
-
-    @ParameterizedTest
     @ValueSource(strings = {
             "{\"ratingLevel\":\"GOOD\"}",
             "{\"ratingLevel\":\"NEUTRAL\"}",

@@ -3,8 +3,10 @@ package com.campushub.verification.service.impl;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.campushub.common.enums.ErrorCode;
 import com.campushub.common.error.BusinessException;
+import com.campushub.common.error.FieldValidationException;
 import com.campushub.common.page.PageQuery;
 import com.campushub.common.page.PageResult;
+import com.campushub.common.validation.TextRules;
 import com.campushub.file.dto.StoredFileContent;
 import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
@@ -53,7 +55,6 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
     public VerificationSubmitResponse submitVerification(Long userId, String studentId, String realName,
                                                          MultipartFile verificationImage) {
         String normalizedStudentId = studentId == null ? null : studentId.trim();
-        String normalizedRealName = realName == null ? null : realName.trim();
 
         // 已有待审核申请则拒绝重复提交（review 记录归本模块）
         Long pendingCount = verificationReviewMapper.countPending(userId);
@@ -75,7 +76,7 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
         review.setUserId(userId);
         review.setMaterialFileId(materialFileId);
         review.setSubmittedStudentId(normalizedStudentId);
-        review.setSubmittedRealName(normalizedRealName);
+        review.setSubmittedRealName(realName);
         review.setStatus(ReviewStatus.PENDING);
         verificationReviewMapper.insert(review);
         fileStorageService.updateBusinessTrace(materialFileId,
@@ -129,13 +130,14 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
     }
 
     private void reject(VerificationReview review, Long adminId, String reason) {
-        // 驳回原因必填已由 AdminHandleRequest 的声明式校验保证，此处仅做规范化。
-        String normalizedReason = reason.trim();
-        review.markRejected(adminId, normalizedReason);
+        if (!TextRules.hasContent(reason)) {
+            throw new FieldValidationException("reason", "驳回时必须填写驳回原因");
+        }
+        review.markRejected(adminId, reason);
         updatePendingReview(review);
         userService.markVerificationRejected(review.getUserId());
         notificationService.createNotice(review.getUserId(), NotificationType.VERIFICATION,
-                "实名认证未通过", "您的实名认证申请未通过审核，原因：" + normalizedReason + "。可修改后重新提交。",
+                "实名认证未通过", "您的实名认证申请未通过审核，原因：" + reason + "。可修改后重新提交。",
                 null, null);
     }
 

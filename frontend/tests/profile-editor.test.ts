@@ -47,6 +47,14 @@ it('submits only edited fields, including an explicitly cleared optional field',
   expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
 })
 
+it('trims nickname edges and accepts twenty Unicode characters', async () => {
+  await openEditor()
+  const nickname = '𠮷'.repeat(18) + ' 安'
+  await wrapper.find('input').setValue('  ' + nickname + '  ')
+  await save()
+  expect(updateProfile).toHaveBeenCalledWith({ nickname }, { silentError: true })
+})
+
 it('closes an unchanged editor without submitting and reloads current values on reopening', async () => {
   await openEditor()
   await save()

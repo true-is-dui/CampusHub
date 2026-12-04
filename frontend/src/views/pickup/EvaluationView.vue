@@ -257,6 +257,7 @@ onMounted(() => {
 }
 
 .eval-content {
+  white-space: pre-wrap;
   color: var(--el-text-color-primary);
   font-size: 15px;
   line-height: 1.6;

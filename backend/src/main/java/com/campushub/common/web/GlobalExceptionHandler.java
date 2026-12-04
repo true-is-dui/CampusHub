@@ -2,6 +2,7 @@ package com.campushub.common.web;
 
 import com.campushub.common.enums.ErrorCode;
 import com.campushub.common.error.BusinessException;
+import com.campushub.common.error.FieldValidationException;
 import com.campushub.common.error.LoginRateLimitException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
@@ -34,6 +35,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.RETRY_AFTER, Long.toString(ex.getRetryAfterSeconds()))
                 .body(ErrorResponse.of(ex.getErrorCode(), ex.getMessage(), RequestIdFilter.requestId(request)));
+    }
+
+    @ExceptionHandler(FieldValidationException.class)
+    public ResponseEntity<ErrorResponse> handleFieldValidation(FieldValidationException ex, HttpServletRequest request) {
+        var details = List.of(new ValidationError(ex.getField(), ex.getMessage()));
+        return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_JSON)
+                .body(ErrorResponse.validation(details, RequestIdFilter.requestId(request)));
     }
 
     @ExceptionHandler(BusinessException.class)

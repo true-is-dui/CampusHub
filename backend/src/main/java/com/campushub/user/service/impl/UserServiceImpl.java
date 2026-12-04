@@ -73,8 +73,7 @@ public class UserServiceImpl implements UserService {
         }
         Long avatarFileId = avatar == null ? null : fileStorageService.uploadImage(
                 avatar, userId, FileUsage.AVATAR, FileBusinessType.USER_AVATAR, userId);
-        int affected = userMapper.updateProfile(userId,
-                nickname == null ? null : nickname.trim(), avatarFileId,
+        int affected = userMapper.updateProfile(userId, nickname, avatarFileId,
                 college == null ? null : college.trim(), contact == null ? null : contact.trim());
         if (affected != 1) {
             throw new IllegalStateException("用户资料更新未生效");

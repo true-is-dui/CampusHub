@@ -304,6 +304,7 @@ onUnmounted(() => { requestVersion++ })
 }
 
 .notification-body {
+  white-space: pre-wrap;
   font-size: 14px;
   color: var(--el-text-color-regular);
   line-height: 1.5;

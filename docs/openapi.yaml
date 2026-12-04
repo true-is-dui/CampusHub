@@ -4443,6 +4443,8 @@ paths:
                   type: string
                   maxLength: 20
                   minLength: 2
+                  pattern: "^[^\\p{Z}\\p{Cc}](?:[^\\p{Cc}\\p{Zl}\\p{Zp}]*[^\\p{Z}\\\
+                    p{Cc}])?$"
                 studentId:
                   type: string
                   minLength: 1
@@ -6441,7 +6443,7 @@ components:
           type: string
           maxLength: 20
           minLength: 1
-          pattern: "[\\s\\S]*[^\\s\\p{Z}][\\s\\S]*"
+          pattern: "^[^\\p{Z}\\p{Cc}](?:[^\\p{Cc}\\p{Zl}\\p{Zp}]*[^\\p{Z}\\p{Cc}])?$"
     UserMeResponse:
       type: object
       properties:

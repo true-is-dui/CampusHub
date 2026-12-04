@@ -18,7 +18,7 @@
         label-width="80px"
     >
       <el-form-item label="昵称" prop="nickname">
-        <el-input v-model="editForm.nickname" placeholder="请输入昵称（1-20字符）" maxlength="20" show-word-limit />
+        <el-input v-model="editForm.nickname" placeholder="请输入昵称（1-20字符）" />
       </el-form-item>
       <el-form-item label="学院" prop="college">
         <el-input v-model="editForm.college" placeholder="请输入学院（最多50字符）" maxlength="50" show-word-limit />
@@ -39,6 +39,7 @@
 </template>
 
 <script setup lang="ts">
+import { namePattern } from '@/utils/text'
 import type { Schema, FormBody } from '@/api/types'
 import type { FormInstance, FormRules } from 'element-plus'
 import { computed, ref, reactive, watch, nextTick } from 'vue'
@@ -68,6 +69,7 @@ const original = reactive<Pick<Schema<'UserMeResponse'>, 'nickname' | 'college' 
 
 const editRules: FormRules = {
   nickname: [
+    { pattern: namePattern, message: '昵称首尾不能有空白，内容不能含控制字符', trigger: 'blur' },
     { min: 1, max: 20, message: '昵称长度为 1-20 字符', trigger: 'blur' }
   ],
   college: [
@@ -110,11 +112,12 @@ function showProfileSaveError(error: unknown) {
 }
 
 async function handleSave() {
+  editForm.nickname = editForm.nickname.trim()
   const valid = await editFormRef.value?.validate().catch(() => false)
   if (!valid) return
 
   // 额外校验：昵称部分更新时不能清空（API 昵称 minLength=1）
-  if (isValueChanged('nickname') && !editForm.nickname.trim()) {
+  if (isValueChanged('nickname') && !editForm.nickname) {
     ElMessage.warning('昵称不能为空')
     return
   }

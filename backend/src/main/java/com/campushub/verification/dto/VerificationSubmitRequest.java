@@ -1,11 +1,12 @@
 package com.campushub.verification.dto;
 
-import org.springdoc.core.annotations.ParameterObject;
-
+import com.campushub.common.validation.TextRules;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 import lombok.Data;
+import org.hibernate.validator.constraints.CodePointLength;
+import org.springdoc.core.annotations.ParameterObject;
 
 /**
  * 实名认证申请的文本字段，认证图片由 Controller 单独接收。
@@ -22,6 +23,8 @@ public class VerificationSubmitRequest {
     private String studentId;
 
     @NotBlank(message = "真实姓名不能为空")
-    @Size(min = 2, max = 20, message = "真实姓名长度需为 2-20 个字符")
+    @Schema(minLength = 2, maxLength = 20)
+    @CodePointLength(min = 2, max = 20, message = "真实姓名长度需为 2-20 个字符")
+    @Pattern(regexp = TextRules.NAME_PATTERN, message = "真实姓名首尾不能有空白，内容不能含控制字符")
     private String realName;
 }
