@@ -5,7 +5,6 @@ import com.campushub.common.error.BusinessException;
 import com.campushub.config.FileStorageProperties;
 import com.campushub.file.dto.StoredFileContent;
 import com.campushub.file.entity.StoredFile;
-import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
 import com.campushub.file.event.ReplacedFile;
 import com.campushub.file.mapper.StoredFileMapper;
@@ -45,8 +44,7 @@ public class FileStorageServiceImpl implements FileStorageService {
     private final ApplicationEventPublisher events;
 
     @Override
-    public Long uploadImage(MultipartFile file, Long uploaderId, FileUsage fileUsage,
-                            FileBusinessType businessType, Long businessId) {
+    public Long uploadImage(MultipartFile file, Long uploaderId, FileUsage fileUsage) {
         String filename = StringUtils.cleanPath(file.getOriginalFilename());
         String extension = StringUtils.getFilenameExtension(filename).toLowerCase(Locale.ROOT);
         String relativePath = buildRelativePath(fileUsage, extension);
@@ -73,8 +71,6 @@ public class FileStorageServiceImpl implements FileStorageService {
         storedFile.setMimeType(file.getContentType());
         storedFile.setFileSize(file.getSize());
         storedFile.setSha256(sha256(bytes));
-        storedFile.setBusinessType(businessType);
-        storedFile.setBusinessId(businessId);
 
         try {
             int inserted = storedFileMapper.insert(storedFile);
@@ -106,15 +102,6 @@ public class FileStorageServiceImpl implements FileStorageService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void deleteAfterCommit(Long fileId) {
         events.publishEvent(new ReplacedFile(fileId));
-    }
-
-    @Override
-    public void updateBusinessTrace(Long fileId, FileBusinessType businessType, Long businessId) {
-        StoredFile update = new StoredFile();
-        update.setId(fileId);
-        update.setBusinessType(businessType);
-        update.setBusinessId(businessId);
-        storedFileMapper.updateById(update);
     }
 
     private String buildRelativePath(FileUsage fileUsage, String extension) {

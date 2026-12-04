@@ -1,7 +1,6 @@
 package com.campushub.user.service.impl;
 
 import com.campushub.common.error.BusinessException;
-import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
 import com.campushub.file.service.FileStorageService;
 import com.campushub.point.service.PointService;
@@ -44,8 +43,7 @@ class UserServiceImplTest {
         user.setAvatarFileId(20L);
         when(userMapper.selectForUpdate(7L)).thenReturn(user);
         MockMultipartFile file = new MockMultipartFile("avatar", "a.png", "image/png", new byte[]{1});
-        when(fileStorageService.uploadImage(eq(file), eq(7L), eq(FileUsage.AVATAR),
-                eq(FileBusinessType.USER_AVATAR), eq(7L))).thenReturn(99L);
+        when(fileStorageService.uploadImage(eq(file), eq(7L), eq(FileUsage.AVATAR))).thenReturn(99L);
         when(userMapper.updateProfile(7L, "新昵称", 99L, "", null)).thenReturn(1);
 
         service.updateProfile(7L, "新昵称", file, " ", null);
@@ -71,7 +69,7 @@ class UserServiceImplTest {
         User user = user(7L, AuthStatus.UNVERIFIED);
         user.setAvatarFileId(20L);
         when(userMapper.selectForUpdate(7L)).thenReturn(user);
-        when(fileStorageService.uploadImage(any(), any(), any(), any(), any())).thenReturn(99L);
+        when(fileStorageService.uploadImage(any(), any(), any())).thenReturn(99L);
 
         assertThatThrownBy(() -> service.updateProfile(7L, null,
                 new MockMultipartFile("avatar", new byte[]{1}), null, null))

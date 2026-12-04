@@ -76,15 +76,15 @@ FROM users;
 --      id=7  已双方互评的历史 COMPLETED 代取的完成凭证
 -- ---------------------------------------------------------------------
 INSERT INTO stored_files
-(id, uploader_id, file_usage, original_filename, storage_path, mime_type, file_size, sha256, business_type, business_id, created_at, updated_at)
+(id, uploader_id, file_usage, original_filename, storage_path, mime_type, file_size, sha256, created_at, updated_at)
 VALUES
-    (1, 4, 'VERIFICATION_MATERIAL', 'carol_id_card.jpg', 'seed/placeholder/carol_id_card.jpg', 'image/jpeg', 102400, NULL, 'VERIFICATION_REVIEW', NULL, NOW(), NOW()),
-    (2, 2, 'PICKUP_CREDENTIAL',     'pickup_credential_1.jpg', 'seed/placeholder/pickup_credential_1.jpg', 'image/jpeg', 102400, NULL, 'PICKUP_REQUEST', NULL, NOW(), NOW()),
-    (3, 2, 'PICKUP_CREDENTIAL',     'pickup_credential_2.jpg', 'seed/placeholder/pickup_credential_2.jpg', 'image/jpeg', 102400, NULL, 'PICKUP_REQUEST', NULL, NOW(), NOW()),
-    (4, 2, 'PICKUP_CREDENTIAL',     'pickup_credential_3.jpg', 'seed/placeholder/pickup_credential_3.jpg', 'image/jpeg', 102400, NULL, 'PICKUP_REQUEST', NULL, NOW(), NOW()),
-    (5, 3, 'COMPLETION_PROOF',      'completion_proof_1.jpg',  'seed/placeholder/completion_proof_1.jpg',  'image/jpeg', 102400, NULL, 'PICKUP_REQUEST', NULL, NOW(), NOW()),
-    (6, 2, 'PICKUP_CREDENTIAL',     'pickup_credential_4.jpg', 'seed/placeholder/pickup_credential_4.jpg', 'image/jpeg', 102400, NULL, 'PICKUP_REQUEST', NULL, NOW(), NOW()),
-    (7, 3, 'COMPLETION_PROOF',      'completion_proof_2.jpg',  'seed/placeholder/completion_proof_2.jpg',  'image/jpeg', 102400, NULL, 'PICKUP_REQUEST', NULL, NOW(), NOW());
+    (1, 4, 'VERIFICATION_MATERIAL', 'carol_id_card.jpg', 'seed/placeholder/carol_id_card.jpg', 'image/jpeg', 102400, NULL, NOW(), NOW()),
+    (2, 2, 'PICKUP_CREDENTIAL',     'pickup_credential_1.jpg', 'seed/placeholder/pickup_credential_1.jpg', 'image/jpeg', 102400, NULL, NOW(), NOW()),
+    (3, 2, 'PICKUP_CREDENTIAL',     'pickup_credential_2.jpg', 'seed/placeholder/pickup_credential_2.jpg', 'image/jpeg', 102400, NULL, NOW(), NOW()),
+    (4, 2, 'PICKUP_CREDENTIAL',     'pickup_credential_3.jpg', 'seed/placeholder/pickup_credential_3.jpg', 'image/jpeg', 102400, NULL, NOW(), NOW()),
+    (5, 3, 'COMPLETION_PROOF',      'completion_proof_1.jpg',  'seed/placeholder/completion_proof_1.jpg',  'image/jpeg', 102400, NULL, NOW(), NOW()),
+    (6, 2, 'PICKUP_CREDENTIAL',     'pickup_credential_4.jpg', 'seed/placeholder/pickup_credential_4.jpg', 'image/jpeg', 102400, NULL, NOW(), NOW()),
+    (7, 3, 'COMPLETION_PROOF',      'completion_proof_2.jpg',  'seed/placeholder/completion_proof_2.jpg',  'image/jpeg', 102400, NULL, NOW(), NOW());
 
 -- ---------------------------------------------------------------------
 -- 4. verification_reviews 实名认证审核

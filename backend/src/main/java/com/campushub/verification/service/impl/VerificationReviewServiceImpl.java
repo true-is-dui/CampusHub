@@ -8,7 +8,6 @@ import com.campushub.common.page.PageQuery;
 import com.campushub.common.page.PageResult;
 import com.campushub.common.validation.TextRules;
 import com.campushub.file.dto.StoredFileContent;
-import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
 import com.campushub.file.service.FileStorageService;
 import com.campushub.notification.enums.NotificationType;
@@ -69,8 +68,7 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
         // 先占用用户认证状态，再插入引用用户的材料与审核记录。
         userService.markVerificationSubmitted(userId);
         Long materialFileId = fileStorageService.uploadImage(
-                verificationImage, userId, FileUsage.VERIFICATION_MATERIAL,
-                FileBusinessType.VERIFICATION_REVIEW, null);
+                verificationImage, userId, FileUsage.VERIFICATION_MATERIAL);
 
         VerificationReview review = new VerificationReview();
         review.setUserId(userId);
@@ -79,8 +77,6 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
         review.setSubmittedRealName(realName);
         review.setStatus(ReviewStatus.PENDING);
         verificationReviewMapper.insert(review);
-        fileStorageService.updateBusinessTrace(materialFileId,
-                FileBusinessType.VERIFICATION_REVIEW, review.getId());
 
         notificationService.createNotice(userId, NotificationType.VERIFICATION,
                 "实名认证已提交", "您的实名认证申请已提交，请等待管理员审核。", null, null);

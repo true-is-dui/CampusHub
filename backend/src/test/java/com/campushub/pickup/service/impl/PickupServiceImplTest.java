@@ -77,7 +77,7 @@ class PickupServiceImplTest {
 
     @Test
     void publish_unpaid_goesWaitingAccept_noPointSpend() {
-        when(fileStorageService.uploadImage(any(), eq(1L), eq(FileUsage.PICKUP_CREDENTIAL), any(), any()))
+        when(fileStorageService.uploadImage(any(), eq(1L), eq(FileUsage.PICKUP_CREDENTIAL)))
                 .thenReturn(99L);
 
         PickupCreateResult result =
@@ -94,7 +94,7 @@ class PickupServiceImplTest {
 
     @Test
     void publish_paid_goesWaitingAccept_spendsPoints() {
-        when(fileStorageService.uploadImage(any(), anyLong(), any(), any(), any())).thenReturn(99L);
+        when(fileStorageService.uploadImage(any(), anyLong(), any())).thenReturn(99L);
 
         PickupCreateResult result =
                 pickupService.publishPickup(1L, createRequest(10), image);
@@ -106,7 +106,7 @@ class PickupServiceImplTest {
 
     @Test
     void publish_paid_insufficientPoints_propagates409() {
-        when(fileStorageService.uploadImage(any(), anyLong(), any(), any(), any())).thenReturn(99L);
+        when(fileStorageService.uploadImage(any(), anyLong(), any())).thenReturn(99L);
         doThrow(new BusinessException(ErrorCode.INSUFFICIENT_POINTS))
                 .when(pointService).spendForPublish(anyLong(), anyLong(), any());
 

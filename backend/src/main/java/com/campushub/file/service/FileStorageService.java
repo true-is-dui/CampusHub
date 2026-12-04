@@ -1,7 +1,6 @@
 package com.campushub.file.service;
 
 import com.campushub.file.dto.StoredFileContent;
-import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -19,12 +18,9 @@ public interface FileStorageService {
      * @param file         multipart 图片文件
      * @param uploaderId   上传者用户 ID
      * @param fileUsage    文件用途
-     * @param businessType 上传溯源业务类型，可为空
-     * @param businessId   上传溯源业务 ID，可为空
      * @return 已落库文件的 ID（业务方只需以 fileId 关联，不暴露存储路径等内部元数据）
      */
-    Long uploadImage(MultipartFile file, Long uploaderId, FileUsage fileUsage,
-                     FileBusinessType businessType, Long businessId);
+    Long uploadImage(MultipartFile file, Long uploaderId, FileUsage fileUsage);
 
     /**
      * 按 fileId 读取文件内容和 MIME 信息。
@@ -38,7 +34,4 @@ public interface FileStorageService {
 
     /** 业务引用替换成功后调用；事务提交后清理旧文件及元数据，回滚时保留旧文件。 */
     void deleteAfterCommit(Long fileId);
-
-    /** 回填上传溯源业务对象 ID，不改变文件真实业务归属。 */
-    void updateBusinessTrace(Long fileId, FileBusinessType businessType, Long businessId);
 }

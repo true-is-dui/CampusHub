@@ -49,8 +49,6 @@ CREATE TABLE stored_files (
                               mime_type VARCHAR(100) NOT NULL COMMENT 'MIME类型',
                               file_size BIGINT NOT NULL COMMENT '文件大小，单位字节',
                               sha256 CHAR(64) NULL COMMENT '文件SHA-256哈希',
-                              business_type VARCHAR(40) NULL COMMENT '关联业务类型，仅用于追踪',
-                              business_id BIGINT NULL COMMENT '关联业务ID，仅用于追踪',
                               created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                               updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                               CONSTRAINT uk_stored_files_storage_path UNIQUE (storage_path),
@@ -59,7 +57,6 @@ CREATE TABLE stored_files (
                               CONSTRAINT chk_stored_files_usage CHECK (file_usage IN ('AVATAR','VERIFICATION_MATERIAL','PICKUP_CREDENTIAL','COMPLETION_PROOF')),
                               INDEX idx_stored_files_uploader (uploader_id, created_at),
                               INDEX idx_stored_files_usage (file_usage, created_at),
-                              INDEX idx_stored_files_business (business_type, business_id),
                               INDEX idx_stored_files_sha256 (sha256)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='统一文件元数据表';
 

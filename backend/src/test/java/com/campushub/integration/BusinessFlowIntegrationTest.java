@@ -7,7 +7,6 @@ import com.campushub.evaluation.dto.EvaluationCreateRequest;
 import com.campushub.evaluation.enums.RatingLevel;
 import com.campushub.evaluation.mapper.EvaluationMapper;
 import com.campushub.evaluation.service.EvaluationService;
-import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
 import com.campushub.file.mapper.StoredFileMapper;
 import com.campushub.notification.entity.NotificationRecord;
@@ -403,12 +402,13 @@ class BusinessFlowIntegrationTest {
         long fileId = jdbc.queryForObject("SELECT MAX(id) FROM stored_files", Long.class);
         var saved = storedFiles.selectById(fileId);
         assertThat(saved.getFileUsage()).isEqualTo(usage);
-        FileBusinessType expectedType = switch (usage) {
-            case AVATAR -> FileBusinessType.USER_AVATAR;
-            case VERIFICATION_MATERIAL -> FileBusinessType.VERIFICATION_REVIEW;
-            case PICKUP_CREDENTIAL, COMPLETION_PROOF -> FileBusinessType.PICKUP_REQUEST;
+        String referenceQuery = switch (usage) {
+            case AVATAR -> "SELECT COUNT(*) FROM users WHERE avatar_file_id = ?";
+            case VERIFICATION_MATERIAL -> "SELECT COUNT(*) FROM verification_reviews WHERE material_file_id = ?";
+            case PICKUP_CREDENTIAL -> "SELECT COUNT(*) FROM pickup_requests WHERE pickup_credential_file_id = ?";
+            case COMPLETION_PROOF -> "SELECT COUNT(*) FROM pickup_requests WHERE completion_proof_file_id = ?";
         };
-        assertThat(saved.getBusinessType()).isEqualTo(expectedType);
+        assertThat(count(referenceQuery, fileId)).isOne();
     }
 
     private Set<Path> uploadedFiles() throws Exception {
@@ -774,7 +774,7 @@ class BusinessFlowIntegrationTest {
         assertThat(race(() -> { pickups.uploadCompletionProof(pickup, acceptor, image("proofImage")); return null; },
                 () -> { pickups.uploadCompletionProof(pickup, acceptor, image("proofImage")); return null; }))
                 .containsOnlyNulls();
-        await().untilAsserted(() -> assertThat(count("SELECT COUNT(*) FROM stored_files WHERE file_usage = 'COMPLETION_PROOF' AND business_id = ?", pickup)).isOne());
+        await().untilAsserted(() -> assertThat(count("SELECT COUNT(*) FROM stored_files WHERE file_usage = 'COMPLETION_PROOF' AND uploader_id = ?", acceptor)).isOne());
         assertThat(storedFiles.selectById(oldId)).isNull();
         await().untilAsserted(() -> assertThat(oldPath).doesNotExist());
         await().untilAsserted(() -> assertThat(uploadedFiles()).hasSize(before.size()));
@@ -837,7 +837,7 @@ class BusinessFlowIntegrationTest {
         }
         assertThat(state(pickup)).isEqualTo("COMPLETED");
         assertThat(points.getBalance(acceptor)).isEqualTo(120);
-        await().untilAsserted(() -> assertThat(count("SELECT COUNT(*) FROM stored_files WHERE file_usage = 'COMPLETION_PROOF' AND business_id = ?", pickup)).isOne());
+        await().untilAsserted(() -> assertThat(count("SELECT COUNT(*) FROM stored_files WHERE file_usage = 'COMPLETION_PROOF' AND uploader_id = ?", acceptor)).isOne());
     }
 
     @Test

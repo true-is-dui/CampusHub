@@ -3,7 +3,6 @@ package com.campushub.file.service.impl;
 import com.campushub.common.error.BusinessException;
 import com.campushub.config.FileStorageProperties;
 import com.campushub.file.entity.StoredFile;
-import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
 import com.campushub.file.mapper.StoredFileMapper;
 import com.campushub.file.validation.ValidImage;
@@ -38,7 +37,7 @@ class FileStorageServiceImplTest {
         MockMultipartFile file = new MockMultipartFile(
                 "avatar", "me.png", "image/png", new byte[]{1, 2, 3});
 
-        Long storedId = service.uploadImage(file, 7L, FileUsage.AVATAR, FileBusinessType.USER_AVATAR, 7L);
+        Long storedId = service.uploadImage(file, 7L, FileUsage.AVATAR);
 
         ArgumentCaptor<StoredFile> captor = ArgumentCaptor.forClass(StoredFile.class);
         verify(mapper).insert(captor.capture());
@@ -46,7 +45,6 @@ class FileStorageServiceImplTest {
         assertThat(storedId).isEqualTo(10L);
         assertThat(saved.getUploaderId()).isEqualTo(7L);
         assertThat(saved.getFileUsage()).isEqualTo(FileUsage.AVATAR);
-        assertThat(saved.getBusinessType()).isEqualTo(FileBusinessType.USER_AVATAR);
         assertThat(saved.getOriginalFilename()).isEqualTo("me.png");
         assertThat(saved.getMimeType()).isEqualTo("image/png");
         assertThat(saved.getSha256()).hasSize(64);
@@ -62,7 +60,7 @@ class FileStorageServiceImplTest {
         MockMultipartFile file = new MockMultipartFile(
                 "avatar", "me.png", "image/png", new byte[]{1, 2, 3});
 
-        assertThatThrownBy(() -> service.uploadImage(file, 7L, FileUsage.AVATAR, null, null))
+        assertThatThrownBy(() -> service.uploadImage(file, 7L, FileUsage.AVATAR))
                 .isInstanceOf(IllegalStateException.class);
         try (var files = Files.walk(tempDir)) {
             assertThat(files.filter(Files::isRegularFile)).isEmpty();

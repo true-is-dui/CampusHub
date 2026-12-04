@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.page.PageQuery;
 import com.campushub.common.page.PageResult;
-import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
 import com.campushub.file.service.FileStorageService;
 import com.campushub.notification.enums.NotificationType;
@@ -51,8 +50,7 @@ class VerificationReviewServiceImplTest {
         when(reviewMapper.countPending(any())).thenReturn(0L);
         when(userService.isStudentIdCertified(eq("20260001"), eq(7L))).thenReturn(false);
         MockMultipartFile file = new MockMultipartFile("verificationImage", "card.jpg", "image/jpeg", new byte[]{1});
-        when(fileStorageService.uploadImage(eq(file), eq(7L), eq(FileUsage.VERIFICATION_MATERIAL),
-                eq(FileBusinessType.VERIFICATION_REVIEW), eq(null))).thenReturn(88L);
+        when(fileStorageService.uploadImage(eq(file), eq(7L), eq(FileUsage.VERIFICATION_MATERIAL))).thenReturn(88L);
 
         VerificationSubmitResponse response = service.submitVerification(7L, "20260001", "张三", file);
 
@@ -64,7 +62,6 @@ class VerificationReviewServiceImplTest {
         assertThat(review.getMaterialFileId()).isEqualTo(88L);
         assertThat(review.getSubmittedStudentId()).isEqualTo("20260001");
         assertThat(review.getStatus()).isEqualTo(ReviewStatus.PENDING);
-        verify(fileStorageService).updateBusinessTrace(88L, FileBusinessType.VERIFICATION_REVIEW, review.getId());
         verify(userService).markVerificationSubmitted(7L);
         // 提交后通知申请人「已受理」（VERIFICATION，无业务关联）。
         verify(notificationService).createNotice(eq(7L), eq(NotificationType.VERIFICATION),
@@ -78,7 +75,7 @@ class VerificationReviewServiceImplTest {
 
         assertThatThrownBy(() -> service.submitVerification(7L, "20260001", "张三", file))
                 .isInstanceOf(BusinessException.class);
-        verify(fileStorageService, never()).uploadImage(any(), any(), any(), any(), any());
+        verify(fileStorageService, never()).uploadImage(any(), any(), any());
         verify(userService, never()).markVerificationSubmitted(any());
     }
 

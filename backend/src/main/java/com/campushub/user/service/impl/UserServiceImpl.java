@@ -3,7 +3,6 @@ package com.campushub.user.service.impl;
 import com.campushub.common.enums.ErrorCode;
 import com.campushub.common.error.BusinessException;
 import com.campushub.file.dto.StoredFileContent;
-import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
 import com.campushub.file.service.FileStorageService;
 import com.campushub.point.service.PointService;
@@ -73,7 +72,7 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "用户不存在");
         }
         Long avatarFileId = avatar == null ? null : fileStorageService.uploadImage(
-                avatar, userId, FileUsage.AVATAR, FileBusinessType.USER_AVATAR, userId);
+                avatar, userId, FileUsage.AVATAR);
         int affected = userMapper.updateProfile(userId, nickname, avatarFileId,
                 college == null ? null : college.trim(), contact == null ? null : contact.trim());
         if (affected != 1) {

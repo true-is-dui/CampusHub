@@ -8,7 +8,6 @@ import com.campushub.common.page.PageQuery;
 import com.campushub.common.page.PageResult;
 import com.campushub.common.text.TextPreview;
 import com.campushub.file.dto.StoredFileContent;
-import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
 import com.campushub.file.service.FileStorageService;
 import com.campushub.notification.enums.NotificationType;
@@ -84,8 +83,7 @@ public class PickupServiceImpl implements PickupService {
 
         // 先上传取件凭证拿 fileId（文件模块只回 id、不判权限）。
         Long credentialFileId = fileStorageService.uploadImage(
-                pickupCredential, currentUserId, FileUsage.PICKUP_CREDENTIAL,
-                FileBusinessType.PICKUP_REQUEST, null);
+                pickupCredential, currentUserId, FileUsage.PICKUP_CREDENTIAL);
 
         PickupRequest pickup = new PickupRequest();
         pickup.setPublisherId(currentUserId);
@@ -101,9 +99,6 @@ public class PickupServiceImpl implements PickupService {
         // （积分流水需 relatedPickupId 溯源），扣减失败（余额不足）抛 409、事务整体回滚。
         pickup.markWaitingAccept();
         pickupRequestMapper.insert(pickup);
-        // 回填取件凭证文件溯源到代取请求 ID。
-        fileStorageService.updateBusinessTrace(credentialFileId,
-                FileBusinessType.PICKUP_REQUEST, pickup.getId());
 
         if (pickup.isPaid()) {
             pointService.spendForPublish(currentUserId,
@@ -223,8 +218,7 @@ public class PickupServiceImpl implements PickupService {
 
         Long previousProofId = pickup.getCompletionProofFileId();
         Long proofFileId = fileStorageService.uploadImage(
-                proofImage, currentUserId, FileUsage.COMPLETION_PROOF,
-                FileBusinessType.PICKUP_REQUEST, pickupId);
+                proofImage, currentUserId, FileUsage.COMPLETION_PROOF);
         pickup.recordCompletionProof(proofFileId);
         requireAffected(pickupRequestMapper.updateCompletionProof(pickup));
         if (previousProofId != null && !previousProofId.equals(proofFileId)) {

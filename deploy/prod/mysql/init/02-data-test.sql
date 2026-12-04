@@ -189,7 +189,7 @@ WHERE n <= 29;
 -- 6. stored_files 文件元数据
 -- ---------------------------------------------------------------------
 INSERT INTO stored_files
-(id, uploader_id, file_usage, original_filename, storage_path, mime_type, file_size, sha256, business_type, business_id, created_at, updated_at)
+(id, uploader_id, file_usage, original_filename, storage_path, mime_type, file_size, sha256, created_at, updated_at)
 SELECT
     material_file_id AS id,
     user_id AS uploader_id,
@@ -199,8 +199,6 @@ SELECT
     'image/jpeg' AS mime_type,
     102400 + id AS file_size,
     NULL AS sha256,
-    'VERIFICATION_REVIEW' AS business_type,
-    id AS business_id,
     created_at,
     created_at AS updated_at
 FROM seed_reviews;
@@ -352,7 +350,7 @@ WHERE n <= 20;
 -- 9. 代取相关文件：每条代取一条取件凭证，已完成代取一条完成凭证
 -- ---------------------------------------------------------------------
 INSERT INTO stored_files
-(id, uploader_id, file_usage, original_filename, storage_path, mime_type, file_size, sha256, business_type, business_id, created_at, updated_at)
+(id, uploader_id, file_usage, original_filename, storage_path, mime_type, file_size, sha256, created_at, updated_at)
 SELECT
     1000 + id AS id,
     publisher_id AS uploader_id,
@@ -362,14 +360,12 @@ SELECT
     'image/jpeg' AS mime_type,
     120000 + id AS file_size,
     NULL AS sha256,
-    'PICKUP_REQUEST' AS business_type,
-    id AS business_id,
     created_at AS created_at,
     created_at AS updated_at
 FROM seed_pickups;
 
 INSERT INTO stored_files
-(id, uploader_id, file_usage, original_filename, storage_path, mime_type, file_size, sha256, business_type, business_id, created_at, updated_at)
+(id, uploader_id, file_usage, original_filename, storage_path, mime_type, file_size, sha256, created_at, updated_at)
 SELECT
     2000 + id AS id,
     acceptor_id AS uploader_id,
@@ -379,8 +375,6 @@ SELECT
     'image/jpeg' AS mime_type,
     150000 + id AS file_size,
     NULL AS sha256,
-    'PICKUP_REQUEST' AS business_type,
-    id AS business_id,
     completed_at AS created_at,
     completed_at AS updated_at
 FROM seed_pickups
