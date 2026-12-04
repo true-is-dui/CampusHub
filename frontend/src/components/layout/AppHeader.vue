@@ -140,11 +140,11 @@ const menuItems = computed(() => [
 .layout-header {
   background: #fff;
   height: 64px;
-  border-bottom: 1px solid #e4e7ed;
+  border-bottom: 1px solid var(--el-border-color);
   padding: 0 20px;
   display: flex;
   align-items: center;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--app-shadow);
   position: fixed;
   top: 0;
   left: 0;
@@ -177,7 +177,7 @@ const menuItems = computed(() => [
 }
 
 .brand-mark:focus-visible {
-  outline: 2px solid #409eff;
+  outline: 2px solid var(--el-color-primary);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -225,7 +225,7 @@ const menuItems = computed(() => [
   width: 42px;
   min-height: 42px;
   padding: 3px 2px;
-  color: #606266;
+  color: var(--el-text-color-regular);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -241,7 +241,7 @@ const menuItems = computed(() => [
 
 .header-icon-entry:not(:disabled):hover,
 .message-entry:hover {
-  color: #409eff;
+  color: var(--el-color-primary);
 }
 
 .header-icon-entry :deep(.el-badge),
@@ -287,7 +287,7 @@ const menuItems = computed(() => [
 }
 
 .checkin-icon-shell.checked {
-  color: #67c23a;
+  color: var(--el-color-success);
 }
 
 .checked-calendar-icon {
@@ -328,7 +328,7 @@ const menuItems = computed(() => [
 }
 
 .checkin-entry.done {
-  color: #606266;
+  color: var(--el-text-color-regular);
   opacity: 1;
 }
 
@@ -339,7 +339,7 @@ const menuItems = computed(() => [
   margin-left: 8px;
   font-size: 15px;
   font-weight: 700;
-  box-shadow: 0 8px 18px rgba(64, 158, 255, 0.22);
+  box-shadow: var(--app-shadow-raised);
 }
 
 .header-publish-button :deep(.el-icon) {

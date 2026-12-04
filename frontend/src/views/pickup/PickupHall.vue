@@ -325,7 +325,7 @@ onUnmounted(() => {
 .reward-amount {
   font-size: 18px;
   font-weight: bold;
-  color: #e6a23c;
+  color: var(--el-color-warning);
 }
 
 .card-body {
@@ -339,7 +339,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   margin-bottom: 6px;
-  color: #606266;
+  color: var(--el-text-color-regular);
   font-size: 14px;
   min-width: 0;
 }
@@ -353,7 +353,7 @@ onUnmounted(() => {
 
 .desc-preview {
   font-size: 14px;
-  color: #303133;
+  color: var(--el-text-color-primary);
   margin-top: 8px;
   margin-bottom: 8px;
   line-height: 1.5;
@@ -370,7 +370,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   margin-top: 6px;
-  color: #e6a23c;
+  color: var(--el-color-warning);
   font-size: 13px;
   min-width: 0;
 }
@@ -386,7 +386,7 @@ onUnmounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
   gap: 10px;
   min-width: 0;
@@ -404,7 +404,7 @@ onUnmounted(() => {
 }
 
 .publisher:hover {
-  color: #409eff;
+  color: var(--el-color-primary);
 }
 
 .time {
@@ -420,12 +420,12 @@ onUnmounted(() => {
 }
 
 .no-more-text {
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 14px;
 }
 
 .load-more-text {
-  color: #606266;
+  color: var(--el-text-color-regular);
   font-size: 14px;
 }
 
@@ -439,8 +439,8 @@ onUnmounted(() => {
   border: none;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.92);
-  color: #606266;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  color: var(--el-text-color-regular);
+  box-shadow: var(--app-shadow-raised);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -453,13 +453,13 @@ onUnmounted(() => {
 }
 
 .back-top-button:hover {
-  color: #409eff;
-  box-shadow: 0 6px 18px rgba(64, 158, 255, 0.16);
+  color: var(--el-color-primary);
+  box-shadow: var(--app-shadow-raised);
   transform: translateY(-2px);
 }
 
 .back-top-button:focus-visible {
-  outline: 2px solid #409eff;
+  outline: 2px solid var(--el-color-primary);
   outline-offset: 3px;
 }
 

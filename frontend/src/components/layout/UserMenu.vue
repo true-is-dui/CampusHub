@@ -140,20 +140,20 @@ async function handleLogout() {
   border: 0;
   border-radius: 50%;
   color: #fff;
-  background: #ff6f9f;
+  background: var(--app-accent);
   cursor: pointer;
   padding: 0;
   font-size: 13px;
   font-weight: 700;
   line-height: 38px;
   text-align: center;
-  box-shadow: 0 6px 14px rgba(255, 111, 159, 0.24);
+  box-shadow: var(--app-shadow-raised);
 }
 
 .header-login-button:hover,
 .header-login-button:focus {
   color: #fff;
-  background: #ff5f95;
+  background: var(--app-accent-hover);
 }
 
 .nav-avatar :deep(.el-icon) {
@@ -189,7 +189,7 @@ async function handleLogout() {
   margin-top: 10px;
   font-size: 22px;
   font-weight: 700;
-  color: #409eff;
+  color: var(--el-color-primary);
 }
 
 .card-meta {
@@ -205,13 +205,13 @@ async function handleLogout() {
   align-items: center;
   column-gap: 10px;
   margin-top: 14px;
-  color: #bd8b1f;
+  color: var(--el-color-warning);
   font-size: 14px;
   font-weight: 600;
 }
 
 .card-points strong {
-  color: #d49a22;
+  color: var(--el-color-warning);
   font-size: 21px;
   line-height: 1;
   text-align: right;
@@ -222,19 +222,19 @@ async function handleLogout() {
   width: 100%;
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--el-border-color-light);
 }
 
 .approved-auth-tag {
-  --el-tag-bg-color: #ff6f9f;
-  --el-tag-border-color: #ff6f9f;
+  --el-tag-bg-color: var(--app-accent);
+  --el-tag-border-color: var(--app-accent);
   --el-tag-text-color: #fff;
   height: 24px;
   padding: 0 14px;
   border-radius: 999px;
   font-size: 14px;
   font-weight: 700;
-  box-shadow: 0 4px 10px rgba(255, 111, 159, 0.22);
+  box-shadow: var(--app-shadow);
 }
 
 .logout-action {
@@ -242,7 +242,7 @@ async function handleLogout() {
   min-height: 46px;
   border: none;
   background: transparent;
-  color: #f56c6c;
+  color: var(--el-color-danger);
   cursor: pointer;
   padding: 0 8px;
   display: flex;
@@ -255,7 +255,7 @@ async function handleLogout() {
 }
 
 .logout-action:hover {
-  background: #fef0f0;
+  background: var(--el-color-danger-light-9);
   border-radius: 6px;
 }
 

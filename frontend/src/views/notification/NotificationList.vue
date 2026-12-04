@@ -202,11 +202,11 @@ onUnmounted(() => { requestVersion++ })
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 14px;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--el-border-color-light);
 }
 
 .notification-heading {
-  color: #303133;
+  color: var(--el-text-color-primary);
   font-size: 18px;
   font-weight: 700;
   line-height: 24px;
@@ -214,7 +214,7 @@ onUnmounted(() => { requestVersion++ })
 
 .notification-subtitle {
   margin-top: 3px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 12px;
   line-height: 18px;
 }
@@ -231,18 +231,18 @@ onUnmounted(() => { requestVersion++ })
   margin-bottom: 10px;
   border-radius: 8px;
   background: #fff;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--el-border-color-light);
   cursor: pointer;
   transition: background 0.2s, border-color 0.2s;
 }
 
 .notification-item:hover {
-  background: #f5f7fa;
+  background: var(--el-bg-color-page);
 }
 
 .notification-item.unread {
-  background: #ecf5ff;
-  border-color: #d9ecff;
+  background: var(--el-color-primary-light-9);
+  border-color: var(--el-color-primary-light-8);
 }
 
 .notification-header {
@@ -254,58 +254,58 @@ onUnmounted(() => { requestVersion++ })
 }
 
 .notification-time {
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 12px;
   white-space: nowrap;
 }
 
 .notification-type-tag {
-  --el-tag-bg-color: #f4f4f5;
-  --el-tag-border-color: #dcdfe6;
-  --el-tag-text-color: #606266;
+  --el-tag-bg-color: var(--el-fill-color-light);
+  --el-tag-border-color: var(--el-border-color);
+  --el-tag-text-color: var(--el-text-color-regular);
   font-weight: 600;
 }
 
 .notification-type-tag--pickup {
-  --el-tag-bg-color: #ecf5ff;
-  --el-tag-border-color: #b3d8ff;
-  --el-tag-text-color: #337ecc;
+  --el-tag-bg-color: var(--el-color-primary-light-9);
+  --el-tag-border-color: var(--el-color-primary-light-7);
+  --el-tag-text-color: var(--el-color-primary-dark-2);
 }
 
 .notification-type-tag--payment {
-  --el-tag-bg-color: #fdf6ec;
-  --el-tag-border-color: #f3d19e;
-  --el-tag-text-color: #b88230;
+  --el-tag-bg-color: var(--el-color-warning-light-9);
+  --el-tag-border-color: var(--el-color-warning-light-7);
+  --el-tag-text-color: var(--el-color-warning);
 }
 
 .notification-type-tag--system {
-  --el-tag-bg-color: #f4f4f5;
-  --el-tag-border-color: #d3d4d6;
-  --el-tag-text-color: #606266;
+  --el-tag-bg-color: var(--el-fill-color-light);
+  --el-tag-border-color: var(--el-border-color);
+  --el-tag-text-color: var(--el-text-color-regular);
 }
 
 .notification-type-tag--verification {
-  --el-tag-bg-color: #f0f9eb;
-  --el-tag-border-color: #b3e19d;
-  --el-tag-text-color: #529b2e;
+  --el-tag-bg-color: var(--el-color-success-light-9);
+  --el-tag-border-color: var(--el-color-success-light-7);
+  --el-tag-text-color: var(--el-color-success);
 }
 
 .notification-type-tag--evaluation {
-  --el-tag-bg-color: #fff0f6;
-  --el-tag-border-color: #ffbdd6;
-  --el-tag-text-color: #d95f8d;
+  --el-tag-bg-color: var(--app-accent-soft);
+  --el-tag-border-color: var(--app-accent-border);
+  --el-tag-text-color: var(--app-accent);
 }
 
 .notification-title {
   font-size: 15px;
   font-weight: 500;
-  color: #303133;
+  color: var(--el-text-color-primary);
   margin-bottom: 6px;
 }
 
 .notification-body {
   font-size: 14px;
-  color: #606266;
+  color: var(--el-text-color-regular);
   line-height: 1.5;
   word-break: break-word;
 }
@@ -314,6 +314,6 @@ onUnmounted(() => { requestVersion++ })
   display: flex;
   justify-content: center;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--el-border-color-light);
 }
 </style>

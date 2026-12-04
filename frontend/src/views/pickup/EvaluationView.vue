@@ -204,13 +204,13 @@ onMounted(() => {
 
 .reviewee-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
 }
 
 .reviewee-name {
   font-size: 16px;
   font-weight: 500;
-  color: #303133;
+  color: var(--el-text-color-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -231,11 +231,11 @@ onMounted(() => {
 }
 
 .role-pill--publisher {
-  background: linear-gradient(135deg, #ff6f9f 0%, #ff9fbd 58%, #ffc0cf 100%);
+  background: var(--el-color-primary);
 }
 
 .role-pill--acceptor {
-  background: linear-gradient(135deg, #4f8cff 0%, #6db7ff 58%, #a5dcff 100%);
+  background: var(--app-secondary);
 }
 
 .eval-rating-tag {
@@ -253,11 +253,11 @@ onMounted(() => {
   gap: 12px;
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--el-border-color-light);
 }
 
 .eval-content {
-  color: #303133;
+  color: var(--el-text-color-primary);
   font-size: 15px;
   line-height: 1.6;
   margin: 0;
@@ -265,7 +265,7 @@ onMounted(() => {
 }
 
 .eval-time {
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
   margin: 0;
 }

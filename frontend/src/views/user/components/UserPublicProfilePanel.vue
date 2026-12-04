@@ -119,8 +119,8 @@ watch(() => props.userId, async (userId, _previous, onCleanup) => {
 
 .identity-card {
   grid-area: identity;
-  border-color: #d8ebff;
-  background: linear-gradient(135deg, #eef7ff 0%, #f8fbff 100%);
+  border-color: var(--el-color-primary-light-8);
+  background: var(--app-surface-tinted);
 }
 
 .identity-card :deep(.el-card__body) {
@@ -143,7 +143,7 @@ watch(() => props.userId, async (userId, _previous, onCleanup) => {
 
 .profile-avatar {
   flex: 0 0 auto;
-  box-shadow: 0 12px 28px rgba(64, 158, 255, 0.16);
+  box-shadow: var(--app-shadow-raised);
 }
 
 .profile-avatar :deep(.el-icon) {
@@ -166,7 +166,7 @@ watch(() => props.userId, async (userId, _previous, onCleanup) => {
 }
 
 .identity-name {
-  color: #1f5f9f;
+  color: var(--el-color-primary-dark-2);
   font-size: 28px;
   line-height: 34px;
   font-weight: 800;
@@ -198,7 +198,7 @@ watch(() => props.userId, async (userId, _previous, onCleanup) => {
 .visitor-public-row .info-label {
   width: 64px;
   flex: 0 0 auto;
-  color: #5d7f9f;
+  color: var(--el-text-color-secondary);
   font-size: 15px;
   font-weight: 700;
 }
@@ -206,7 +206,7 @@ watch(() => props.userId, async (userId, _previous, onCleanup) => {
 .visitor-public-row .info-value {
   min-width: 0;
   flex: 1;
-  color: #2b3a4a;
+  color: var(--el-text-color-primary);
   font-size: 18px;
   line-height: 24px;
   font-weight: 700;
@@ -230,18 +230,18 @@ watch(() => props.userId, async (userId, _previous, onCleanup) => {
 }
 
 .auth-status-pill--reviewing {
-  background: #e8c56c;
-  box-shadow: 0 4px 10px rgba(232, 197, 108, 0.22);
+  background: var(--el-color-warning);
+  box-shadow: var(--app-shadow);
 }
 
 .auth-status-pill--approved {
-  background: #ff6f9f;
-  box-shadow: 0 4px 10px rgba(255, 111, 159, 0.22);
+  background: var(--el-color-success);
+  box-shadow: var(--app-shadow);
 }
 
 .auth-status-pill--unverified {
-  background: #909399;
-  box-shadow: 0 4px 10px rgba(144, 147, 153, 0.18);
+  background: var(--el-text-color-secondary);
+  box-shadow: var(--app-shadow);
 }
 
 @media (max-width: 640px) {

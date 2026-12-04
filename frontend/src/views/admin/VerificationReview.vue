@@ -265,7 +265,7 @@ onMounted(() => {
 
 .page-title {
   margin: 0;
-  color: #303133;
+  color: var(--el-text-color-primary);
   font-size: 22px;
   font-weight: 700;
   line-height: 32px;
@@ -296,12 +296,12 @@ onMounted(() => {
   border-radius: 4px;
 }
 .reviewed-tag.approved {
-  color: #67c23a;
-  background: #f0f9eb;
+  color: var(--el-color-success);
+  background: var(--el-color-success-light-9);
 }
 .reviewed-tag.rejected {
-  color: #f56c6c;
-  background: #fef0f0;
+  color: var(--el-color-danger);
+  background: var(--el-color-danger-light-9);
 }
 
 @media (max-width: 600px) {

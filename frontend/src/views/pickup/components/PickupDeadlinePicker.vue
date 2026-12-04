@@ -91,7 +91,7 @@ watchEffect(() => {
 
 .deadline-calendar :deep(.el-calendar-table thead th) {
   padding: 4px 0;
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 11px;
   font-weight: 500;
 }
@@ -132,7 +132,7 @@ watchEffect(() => {
 .calendar-title {
   font-size: 13px;
   font-weight: 600;
-  color: #303133;
+  color: var(--el-text-color-primary);
   white-space: nowrap;
 }
 
@@ -145,22 +145,22 @@ watchEffect(() => {
   margin: 1px auto;
   border-radius: 6px;
   font-size: 12px;
-  color: #303133;
+  color: var(--el-text-color-primary);
 }
 
 .deadline-calendar :deep(.el-calendar-day:hover) .calendar-day:not(.is-current) {
-  color: #409eff;
-  background: #ecf5ff;
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
 }
 
 .calendar-day.is-current {
   color: #fff;
-  background: #409eff;
+  background: var(--el-color-primary);
 }
 
 .calendar-day.is-past {
-  color: #c0c4cc;
-  background: #f5f7fa;
+  color: var(--el-text-color-placeholder);
+  background: var(--el-bg-color-page);
 }
 
 .deadline-time-inputs {
@@ -206,14 +206,14 @@ watchEffect(() => {
 
 .time-label {
   flex: 0 0 auto;
-  color: #606266;
+  color: var(--el-text-color-regular);
   font-size: 12px;
   margin-left: 3px;
 }
 
 .deadline-preview {
   margin-top: 8px;
-  color: #606266;
+  color: var(--el-text-color-regular);
   font-size: 12px;
   text-align: right;
 }

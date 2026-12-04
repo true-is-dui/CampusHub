@@ -157,18 +157,18 @@ function openAuthDialog(mode: 'login' | 'register') {
 }
 
 .profile-perspective-label {
-  color: #606266;
+  color: var(--el-text-color-regular);
   font-size: 14px;
   font-weight: 700;
 }
 
 .profile-perspective-switch {
-  --el-segmented-item-selected-bg-color: #409eff;
+  --el-segmented-item-selected-bg-color: var(--el-color-primary);
   --el-segmented-item-selected-color: #fff;
-  --el-segmented-bg-color: #f4f7fb;
+  --el-segmented-bg-color: var(--el-fill-color-light);
   padding: 3px;
   border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(37, 48, 78, 0.08);
+  box-shadow: var(--app-shadow);
 }
 
 .profile-perspective-switch :deep(.el-segmented__item) {
@@ -179,7 +179,7 @@ function openAuthDialog(mode: 'login' | 'register') {
 }
 
 .profile-perspective-switch :deep(.el-segmented__item-selected) {
-  box-shadow: 0 4px 10px rgba(64, 158, 255, 0.18);
+  box-shadow: var(--app-shadow);
 }
 
 :global(.notification-drawer) {

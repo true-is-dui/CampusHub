@@ -321,11 +321,11 @@ onMounted(() => {
   min-height: 180px;
   border-radius: 8px;
   border: none;
-  background: linear-gradient(135deg, #ff6f9f 0%, #ff8fbd 100%);
+  background: var(--el-color-primary);
   color: #fff;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 14px 30px rgba(255, 111, 159, 0.22);
+  box-shadow: var(--app-shadow-raised);
 }
 
 .balance-card :deep(.el-card__body) {
@@ -346,9 +346,9 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ff6f9f;
+  color: var(--app-accent);
   background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 8px 18px rgba(191, 53, 98, 0.16);
+  box-shadow: var(--app-shadow-raised);
   transform: translateY(-50%);
 }
 
@@ -391,7 +391,6 @@ onMounted(() => {
 
 .trend-line-main {
   stroke-width: 5;
-  filter: drop-shadow(0 7px 12px rgba(191, 53, 98, 0.14));
 }
 
 .trend-line-soft {
@@ -406,7 +405,6 @@ onMounted(() => {
 
 .trend-dot {
   fill: rgba(255, 255, 255, 0.9);
-  filter: drop-shadow(0 5px 9px rgba(191, 53, 98, 0.14));
 }
 
 .trend-dot-end {
@@ -491,8 +489,8 @@ onMounted(() => {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #fff0f6;
-  color: #ff6f9f;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -501,8 +499,8 @@ onMounted(() => {
 }
 
 .checkin-icon-shell.checked {
-  background: #f0f9eb;
-  color: #67c23a;
+  background: var(--el-color-success-light-9);
+  color: var(--el-color-success);
 }
 
 .checkin-icon-shell.flipping {
@@ -523,13 +521,13 @@ onMounted(() => {
   margin-top: 12px;
   font-size: 18px;
   font-weight: 700;
-  color: #303133;
+  color: var(--el-text-color-primary);
 }
 
 .checkin-subtitle {
   margin-top: 6px;
   font-size: 13px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
 }
 
 .checkin-button {
@@ -569,16 +567,16 @@ onMounted(() => {
 
 .amount-income {
   font-weight: 600;
-  color: #67c23a;
+  color: var(--el-color-success);
 }
 
 .amount-spend {
   font-weight: 600;
-  color: #f56c6c;
+  color: var(--el-color-danger);
 }
 
 .text-muted {
-  color: #c0c4cc;
+  color: var(--el-text-color-placeholder);
 }
 
 .pagination-wrapper {

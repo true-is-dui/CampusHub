@@ -64,7 +64,7 @@ const formatTime = (value: string | null | undefined) => formatDateTime(value, {
 
 .eval-scroll-body::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: #dcdfe6;
+  background: var(--el-border-color);
 }
 
 .eval-scroll-body::-webkit-scrollbar-track {
@@ -73,7 +73,7 @@ const formatTime = (value: string | null | undefined) => formatDateTime(value, {
 
 .eval-item {
   padding: 14px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--el-border-color-lighter);
 }
 
 .eval-item:last-child {
@@ -95,19 +95,19 @@ const formatTime = (value: string | null | undefined) => formatDateTime(value, {
 }
 
 .role-text {
-  color: #606266;
+  color: var(--el-text-color-regular);
   font-size: 13px;
 }
 
 .eval-time {
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
   white-space: nowrap;
 }
 
 .eval-content {
   margin: 0;
-  color: #303133;
+  color: var(--el-text-color-primary);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -117,7 +117,6 @@ const formatTime = (value: string | null | undefined) => formatDateTime(value, {
   justify-content: center;
   margin-top: 16px;
 }
-
 
 @media (max-width: 640px) {
   .eval-card:not(.eval-card--history) .eval-header {

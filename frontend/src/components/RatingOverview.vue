@@ -44,7 +44,7 @@ function formatRateNumber(rate: number | null) {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 18px 36px rgba(37, 48, 78, 0.14);
+  box-shadow: var(--app-shadow-raised);
 }
 
 .overview-item::after {
@@ -59,12 +59,12 @@ function formatRateNumber(rate: number | null) {
 
 .overview-item-publisher {
   grid-area: publisher;
-  background: linear-gradient(135deg, #ff6f9f 0%, #ff9fbd 54%, #ffc0cf 100%);
+  background: var(--el-color-primary);
 }
 
 .overview-item-acceptor {
   grid-area: acceptor;
-  background: linear-gradient(135deg, #4f8cff 0%, #6db7ff 56%, #a5dcff 100%);
+  background: var(--app-secondary);
 }
 
 .overview-topline {
@@ -127,7 +127,7 @@ function formatRateNumber(rate: number | null) {
 .rate-label {
   font-size: 14px;
   line-height: 20px;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.9);
   font-weight: 600;
 }
 
@@ -146,7 +146,6 @@ function formatRateNumber(rate: number | null) {
   font-weight: 800;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 8px 22px rgba(118, 42, 72, 0.16);
 }
 
 .rate-percent {
@@ -167,7 +166,6 @@ function formatRateNumber(rate: number | null) {
   font-weight: 600;
 }
 
-
 .overview-item--interactive {
   cursor: pointer;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
@@ -175,7 +173,7 @@ function formatRateNumber(rate: number | null) {
 
 .overview-item--interactive:hover {
   transform: translateY(-2px);
-  box-shadow: 0 20px 40px rgba(37, 48, 78, 0.18);
+  box-shadow: var(--app-shadow-raised);
 }
 
 .overview-item--history {

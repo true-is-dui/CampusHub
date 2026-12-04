@@ -178,13 +178,13 @@ function closeRouteStops() {
   color: #fff;
 }
 
-.status-WAITING_ACCEPT { background: linear-gradient(135deg, #409eff, #66b1ff); }
+.status-WAITING_ACCEPT { background: var(--el-color-primary); }
 
-.status-IN_PROGRESS { background: linear-gradient(135deg, #e6a23c, #f0c78a); }
+.status-IN_PROGRESS { background: var(--el-color-warning); }
 
-.status-COMPLETED { background: linear-gradient(135deg, #67c23a, #95d475); }
+.status-COMPLETED { background: var(--el-color-success); }
 
-.status-CANCELLED { background: linear-gradient(135deg, #f56c6c, #f89898); }
+.status-CANCELLED { background: var(--el-color-danger); }
 
 .banner-left {
   display: flex;
@@ -266,8 +266,8 @@ function closeRouteStops() {
   height: 88px;
   width: 100%;
   margin-bottom: 10px;
-  border-color: #f4dfad;
-  background: linear-gradient(135deg, #fff8e6 0%, #fffdf5 100%);
+  border-color: var(--el-color-warning-light-7);
+  background: var(--el-color-warning-light-9);
   overflow: hidden;
 }
 
@@ -296,7 +296,7 @@ function closeRouteStops() {
   display: inline-flex;
   align-items: center;
   transform: translateX(-50%);
-  color: #c78912;
+  color: var(--el-color-warning);
   opacity: 0.13;
   pointer-events: none;
 }
@@ -313,7 +313,7 @@ function closeRouteStops() {
 .reward-card-label {
   position: relative;
   z-index: 1;
-  color: #9a6a12;
+  color: var(--el-color-warning);
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
@@ -325,7 +325,7 @@ function closeRouteStops() {
   z-index: 1;
   max-width: 100%;
   overflow: hidden;
-  color: #bd8214;
+  color: var(--el-color-warning);
   font-size: 40px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -336,7 +336,7 @@ function closeRouteStops() {
 
 .reward-card-value--free {
   font-size: 34px;
-  color: #bd8214;
+  color: var(--el-color-warning);
 }
 
 .campus-card {
@@ -362,8 +362,8 @@ function closeRouteStops() {
   width: 48px;
   height: 48px;
   border-radius: 8px;
-  background: #ecf5ff;
-  color: #409eff;
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
   font-size: 28px;
 }
 
@@ -376,11 +376,11 @@ function closeRouteStops() {
 
 .campus-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
 }
 
 .campus-value {
-  color: #303133;
+  color: var(--el-text-color-primary);
   font-size: 18px;
   font-weight: 600;
   white-space: nowrap;
@@ -444,7 +444,7 @@ function closeRouteStops() {
 }
 
 .route-stop:focus-visible {
-  outline: 2px solid rgba(64, 158, 255, 0.45);
+  outline: 2px solid var(--el-color-primary);
   outline-offset: 2px;
 }
 
@@ -455,7 +455,7 @@ function closeRouteStops() {
   max-height: 320px;
   padding: 14px 34px 16px 16px;
   background: #fff;
-  box-shadow: 0 16px 30px rgba(37, 48, 78, 0.16);
+  box-shadow: var(--app-shadow-raised);
   transform: translateX(-112px);
 }
 
@@ -466,14 +466,14 @@ function closeRouteStops() {
   width: 42px;
   height: 42px;
   border-radius: 8px;
-  background: #fff0f6;
-  color: #ff6f9f;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
   font-size: 24px;
 }
 
 .route-stop--delivery .route-icon {
-  background: #ecf5ff;
-  color: #409eff;
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
 }
 
 .route-info {
@@ -486,14 +486,14 @@ function closeRouteStops() {
 
 .route-label {
   font-size: 12px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
 }
 
 .route-value {
   display: -webkit-box;
   max-height: 43.5px;
   overflow: hidden;
-  color: #303133;
+  color: var(--el-text-color-primary);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.45;
@@ -513,7 +513,7 @@ function closeRouteStops() {
   position: absolute;
   top: 10px;
   right: 8px;
-  color: #c0c4cc;
+  color: var(--el-text-color-placeholder);
   font-size: 14px;
   transition:
       color 0.22s ease,
@@ -523,7 +523,7 @@ function closeRouteStops() {
 .route-stop:hover .route-toggle-icon,
 .route-stop:focus-visible .route-toggle-icon,
 .route-stop--expanded .route-toggle-icon {
-  color: #409eff;
+  color: var(--el-color-primary);
 }
 
 .route-stop--expanded .route-toggle-icon {
@@ -541,7 +541,7 @@ function closeRouteStops() {
 
 .route-curve path {
   fill: none;
-  stroke: #c0c4cc;
+  stroke: var(--el-text-color-placeholder);
   stroke-width: 2;
   stroke-dasharray: 6 6;
   stroke-linecap: round;
@@ -588,30 +588,30 @@ function closeRouteStops() {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #dcdfe6;
+  background: var(--el-border-color);
   flex-shrink: 0;
   margin-top: 4px;
   z-index: 1;
 }
 
 .timeline-item.active .timeline-dot {
-  background: #409eff;
-  box-shadow: 0 0 0 3px rgba(64, 158, 255, 0.2);
+  background: var(--el-color-primary);
+  box-shadow: 0 0 0 3px var(--app-focus-ring);
 }
 
 .timeline.timeline-status-IN_PROGRESS .timeline-item.active:not(.cancelled) .timeline-dot {
-  background: #e6a23c;
-  box-shadow: 0 0 0 3px rgba(230, 162, 60, 0.2);
+  background: var(--el-color-warning);
+  box-shadow: 0 0 0 3px var(--el-color-warning-light-8);
 }
 
 .timeline.timeline-status-COMPLETED .timeline-item.active:not(.cancelled) .timeline-dot {
-  background: #67c23a;
-  box-shadow: 0 0 0 3px rgba(103, 194, 58, 0.2);
+  background: var(--el-color-success);
+  box-shadow: 0 0 0 3px var(--el-color-success-light-8);
 }
 
 .timeline-item.cancelled.active .timeline-dot {
-  background: #f56c6c;
-  box-shadow: 0 0 0 3px rgba(245, 108, 108, 0.2);
+  background: var(--el-color-danger);
+  box-shadow: 0 0 0 3px var(--el-color-danger-light-8);
 }
 
 .timeline-line {
@@ -620,47 +620,47 @@ function closeRouteStops() {
   top: 16px;
   width: 2px;
   height: calc(100% - 10px);
-  background: #e4e7ed;
+  background: var(--el-border-color);
 }
 
 .timeline-item.active .timeline-line {
-  background: #409eff;
+  background: var(--el-color-primary);
 }
 
 .timeline.timeline-status-IN_PROGRESS .timeline-item.active:not(.cancelled) .timeline-line {
-  background: #e6a23c;
+  background: var(--el-color-warning);
 }
 
 .timeline.timeline-status-COMPLETED .timeline-item.active:not(.cancelled) .timeline-line {
-  background: #67c23a;
+  background: var(--el-color-success);
 }
 
 .timeline.is-cancelled .timeline-item:not(.cancelled) .timeline-line {
-  background: #e4e7ed;
+  background: var(--el-border-color);
 }
 
 .timeline.is-cancelled .timeline-item:not(.cancelled).active .timeline-dot {
-  background: #f56c6c;
-  box-shadow: 0 0 0 3px rgba(245, 108, 108, 0.2);
+  background: var(--el-color-danger);
+  box-shadow: 0 0 0 3px var(--el-color-danger-light-8);
 }
 
 .timeline-item.cancelled .timeline-line {
-  background: #f56c6c;
+  background: var(--el-color-danger);
 }
 
 .timeline-item.cancelled.active .timeline-line--dashed {
   width: 2px;
   border-left: 0;
-  background: #f56c6c !important;
+  background: var(--el-color-danger) !important;
 }
 
 .timeline-line--reverse {
-  background: #e4e7ed !important;
+  background: var(--el-border-color) !important;
 }
 
 .timeline-line--dashed {
   width: 0;
-  border-left: 2px dashed #dcdfe6;
+  border-left: 2px dashed var(--el-border-color);
   background: transparent !important;
 }
 
@@ -685,22 +685,22 @@ function closeRouteStops() {
 .timeline-title {
   font-size: 14px;
   font-weight: 500;
-  color: #303133;
+  color: var(--el-text-color-primary);
   white-space: nowrap;
 }
 
 .timeline-item:not(.active) .timeline-title {
-  color: #c0c4cc;
+  color: var(--el-text-color-placeholder);
 }
 
 .timeline-time {
   font-size: 13px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
   line-height: 1.35;
 }
 
 .timeline-time--danger {
-  color: #f56c6c;
+  color: var(--el-color-danger);
 }
 
 @media (max-width: 1180px) {

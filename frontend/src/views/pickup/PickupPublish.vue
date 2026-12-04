@@ -271,20 +271,6 @@ async function handleSubmit(event?: Event) {
   border: 0;
   font-size: 15px;
   font-weight: 700;
-  background: linear-gradient(135deg, #ff6f9f 0%, #ff9fbd 58%, #ffc0cf 100%);
-  box-shadow: 0 8px 18px rgba(255, 111, 159, 0.18);
-}
-
-.publish-submit-button:hover,
-.publish-submit-button:focus {
-  background: linear-gradient(135deg, #ff5f95 0%, #ff8fb4 58%, #ffb7ca 100%);
-  box-shadow: 0 8px 18px rgba(255, 111, 159, 0.2);
-}
-
-.publish-submit-button:active,
-.publish-submit-button.is-loading {
-  background: linear-gradient(135deg, #ff6f9f 0%, #ff9fbd 58%, #ffc0cf 100%);
-  box-shadow: 0 6px 14px rgba(255, 111, 159, 0.16);
 }
 
 .publish-grid {
@@ -324,7 +310,7 @@ async function handleSubmit(event?: Event) {
 
 .required-mark {
   margin-right: 4px;
-  color: #f56c6c;
+  color: var(--el-color-danger);
 }
 
 .deadline-card :deep(.el-card__body) {
@@ -369,7 +355,7 @@ async function handleSubmit(event?: Event) {
 }
 
 .reward-label {
-  color: #606266;
+  color: var(--el-text-color-regular);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -417,14 +403,14 @@ async function handleSubmit(event?: Event) {
 
 .unit-text {
   margin-left: 6px;
-  color: #606266;
+  color: var(--el-text-color-regular);
   font-size: 13px;
   white-space: nowrap;
 }
 
 .upload-tip {
   font-size: 12px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
   margin-top: 8px;
   text-align: center;
 }

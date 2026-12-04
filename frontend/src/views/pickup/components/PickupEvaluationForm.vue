@@ -73,42 +73,42 @@ async function submit() {
 }
 
 .inline-eval-form :deep(.eval-radio--good) {
-  color: #67c23a;
+  color: var(--el-color-success);
 }
 
 .inline-eval-form :deep(.eval-radio--neutral) {
-  color: #e6a23c;
+  color: var(--el-color-warning);
 }
 
 .inline-eval-form :deep(.eval-radio--bad) {
-  color: #f56c6c;
+  color: var(--el-color-danger);
 }
 
 .inline-eval-form :deep(.eval-radio--good .el-radio__input.is-checked .el-radio__inner) {
-  border-color: #67c23a;
-  background: #67c23a;
+  border-color: var(--el-color-success);
+  background: var(--el-color-success);
 }
 
 .inline-eval-form :deep(.eval-radio--neutral .el-radio__input.is-checked .el-radio__inner) {
-  border-color: #e6a23c;
-  background: #e6a23c;
+  border-color: var(--el-color-warning);
+  background: var(--el-color-warning);
 }
 
 .inline-eval-form :deep(.eval-radio--bad .el-radio__input.is-checked .el-radio__inner) {
-  border-color: #f56c6c;
-  background: #f56c6c;
+  border-color: var(--el-color-danger);
+  background: var(--el-color-danger);
 }
 
 .inline-eval-form :deep(.eval-radio--good .el-radio__input.is-checked + .el-radio__label) {
-  color: #67c23a;
+  color: var(--el-color-success);
 }
 
 .inline-eval-form :deep(.eval-radio--neutral .el-radio__input.is-checked + .el-radio__label) {
-  color: #e6a23c;
+  color: var(--el-color-warning);
 }
 
 .inline-eval-form :deep(.eval-radio--bad .el-radio__input.is-checked + .el-radio__label) {
-  color: #f56c6c;
+  color: var(--el-color-danger);
 }
 
 .eval-form-actions {

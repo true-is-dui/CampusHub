@@ -434,13 +434,13 @@ onMounted(() => {
 
 .desc-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
   margin-bottom: 8px;
 }
 
 .desc-text {
   font-size: 15px;
-  color: #303133;
+  color: var(--el-text-color-primary);
   line-height: 1.8;
   white-space: pre-wrap;
   word-break: break-word;
@@ -483,7 +483,7 @@ onMounted(() => {
 
 .proof-title {
   margin-bottom: 10px;
-  color: #303133;
+  color: var(--el-text-color-primary);
   font-size: 14px;
   font-weight: 600;
 }
@@ -495,7 +495,7 @@ onMounted(() => {
   max-height: 360px;
   box-sizing: border-box;
   border-radius: 8px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--el-border-color-light);
   overflow: hidden;
 }
 
@@ -551,13 +551,13 @@ onMounted(() => {
   margin-top: 20px;
   padding: 20px;
   background: #fff;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--el-border-color-light);
   border-radius: 8px;
 }
 
 .upload-tip {
   font-size: 12px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
   margin-top: 8px;
   text-align: center;
 }

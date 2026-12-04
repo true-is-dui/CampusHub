@@ -287,15 +287,6 @@ async function handleRegister() {
 </script>
 
 <style scoped>
-:deep(.auth-dialog) {
-  --el-color-primary: #ff6f9f;
-  --el-color-primary-light-3: #ff8fb4;
-  --el-color-primary-light-5: #ffadc8;
-  --el-color-primary-light-7: #ffd0dc;
-  --el-color-primary-light-9: #fff0f6;
-  --el-color-primary-dark-2: #ff5f95;
-  border-radius: 8px;
-}
 
 :global(.auth-dialog .el-dialog__header) {
   padding-inline: 32px;
@@ -335,7 +326,7 @@ async function handleRegister() {
   width: 100%;
   margin-bottom: 22px;
   overflow: hidden;
-  border: 1px solid #ff6f9f;
+  border: 1px solid var(--el-color-primary);
   border-radius: 7px;
   box-sizing: border-box;
 }
@@ -343,8 +334,8 @@ async function handleRegister() {
 .mode-switch-button {
   height: 32px;
   border: 0;
-  border-right: 1px solid #ff6f9f;
-  color: #ff5f95;
+  border-right: 1px solid var(--el-color-primary);
+  color: var(--el-color-primary-dark-2);
   background: #fff;
   font-size: 14px;
   font-weight: 600;
@@ -358,20 +349,8 @@ async function handleRegister() {
 
 .mode-switch-button.active {
   color: #fff;
-  background: #ff6f9f;
-  border-color: #ff6f9f;
-}
-
-.submit-button {
-  border: 0;
-  background: #ff6f9f;
-  box-shadow: 0 8px 18px rgba(255, 111, 159, 0.18);
-}
-
-.submit-button:hover,
-.submit-button:focus {
-  background: #ff5f95;
-  box-shadow: 0 8px 18px rgba(255, 111, 159, 0.2);
+  background: var(--el-color-primary);
+  border-color: var(--el-color-primary);
 }
 
 .submit-button {

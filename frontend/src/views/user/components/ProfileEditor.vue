@@ -161,7 +161,7 @@ watch(isEditing, visible => { if (visible) openProfileEditor() })
 }
 
 :deep(.profile-edit-dialog .el-dialog__title) {
-  color: #303133;
+  color: var(--el-text-color-primary);
   font-size: 18px;
   font-weight: 700;
 }

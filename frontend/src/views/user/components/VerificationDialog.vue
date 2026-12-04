@@ -198,7 +198,7 @@ watch(verificationVisible, visible => { if (visible) openVerificationDialog() })
 }
 
 :deep(.verification-dialog .el-dialog__title) {
-  color: #303133;
+  color: var(--el-text-color-primary);
   font-size: 18px;
   font-weight: 700;
 }
@@ -221,7 +221,7 @@ watch(verificationVisible, visible => { if (visible) openVerificationDialog() })
 
 .verification-upload-tip {
   margin-top: 8px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 12px;
   line-height: 18px;
 }

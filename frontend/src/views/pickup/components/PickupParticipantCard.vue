@@ -64,7 +64,7 @@ const roleLabel = computed(() => props.role === 'PUBLISHER' ? '发布者' : '接
 }
 
 .participant-card:hover {
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--app-shadow);
 }
 
 .participant-card :deep(.el-card__body) {
@@ -115,14 +115,14 @@ const roleLabel = computed(() => props.role === 'PUBLISHER' ? '发布者' : '接
 .participant-name {
   font-size: 15px;
   font-weight: 500;
-  color: #303133;
+  color: var(--el-text-color-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .participant-name.clickable {
-  color: #409eff;
+  color: var(--el-color-primary);
 }
 
 .participant-name.clickable:hover {
@@ -130,12 +130,12 @@ const roleLabel = computed(() => props.role === 'PUBLISHER' ? '发布者' : '接
 }
 
 .participant-name--placeholder {
-  color: #909399;
+  color: var(--el-text-color-secondary);
 }
 
 .participant-evaluation {
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--el-border-color-light);
 }
 
 .role-pill {
@@ -153,11 +153,11 @@ const roleLabel = computed(() => props.role === 'PUBLISHER' ? '发布者' : '接
 }
 
 .role-pill--publisher {
-  background: linear-gradient(135deg, #ff6f9f 0%, #ff9fbd 58%, #ffc0cf 100%);
+  background: var(--el-color-primary);
 }
 
 .role-pill--acceptor {
-  background: linear-gradient(135deg, #4f8cff 0%, #6db7ff 58%, #a5dcff 100%);
+  background: var(--app-secondary);
 }
 
 .eval-rating-tag {
@@ -170,7 +170,7 @@ const roleLabel = computed(() => props.role === 'PUBLISHER' ? '发布者' : '接
 }
 
 .eval-content {
-  color: #606266;
+  color: var(--el-text-color-regular);
   margin: 0;
   font-size: 14px;
   line-height: 1.6;
@@ -178,18 +178,18 @@ const roleLabel = computed(() => props.role === 'PUBLISHER' ? '发布者' : '接
 }
 
 .eval-time {
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
   margin: 8px 0 0;
 }
 
 .eval-placeholder {
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 14px;
 }
 
 .eval-form-title {
-  color: #303133;
+  color: var(--el-text-color-primary);
   font-size: 14px;
   font-weight: 500;
   margin-bottom: 10px;

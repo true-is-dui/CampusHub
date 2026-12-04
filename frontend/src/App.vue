@@ -12,7 +12,7 @@ import zhCn from 'element-plus/es/locale/lang/zh-cn'
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  background-color: #f5f7fa;
+  background-color: var(--el-bg-color-page);
 }
 
 .el-avatar:not(.profile-avatar):not(.nav-avatar):not(.card-avatar) .el-icon {

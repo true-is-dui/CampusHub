@@ -299,7 +299,7 @@ onMounted(() => {
       transform 0.22s ease,
       box-shadow 0.22s ease,
       opacity 0.22s ease;
-  box-shadow: 0 10px 22px rgba(37, 48, 78, 0.12);
+  box-shadow: var(--app-shadow-raised);
 }
 
 .role-option::after {
@@ -321,7 +321,7 @@ onMounted(() => {
 .role-option.active {
   min-height: 260px;
   z-index: 4;
-  box-shadow: 0 16px 30px rgba(37, 48, 78, 0.16);
+  box-shadow: var(--app-shadow-raised);
 }
 
 .sidebar-mode .role-option {
@@ -351,11 +351,11 @@ onMounted(() => {
 }
 
 .role-option-publisher {
-  background: linear-gradient(135deg, #ff6f9f 0%, #ff9fbd 54%, #ffc0cf 100%);
+  background: var(--el-color-primary);
 }
 
 .role-option-acceptor {
-  background: linear-gradient(135deg, #4f8cff 0%, #6db7ff 56%, #a5dcff 100%);
+  background: var(--app-secondary);
 }
 
 .role-title-text {
@@ -425,7 +425,7 @@ onMounted(() => {
 .status-switch.active {
   border-color: rgba(255, 255, 255, 0.86);
   background: rgba(255, 255, 255, 0.92);
-  color: #2b3a4a;
+  color: var(--el-text-color-primary);
 }
 
 .pickup-content {
@@ -439,7 +439,7 @@ onMounted(() => {
   overflow: hidden;
   box-sizing: border-box;
   padding: 16px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--el-border-color-light);
   border-radius: 8px;
   background: #fff;
   position: relative;
@@ -460,7 +460,7 @@ onMounted(() => {
 
 .pickup-scroll::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: #dcdfe6;
+  background: var(--el-border-color);
 }
 
 .pickup-scroll::-webkit-scrollbar-track {
@@ -495,7 +495,7 @@ onMounted(() => {
 .card-title {
   min-width: 0;
   overflow: hidden;
-  color: #303133;
+  color: var(--el-text-color-primary);
   font-size: 15px;
   font-weight: 500;
   line-height: 22px;
@@ -505,7 +505,7 @@ onMounted(() => {
 
 .card-body {
   font-size: 14px;
-  color: #606266;
+  color: var(--el-text-color-regular);
 }
 
 .info-row {
@@ -526,35 +526,35 @@ onMounted(() => {
 
 .desc-preview {
   font-size: 13px;
-  color: #606266;
+  color: var(--el-text-color-regular);
   margin-bottom: 6px;
   line-height: 1.4;
   word-break: break-word;
 }
 
 .reward {
-  color: #e6a23c;
+  color: var(--el-color-warning);
   font-weight: 500;
 }
 
 .reward-free {
-  color: #909399;
+  color: var(--el-text-color-secondary);
 }
 
 .time {
   flex: 0 0 auto;
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
   white-space: nowrap;
 }
 
 .completed-time {
-  color: #67c23a;
+  color: var(--el-color-success);
   font-size: 13px;
 }
 
 .cancel-info {
-  color: #f56c6c;
+  color: var(--el-color-danger);
   font-size: 13px;
 }
 
@@ -564,7 +564,7 @@ onMounted(() => {
   flex: 0 0 auto;
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--el-border-color-light);
 }
 
 @keyframes pickupContentIn {
@@ -590,7 +590,7 @@ onMounted(() => {
     min-height: 0;
     padding: 0 0 16px;
     border-right: 0;
-    border-bottom: 1px solid #e4e7ed;
+    border-bottom: 1px solid var(--el-border-color);
   }
 
   .role-list {

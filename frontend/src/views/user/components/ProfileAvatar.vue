@@ -112,7 +112,7 @@ async function handleAvatarPicked(event: Event) {
 
 .profile-avatar {
   flex: 0 0 auto;
-  box-shadow: 0 12px 28px rgba(64, 158, 255, 0.16);
+  box-shadow: var(--app-shadow-raised);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -139,11 +139,11 @@ async function handleAvatarPicked(event: Event) {
 .avatar-action-trigger:hover:not(:disabled) .profile-avatar,
 .avatar-action-trigger:focus-visible .profile-avatar {
   transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(64, 158, 255, 0.22);
+  box-shadow: var(--app-shadow-raised);
 }
 
 .avatar-action-trigger:focus-visible {
-  outline: 3px solid rgba(64, 158, 255, 0.28);
+  outline: 3px solid var(--app-focus-ring);
   outline-offset: 4px;
 }
 
@@ -159,7 +159,7 @@ async function handleAvatarPicked(event: Event) {
   align-items: center;
   justify-content: center;
   color: #fff;
-  background: rgba(31, 95, 159, 0.56);
+  background: var(--el-color-primary);
   font-size: 13px;
   line-height: 1;
   font-weight: 700;
@@ -179,7 +179,7 @@ async function handleAvatarPicked(event: Event) {
 }
 
 :deep(.avatar-preview-dialog .el-dialog__title) {
-  color: #303133;
+  color: var(--el-text-color-primary);
   font-size: 18px;
   font-weight: 700;
 }
@@ -195,7 +195,7 @@ async function handleAvatarPicked(event: Event) {
   justify-content: center;
   overflow: hidden;
   border-radius: 8px;
-  background: #f5f7fa;
+  background: var(--el-bg-color-page);
 }
 
 .avatar-preview-image {

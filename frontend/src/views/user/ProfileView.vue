@@ -256,15 +256,15 @@ onMounted(async () => {
 }
 
 .admin-role-tag {
-  --el-tag-bg-color: #ff6f9f;
-  --el-tag-border-color: #ff6f9f;
+  --el-tag-bg-color: var(--app-accent);
+  --el-tag-border-color: var(--app-accent);
   --el-tag-text-color: #fff;
   height: 24px;
   padding: 0 14px;
   border-radius: 999px;
   font-size: 14px;
   font-weight: 700;
-  box-shadow: 0 4px 10px rgba(255, 111, 159, 0.22);
+  box-shadow: var(--app-shadow);
 }
 
 .profile-section-card {
@@ -288,8 +288,8 @@ onMounted(async () => {
 
 .identity-card {
   grid-area: identity;
-  border-color: #d8ebff;
-  background: linear-gradient(135deg, #eef7ff 0%, #f8fbff 100%);
+  border-color: var(--el-color-primary-light-8);
+  background: var(--app-surface-tinted);
 }
 
 .identity-card :deep(.el-card__body),
@@ -324,13 +324,13 @@ onMounted(async () => {
 }
 
 .info-label {
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 15px;
   font-weight: 700;
 }
 
 .identity-name {
-  color: #1f5f9f;
+  color: var(--el-color-primary-dark-2);
   font-size: 28px;
   line-height: 34px;
   font-weight: 800;
@@ -344,20 +344,20 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #5d7f9f;
+  color: var(--el-text-color-secondary);
   font-size: 15px;
   line-height: 22px;
   font-weight: 600;
 }
 
 .identity-username strong {
-  color: #2b3a4a;
+  color: var(--el-text-color-primary);
   font-size: 17px;
   font-weight: 800;
 }
 
 .identity-tip {
-  color: #6d8dad;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
   line-height: 18px;
 }
@@ -370,7 +370,7 @@ onMounted(async () => {
 }
 
 .info-value {
-  color: #303133;
+  color: var(--el-text-color-primary);
   font-size: 18px;
   line-height: 24px;
   font-weight: 700;
@@ -378,22 +378,22 @@ onMounted(async () => {
 }
 
 .public-tip {
-  color: #6f8f80;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
   line-height: 18px;
 }
 
 .points-card {
   grid-area: points;
-  border-color: #f4dfad;
-  background: linear-gradient(135deg, #fff8e6 0%, #fffdf5 100%);
+  border-color: var(--el-color-warning-light-7);
+  background: var(--el-color-warning-light-9);
   cursor: pointer;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .points-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(190, 140, 32, 0.08);
+  box-shadow: var(--app-shadow-raised);
 }
 
 .points-content {
@@ -414,9 +414,9 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  color: #c78912;
+  color: var(--el-color-warning);
   background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 10px 22px rgba(190, 140, 32, 0.14);
+  box-shadow: var(--app-shadow-raised);
 }
 
 .points-icon .el-icon {
@@ -432,14 +432,14 @@ onMounted(async () => {
 }
 
 .points-title {
-  color: #9a6a12;
+  color: var(--el-color-warning);
   font-size: 20px;
   line-height: 26px;
   font-weight: 700;
 }
 
 .point-value {
-  color: #bd8214;
+  color: var(--el-color-warning);
   font-size: 46px;
   line-height: 1;
   font-weight: 800;
@@ -447,15 +447,15 @@ onMounted(async () => {
 }
 
 .points-tip {
-  color: #9a6a12;
+  color: var(--el-color-warning);
   font-size: 13px;
   line-height: 18px;
 }
 
 .public-info-card {
   grid-area: public;
-  border-color: #cdebd8;
-  background: linear-gradient(135deg, #effaf2 0%, #f8fdf9 100%);
+  border-color: var(--el-border-color);
+  background: var(--app-surface-tinted);
 }
 
 .public-info-card :deep(.el-card__body) {
@@ -471,13 +471,13 @@ onMounted(async () => {
   min-width: 68px;
   height: 30px;
   padding: 0 11px;
-  border: 1px solid rgba(47, 157, 99, 0.18);
+  border: 1px solid var(--el-color-primary-light-7);
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  color: #2f8d5c;
+  color: var(--el-color-primary);
   background: rgba(255, 255, 255, 0.64);
   box-sizing: border-box;
   font-size: 13px;
@@ -491,9 +491,9 @@ onMounted(async () => {
 
 .public-edit-badge:hover {
   transform: translateY(-1px);
-  border-color: rgba(47, 157, 99, 0.28);
-  background: rgba(232, 249, 239, 0.9);
-  box-shadow: 0 3px 8px rgba(47, 157, 99, 0.08);
+  border-color: var(--el-color-primary-light-7);
+  background: var(--el-color-primary-light-9);
+  box-shadow: var(--app-shadow);
 }
 
 .public-edit-badge .el-icon {
@@ -526,9 +526,9 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  color: #2f9d63;
+  color: var(--el-color-primary);
   background: rgba(255, 255, 255, 0.84);
-  box-shadow: 0 10px 22px rgba(47, 157, 99, 0.13);
+  box-shadow: var(--app-shadow-raised);
 }
 
 .public-info-icon .el-icon {
@@ -557,19 +557,19 @@ onMounted(async () => {
 .public-info-row .info-label {
   width: 64px;
   flex: 0 0 auto;
-  color: #5f9072;
+  color: var(--el-text-color-secondary);
 }
 
 .public-info-row .info-value {
   min-width: 0;
   flex: 1;
-  color: #244536;
+  color: var(--el-text-color-primary);
 }
 
 .auth-card {
   grid-area: auth;
-  border-color: #e3d8ff;
-  background: linear-gradient(135deg, #f5f0ff 0%, #fbf9ff 100%);
+  border-color: var(--app-accent-border);
+  background: var(--app-accent-soft);
 }
 
 .auth-card :deep(.el-card__body) {
@@ -585,13 +585,13 @@ onMounted(async () => {
   min-width: 82px;
   height: 30px;
   padding: 0 11px;
-  border: 1px solid rgba(130, 96, 214, 0.18);
+  border: 1px solid var(--app-accent-border);
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  color: #7352c8;
+  color: var(--app-accent);
   background: rgba(255, 255, 255, 0.64);
   box-sizing: border-box;
   font-size: 13px;
@@ -605,13 +605,13 @@ onMounted(async () => {
 
 .auth-verify-badge:hover:not(:disabled) {
   transform: translateY(-1px);
-  border-color: rgba(130, 96, 214, 0.3);
-  background: rgba(242, 236, 255, 0.92);
-  box-shadow: 0 3px 8px rgba(130, 96, 214, 0.08);
+  border-color: var(--app-accent-border);
+  background: var(--app-accent-soft);
+  box-shadow: var(--app-shadow);
 }
 
 .auth-verify-badge:disabled {
-  color: #a9a3b8;
+  color: var(--el-text-color-disabled);
   border-color: rgba(169, 163, 184, 0.18);
   background: rgba(255, 255, 255, 0.42);
   cursor: not-allowed;
@@ -629,7 +629,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  color: #8260d6;
+  color: var(--app-accent);
   background: rgba(255, 255, 255, 0.78);
 }
 
@@ -647,13 +647,13 @@ onMounted(async () => {
 .auth-info-row .info-label {
   width: 72px;
   flex: 0 0 auto;
-  color: #7b6f99;
+  color: var(--el-text-color-secondary);
 }
 
 .auth-info-row .info-value {
   min-width: 0;
   flex: 1;
-  color: #403456;
+  color: var(--el-text-color-primary);
 }
 
 .auth-status-pill {
@@ -674,22 +674,22 @@ onMounted(async () => {
 }
 
 .auth-status-pill--reviewing {
-  background: #e8c56c;
-  box-shadow: 0 4px 10px rgba(232, 197, 108, 0.22);
+  background: var(--el-color-warning);
+  box-shadow: var(--app-shadow);
 }
 
 .auth-status-pill--approved {
-  background: #ff6f9f;
-  box-shadow: 0 4px 10px rgba(255, 111, 159, 0.22);
+  background: var(--el-color-success);
+  box-shadow: var(--app-shadow);
 }
 
 .auth-status-pill--unverified {
-  background: #909399;
-  box-shadow: 0 4px 10px rgba(144, 147, 153, 0.18);
+  background: var(--el-text-color-secondary);
+  box-shadow: var(--app-shadow);
 }
 
 .auth-tip {
-  color: #85789e;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
   line-height: 18px;
 }
