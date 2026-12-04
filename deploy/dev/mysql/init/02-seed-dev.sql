@@ -144,17 +144,17 @@ VALUES
 --    type=EVALUATION，关联 business_type=PICKUP_REQUEST + business_id=代取ID。
 -- ---------------------------------------------------------------------
 INSERT INTO notifications
-(id, receiver_id, type, title, content, business_type, business_id, is_read, read_at, created_at, updated_at)
+(id, receiver_id, type, title, content, business_type, business_id, is_read, created_at, updated_at)
 VALUES
     -- alice(2) 收到 bob 对 id=3 的评价（未读，配合 id=3 的演示）
     (1, 2, 'EVALUATION', '收到一条新评价', '您在一次代取服务中收到了新的评价。',
-     'PICKUP_REQUEST', 3, 0, NULL, DATE_ADD(NOW(), INTERVAL -30 MINUTE), DATE_ADD(NOW(), INTERVAL -30 MINUTE)),
+     'PICKUP_REQUEST', 3, 0, DATE_ADD(NOW(), INTERVAL -30 MINUTE), DATE_ADD(NOW(), INTERVAL -30 MINUTE)),
     -- alice(2) 收到 bob 对 id=4 的评价（已读，历史单）
     (2, 2, 'EVALUATION', '收到一条新评价', '您在一次代取服务中收到了新的评价。',
-     'PICKUP_REQUEST', 4, 1, DATE_ADD(NOW(), INTERVAL -46 HOUR), DATE_ADD(NOW(), INTERVAL -47 HOUR), DATE_ADD(NOW(), INTERVAL -47 HOUR)),
+     'PICKUP_REQUEST', 4, 1, DATE_ADD(NOW(), INTERVAL -47 HOUR), DATE_ADD(NOW(), INTERVAL -47 HOUR)),
     -- bob(3) 收到 alice 对 id=4 的评价（已读，历史单）
     (3, 3, 'EVALUATION', '收到一条新评价', '您在一次代取服务中收到了新的评价。',
-     'PICKUP_REQUEST', 4, 1, DATE_ADD(NOW(), INTERVAL -46 HOUR), DATE_ADD(NOW(), INTERVAL -47 HOUR), DATE_ADD(NOW(), INTERVAL -47 HOUR));
+     'PICKUP_REQUEST', 4, 1, DATE_ADD(NOW(), INTERVAL -47 HOUR), DATE_ADD(NOW(), INTERVAL -47 HOUR));
 
 -- ---------------------------------------------------------------------
 -- 8. point_transactions 积分流水

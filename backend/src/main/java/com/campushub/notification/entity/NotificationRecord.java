@@ -44,9 +44,6 @@ public class NotificationRecord {
      *  Java 属性名作列别名（is_read AS read），裸 read 无反引号会触发语法错误。 */
     private Boolean isRead;
 
-    /** 已读时间 */
-    private LocalDateTime readAt;
-
     /** 创建时间，插入时自动填充 */
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
@@ -54,12 +51,4 @@ public class NotificationRecord {
     /** 更新时间，插入和更新时自动填充 */
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
-
-    // ---------------- 领域方法（仅供 Service 层内部调用） ----------------
-
-    /** 标记为已读 */
-    public void markRead() {
-        this.isRead = true;
-        this.readAt = LocalDateTime.now();
-    }
 }

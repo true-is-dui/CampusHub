@@ -69,12 +69,8 @@ public class NotificationServiceImpl implements NotificationService {
         if (!record.getReceiverId().equals(userId)) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
-        // 已读则幂等返回，不再写库。
-        if (Boolean.TRUE.equals(record.getIsRead())) {
-            return;
+        if (notificationRecordMapper.markUnreadAsRead(notificationId) == 1) {
+            events.publishEvent(new NotificationChanged(userId, notificationId));
         }
-        record.markRead();
-        notificationRecordMapper.updateById(record);
-        events.publishEvent(new NotificationChanged(userId, notificationId));
     }
 }

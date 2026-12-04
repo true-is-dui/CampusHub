@@ -202,7 +202,6 @@ CREATE TABLE notifications (
     business_type VARCHAR(40) NULL COMMENT '关联业务类型，例如PICKUP_REQUEST',
     business_id BIGINT NULL COMMENT '关联业务ID',
     is_read TINYINT(1) NOT NULL DEFAULT 0 COMMENT '0未读，1已读',
-    read_at DATETIME NULL COMMENT '已读时间',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_notifications_receiver FOREIGN KEY (receiver_id) REFERENCES users(id),

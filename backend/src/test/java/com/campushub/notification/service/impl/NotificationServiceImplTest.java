@@ -10,6 +10,7 @@ import com.campushub.notification.dto.NotificationItem;
 import com.campushub.notification.entity.NotificationRecord;
 import com.campushub.notification.enums.NotificationType;
 import com.campushub.notification.enums.ReadStatus;
+import com.campushub.notification.event.NotificationChanged;
 import com.campushub.notification.event.NotificationRequested;
 import com.campushub.notification.mapper.NotificationRecordMapper;
 import java.time.LocalDateTime;
@@ -83,12 +84,11 @@ class NotificationServiceImplTest {
     void markRead_success_updatesRecord() {
         NotificationRecord record = record(1L, false);
         when(notificationRecordMapper.selectById(1L)).thenReturn(record);
+        when(notificationRecordMapper.markUnreadAsRead(1L)).thenReturn(1);
 
         notificationService.markRead(1L, 7L);
 
-        assertThat(record.getIsRead()).isTrue();
-        assertThat(record.getReadAt()).isNotNull();
-        verify(notificationRecordMapper).updateById(record);
+        verify(events).publishEvent(new NotificationChanged(7L, 1L));
     }
 
     @Test
@@ -108,7 +108,7 @@ class NotificationServiceImplTest {
         assertThatThrownBy(() -> notificationService.markRead(1L, 8L))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode").isEqualTo(ErrorCode.ACCESS_DENIED);
-        verify(notificationRecordMapper, never()).updateById(any(NotificationRecord.class));
+        verify(events, never()).publishEvent(any(NotificationChanged.class));
     }
 
     @Test
@@ -117,7 +117,7 @@ class NotificationServiceImplTest {
 
         notificationService.markRead(1L, 7L);
 
-        verify(notificationRecordMapper, never()).updateById(any(NotificationRecord.class));
+        verify(events, never()).publishEvent(any(NotificationChanged.class));
     }
 
     private NotificationRecord record(Long id, boolean read) {

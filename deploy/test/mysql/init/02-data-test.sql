@@ -465,7 +465,7 @@ WHERE status = 'COMPLETED' AND id >= 95 AND MOD(id, 2) = 0;
 -- ---------------------------------------------------------------------
 -- 系统欢迎通知。
 INSERT INTO notifications
-  (id, receiver_id, type, title, content, business_type, business_id, is_read, read_at, created_at, updated_at)
+  (id, receiver_id, type, title, content, business_type, business_id, is_read, created_at, updated_at)
 SELECT
   1000 + id AS id,
   id AS receiver_id,
@@ -475,7 +475,6 @@ SELECT
   NULL AS business_type,
   NULL AS business_id,
   CASE WHEN MOD(id, 3) = 0 THEN 1 ELSE 0 END AS is_read,
-  CASE WHEN MOD(id, 3) = 0 THEN DATE_SUB(NOW(), INTERVAL 1 DAY) ELSE NULL END AS read_at,
   created_at,
   created_at AS updated_at
 FROM users
@@ -483,7 +482,7 @@ WHERE role = 'USER';
 
 -- 实名认证处理结果通知。
 INSERT INTO notifications
-  (id, receiver_id, type, title, content, business_type, business_id, is_read, read_at, created_at, updated_at)
+  (id, receiver_id, type, title, content, business_type, business_id, is_read, created_at, updated_at)
 SELECT
   2000 + id AS id,
   user_id AS receiver_id,
@@ -493,7 +492,6 @@ SELECT
   NULL AS business_type,
   NULL AS business_id,
   CASE WHEN MOD(id, 2) = 0 THEN 1 ELSE 0 END AS is_read,
-  CASE WHEN MOD(id, 2) = 0 THEN reviewed_at ELSE NULL END AS read_at,
   reviewed_at AS created_at,
   reviewed_at AS updated_at
 FROM seed_reviews
@@ -501,7 +499,7 @@ WHERE status IN ('APPROVED', 'REJECTED');
 
 -- 代取状态通知。
 INSERT INTO notifications
-  (id, receiver_id, type, title, content, business_type, business_id, is_read, read_at, created_at, updated_at)
+  (id, receiver_id, type, title, content, business_type, business_id, is_read, created_at, updated_at)
 SELECT
   3000 + id AS id,
   publisher_id AS receiver_id,
@@ -521,7 +519,6 @@ SELECT
   'PICKUP_REQUEST' AS business_type,
   id AS business_id,
   CASE WHEN MOD(id, 4) = 0 THEN 1 ELSE 0 END AS is_read,
-  CASE WHEN MOD(id, 4) = 0 THEN COALESCE(completed_at, cancelled_at, accepted_at, created_at) ELSE NULL END AS read_at,
   COALESCE(completed_at, cancelled_at, accepted_at, created_at) AS created_at,
   COALESCE(completed_at, cancelled_at, accepted_at, created_at) AS updated_at
 FROM seed_pickups
@@ -529,7 +526,7 @@ WHERE status IN ('IN_PROGRESS', 'COMPLETED', 'CANCELLED');
 
 -- 评价通知。
 INSERT INTO notifications
-  (id, receiver_id, type, title, content, business_type, business_id, is_read, read_at, created_at, updated_at)
+  (id, receiver_id, type, title, content, business_type, business_id, is_read, created_at, updated_at)
 SELECT
   5000 + id AS id,
   reviewee_id AS receiver_id,
@@ -539,7 +536,6 @@ SELECT
   'PICKUP_REQUEST' AS business_type,
   business_id AS business_id,
   CASE WHEN MOD(id, 5) = 0 THEN 1 ELSE 0 END AS is_read,
-  CASE WHEN MOD(id, 5) = 0 THEN created_at ELSE NULL END AS read_at,
   created_at,
   created_at AS updated_at
 FROM evaluations;
