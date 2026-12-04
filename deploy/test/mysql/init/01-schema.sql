@@ -172,8 +172,7 @@ CREATE TABLE pickup_requests (
 -- ---------------------------------------------------------------------
 CREATE TABLE evaluations (
                              id BIGINT AUTO_INCREMENT PRIMARY KEY,
-                             business_type VARCHAR(40) NOT NULL DEFAULT 'PICKUP_REQUEST' COMMENT '当前仅PICKUP_REQUEST',
-                             business_id BIGINT NOT NULL COMMENT '当前对应代取请求ID',
+                             pickup_id BIGINT NOT NULL COMMENT '代取请求ID',
                              reviewer_id BIGINT NOT NULL COMMENT '评价者ID',
                              reviewee_id BIGINT NOT NULL COMMENT '被评价者ID',
                              reviewee_role VARCHAR(20) NOT NULL COMMENT 'PUBLISHER/ACCEPTOR',
@@ -181,13 +180,12 @@ CREATE TABLE evaluations (
                              content VARCHAR(1000) NULL COMMENT '评价内容；rating_level=BAD时业务层要求非空，用于承载差评原因说明',
                              created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                              updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                             CONSTRAINT uk_evaluations_once UNIQUE (business_type, business_id, reviewer_id),
+                             CONSTRAINT uk_evaluations_once UNIQUE (pickup_id, reviewer_id),
                              CONSTRAINT fk_evaluations_reviewer FOREIGN KEY (reviewer_id) REFERENCES users(id),
                              CONSTRAINT fk_evaluations_reviewee FOREIGN KEY (reviewee_id) REFERENCES users(id),
-                             CONSTRAINT chk_evaluations_business_type CHECK (business_type IN ('PICKUP_REQUEST')),
+                             CONSTRAINT fk_evaluations_pickup FOREIGN KEY (pickup_id) REFERENCES pickup_requests(id),
                              CONSTRAINT chk_evaluations_reviewee_role CHECK (reviewee_role IN ('PUBLISHER','ACCEPTOR')),
                              CONSTRAINT chk_evaluations_rating_level CHECK (rating_level IN ('GOOD','NEUTRAL','BAD')),
-                             INDEX idx_evaluations_business (business_type, business_id),
                              INDEX idx_evaluations_reviewee_role_created (reviewee_id, reviewee_role, created_at),
                              INDEX idx_evaluations_reviewer_created (reviewer_id, created_at),
                              INDEX idx_evaluations_rating_level (rating_level)

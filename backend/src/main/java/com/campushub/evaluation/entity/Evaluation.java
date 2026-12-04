@@ -5,22 +5,12 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.campushub.common.enums.BusinessType;
 import com.campushub.evaluation.enums.RatingLevel;
 import com.campushub.pickup.enums.PickupParticipantRole;
 import java.time.LocalDateTime;
 import lombok.Data;
 
-/**
- * 评价实体，映射 evaluations 表（Should 级能力）。
- *
- * <p>使用 businessType + businessId 定位被评价的业务对象，
- * 当前 MVP 固定 businessType=PICKUP_REQUEST、businessId 对应代取请求 ID，
- * 避免在评价表写死代取请求外键，便于后续扩展其他业务。
- *
- * <p>唯一约束 (businessType, businessId, reviewerId) 保证同一业务对象中
- * 同一评价者只能评价一次。
- */
+/** 每个参与者对同一代取只能评价一次。 */
 @Data
 @TableName("evaluations")
 public class Evaluation {
@@ -29,11 +19,8 @@ public class Evaluation {
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 业务类型，当前仅 PICKUP_REQUEST */
-    private BusinessType businessType;
-
-    /** 业务对象 ID，当前对应代取请求 ID */
-    private Long businessId;
+    /** 被评价的代取请求 ID */
+    private Long pickupId;
 
     /** 评价者 ID */
     private Long reviewerId;

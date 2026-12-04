@@ -84,13 +84,13 @@ erDiagram
     users ||--o{ stored_files : uploads
     stored_files ||--o{ verification_reviews : material
     stored_files ||--o{ pickup_requests : credential_or_proof
-    pickup_requests ||--o{ evaluations : business_reference
+    pickup_requests ||--o{ evaluations : receives
     pickup_requests ||--o{ point_transactions : related_pickup
 ```
 
-图中的代取与评价、积分关联包含业务逻辑引用，不表示每条关系都有数据库外键。用户头像也通过文件 ID 引用文件元数据。
+评价通过外键引用代取订单，积分流水通过代取 ID 追溯订单。用户头像也通过文件 ID 引用文件元数据。
 
-用户名、已认证学号有唯一约束；评价以业务类型、业务 ID、评价者的组合唯一约束限制重复提交。用户余额有非负检查约束。代取按状态、截止时间索引支持到期扫描。
+用户名、已认证学号有唯一约束；评价以代取 ID 和评价者的组合唯一约束限制重复提交。用户余额有非负检查约束。代取按状态、截止时间索引支持到期扫描。
 
 ## 4. 事务与并发
 

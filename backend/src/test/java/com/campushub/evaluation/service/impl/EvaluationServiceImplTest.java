@@ -151,8 +151,7 @@ class EvaluationServiceImplTest {
         assertThat(saved.getReviewerId()).isEqualTo(7L);
         assertThat(saved.getRevieweeId()).isEqualTo(8L);
         assertThat(saved.getRevieweeRole()).isEqualTo(PickupParticipantRole.ACCEPTOR);
-        assertThat(saved.getBusinessType()).isEqualTo(BusinessType.PICKUP_REQUEST);
-        assertThat(saved.getBusinessId()).isEqualTo(5L);
+        assertThat(saved.getPickupId()).isEqualTo(5L);
         assertThat(saved.getRatingLevel()).isEqualTo(RatingLevel.GOOD);
         // 通知被评价人(8L)，类型 EVALUATION。
         verify(notificationService).createNotice(eq(8L), eq(NotificationType.EVALUATION),
@@ -276,8 +275,7 @@ class EvaluationServiceImplTest {
     void receivedEvaluation_returnsEvaluationForCurrentReviewee() {
         Evaluation received = new Evaluation();
         received.setId(12L);
-        received.setBusinessType(BusinessType.PICKUP_REQUEST);
-        received.setBusinessId(5L);
+        received.setPickupId(5L);
         received.setReviewerId(8L);
         received.setRevieweeId(7L);
         received.setRevieweeRole(PickupParticipantRole.PUBLISHER);

@@ -313,7 +313,7 @@ class BusinessFlowIntegrationTest {
                             .content("{\"ratingLevel\":\"GOOD\",\"content\":\"交付及时\"}"))
                     .andExpect(status().isOk());
         }
-        assertThat(count("SELECT COUNT(*) FROM evaluations WHERE business_id = ?", pickup)).isEqualTo(2);
+        assertThat(count("SELECT COUNT(*) FROM evaluations WHERE pickup_id = ?", pickup)).isEqualTo(2);
         assertThat(evaluations.queryUserRatingSummary(acceptor).getAcceptorRoleSummary().getPositiveCount()).isEqualTo(1);
         assertThat(evaluations.queryUserEvaluations(acceptor, new PageQuery()).getTotal()).isEqualTo(1);
         assertThat(evaluations.queryPickupEvaluations(pickup, publisher)).hasSize(2);
@@ -566,7 +566,7 @@ class BusinessFlowIntegrationTest {
         request.setRatingLevel(RatingLevel.GOOD);
         assertOneSuccess(ErrorCode.ALREADY_EVALUATED, race(() -> evaluations.submitEvaluation(pickup, publisher, request),
                 () -> evaluations.submitEvaluation(pickup, publisher, request)));
-        assertThat(count("SELECT COUNT(*) FROM evaluations WHERE business_id = ?", pickup)).isEqualTo(1);
+        assertThat(count("SELECT COUNT(*) FROM evaluations WHERE pickup_id = ?", pickup)).isEqualTo(1);
         await().untilAsserted(() -> assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ? AND type = 'EVALUATION'", acceptor)).isOne());
     }
 
@@ -842,9 +842,9 @@ class BusinessFlowIntegrationTest {
 
     @Test
     void ratingSummaryAggregatesOnlyTheRequestedUserAndKeepsMissingRolesAtZero() {
-        long target = register();
-        long reviewer = register();
-        long other = register();
+        long target = certified();
+        long reviewer = certified();
+        long other = certified();
         assertThat(evaluationRows.selectReceivedRatingCounts(target)).isEmpty();
         var empty = evaluations.queryUserRatingSummary(target);
         for (var role : List.of(empty.getPublisherRoleSummary(), empty.getAcceptorRoleSummary())) {
@@ -855,15 +855,10 @@ class BusinessFlowIntegrationTest {
             assertThat(role.getPositiveRate()).isZero();
         }
 
-        String insert = """
-                INSERT INTO evaluations (business_id, reviewer_id, reviewee_id, reviewee_role, rating_level, content)
-                VALUES (?, ?, ?, ?, ?, 'rating summary fixture')
-                """;
-        jdbc.batchUpdate(insert, List.of(
-                new Object[]{1L, reviewer, target, "ACCEPTOR", "GOOD"},
-                new Object[]{2L, reviewer, target, "ACCEPTOR", "GOOD"},
-                new Object[]{3L, reviewer, target, "ACCEPTOR", "BAD"},
-                new Object[]{4L, reviewer, other, "PUBLISHER", "GOOD"}));
+        submitRating(reviewer, target, reviewer, RatingLevel.GOOD);
+        submitRating(reviewer, target, reviewer, RatingLevel.GOOD);
+        submitRating(reviewer, target, reviewer, RatingLevel.BAD);
+        submitRating(other, reviewer, reviewer, RatingLevel.GOOD);
         assertThat(evaluationRows.selectReceivedRatingCounts(target)).singleElement().satisfies(count -> {
             assertThat(count.role()).isEqualTo(PickupParticipantRole.ACCEPTOR);
             assertThat(count.positiveCount()).isEqualTo(2);
@@ -877,7 +872,7 @@ class BusinessFlowIntegrationTest {
         assertThat(oneRole.getAcceptorRoleSummary().getTotalCount()).isEqualTo(3);
         assertThat(oneRole.getAcceptorRoleSummary().getPositiveRate()).isEqualTo(2.0 / 3.0);
 
-        jdbc.update(insert, 5L, reviewer, target, "PUBLISHER", "NEUTRAL");
+        submitRating(target, reviewer, reviewer, RatingLevel.NEUTRAL);
         assertThat(evaluationRows.selectReceivedRatingCounts(target)).hasSize(2);
         var bothRoles = evaluations.queryUserRatingSummary(target);
         assertThat(bothRoles.getPublisherRoleSummary().getPositiveCount()).isZero();
@@ -886,6 +881,15 @@ class BusinessFlowIntegrationTest {
         assertThat(bothRoles.getPublisherRoleSummary().getTotalCount()).isEqualTo(1);
         assertThat(bothRoles.getPublisherRoleSummary().getPositiveRate()).isZero();
         assertThat(bothRoles.getAcceptorRoleSummary().getPositiveRate()).isEqualTo(2.0 / 3.0);
+    }
+
+    private void submitRating(long publisher, long acceptor, long reviewer, RatingLevel rating) {
+        long pickupId = inProgress(publisher, acceptor);
+        pickups.confirmComplete(pickupId, publisher);
+        var request = new EvaluationCreateRequest();
+        request.setRatingLevel(rating);
+        request.setContent("测试评价");
+        evaluations.submitEvaluation(pickupId, reviewer, request);
     }
 
     private long register() {

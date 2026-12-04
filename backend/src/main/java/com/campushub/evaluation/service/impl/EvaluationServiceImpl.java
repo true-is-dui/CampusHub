@@ -44,8 +44,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * {@link EvaluationService} 实现。
  *
- * <p>评价用 {@code businessType=PICKUP_REQUEST + businessId=pickupId} 定位业务对象（不写死代取外键）；
- * 唯一约束 {@code (business_type, business_id, reviewer_id)} 保证同一服务中同一评价者只评一次，
+ * <p>唯一约束 {@code (pickup_id, reviewer_id)} 保证同一服务中同一评价者只评一次，
  * 应用层先 {@code selectCount} 预检 + 兜底 {@link DuplicateKeyException}（并发下两请求同时通过预检时）。
  *
  * <p>被评价人不信任前端传入：由 {@link PickupService#queryPickupEvaluationContext} 取发布方/接单方/状态，
@@ -112,8 +111,7 @@ public class EvaluationServiceImpl implements EvaluationService {
         Long revieweeId = revieweeId(ctx, role);
 
         Evaluation evaluation = new Evaluation();
-        evaluation.setBusinessType(BusinessType.PICKUP_REQUEST);
-        evaluation.setBusinessId(pickupId);
+        evaluation.setPickupId(pickupId);
         evaluation.setReviewerId(currentUserId);
         evaluation.setRevieweeId(revieweeId);
         evaluation.setRevieweeRole(revieweeRole);

@@ -405,22 +405,21 @@ FROM seed_pickups;
 -- 11. evaluations 评价
 -- ---------------------------------------------------------------------
 INSERT INTO evaluations
-  (id, business_type, business_id, reviewer_id, reviewee_id, reviewee_role, rating_level, content, created_at, updated_at)
+  (id, pickup_id, reviewer_id, reviewee_id, reviewee_role, rating_level, content, created_at, updated_at)
 VALUES
-  (1, 'PICKUP_REQUEST', 3, 3, 2, 'PUBLISHER', 'GOOD', '发布方沟通清晰，地址准确，合作愉快。',
+  (1, 3, 3, 2, 'PUBLISHER', 'GOOD', '发布方沟通清晰，地址准确，合作愉快。',
    DATE_SUB(NOW(), INTERVAL 30 MINUTE), DATE_SUB(NOW(), INTERVAL 30 MINUTE)),
-  (2, 'PICKUP_REQUEST', 4, 3, 2, 'PUBLISHER', 'GOOD', '物品好取，备注详细，发布方很靠谱。',
+  (2, 4, 3, 2, 'PUBLISHER', 'GOOD', '物品好取，备注详细，发布方很靠谱。',
    DATE_SUB(NOW(), INTERVAL 47 HOUR), DATE_SUB(NOW(), INTERVAL 47 HOUR)),
-  (3, 'PICKUP_REQUEST', 4, 2, 3, 'ACCEPTOR', 'GOOD', '接单方送达及时，态度很好，下次还找他。',
+  (3, 4, 2, 3, 'ACCEPTOR', 'GOOD', '接单方送达及时，态度很好，下次还找他。',
    DATE_SUB(NOW(), INTERVAL 47 HOUR), DATE_SUB(NOW(), INTERVAL 47 HOUR));
 
 -- 所有批量已完成单：接单方评价发布方。
 INSERT INTO evaluations
-  (id, business_type, business_id, reviewer_id, reviewee_id, reviewee_role, rating_level, content, created_at, updated_at)
+  (id, pickup_id, reviewer_id, reviewee_id, reviewee_role, rating_level, content, created_at, updated_at)
 SELECT
   1000 + id AS id,
-  'PICKUP_REQUEST' AS business_type,
-  id AS business_id,
+  id AS pickup_id,
   acceptor_id AS reviewer_id,
   publisher_id AS reviewee_id,
   'PUBLISHER' AS reviewee_role,
@@ -437,11 +436,10 @@ WHERE status = 'COMPLETED' AND id >= 95;
 
 -- 偶数批量已完成单：发布方评价接单方，保留部分未评价场景用于演示提交入口。
 INSERT INTO evaluations
-  (id, business_type, business_id, reviewer_id, reviewee_id, reviewee_role, rating_level, content, created_at, updated_at)
+  (id, pickup_id, reviewer_id, reviewee_id, reviewee_role, rating_level, content, created_at, updated_at)
 SELECT
   2000 + id AS id,
-  'PICKUP_REQUEST' AS business_type,
-  id AS business_id,
+  id AS pickup_id,
   publisher_id AS reviewer_id,
   acceptor_id AS reviewee_id,
   'ACCEPTOR' AS reviewee_role,
@@ -530,7 +528,7 @@ SELECT
   '收到一条新评价' AS title,
   '您在一次代取服务中收到了新的评价。' AS content,
   'PICKUP_REQUEST' AS business_type,
-  business_id AS business_id,
+  pickup_id AS business_id,
   CASE WHEN MOD(id, 5) = 0 THEN 1 ELSE 0 END AS is_read,
   created_at,
   created_at AS updated_at

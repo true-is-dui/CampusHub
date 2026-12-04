@@ -126,8 +126,8 @@ VALUES
    'COMPLETED', NULL, NULL, DATE_ADD(NOW(), INTERVAL -3 DAY), DATE_ADD(NOW(), INTERVAL -50 HOUR), DATE_ADD(NOW(), INTERVAL -48 HOUR), NULL, NOW(), NOW());
 
 -- ---------------------------------------------------------------------
--- 6. evaluations 评价（仅针对 COMPLETED 代取，business_type=PICKUP_REQUEST）
---    唯一约束 uk_evaluations_once(business_type, business_id, reviewer_id)：
+-- 6. evaluations 评价（仅针对 COMPLETED 代取）
+--    唯一约束 uk_evaluations_once(pickup_id, reviewer_id)：
 --      同一代取中同一评价者只能评一次。reviewee_role 记录【被评价人】在该单中的角色。
 --      差评(BAD)的 content 业务层要求非空，种子里 BAD 均带原因说明。
 --
@@ -135,16 +135,16 @@ VALUES
 --    代取 id=4：alice↔bob 双方互评齐全（演示双方好评率/评价列表展示）。
 -- ---------------------------------------------------------------------
 INSERT INTO evaluations
-  (id, business_type, business_id, reviewer_id, reviewee_id, reviewee_role, rating_level, content, created_at, updated_at)
+  (id, pickup_id, reviewer_id, reviewee_id, reviewee_role, rating_level, content, created_at, updated_at)
 VALUES
   -- 代取 id=3：bob(接单方,3) 评 alice(发布方,2)，被评价人角色 PUBLISHER
-  (1, 'PICKUP_REQUEST', 3, 3, 2, 'PUBLISHER', 'GOOD', '发布方沟通清晰，地址准确，合作愉快。',
+  (1, 3, 3, 2, 'PUBLISHER', 'GOOD', '发布方沟通清晰，地址准确，合作愉快。',
    DATE_ADD(NOW(), INTERVAL -30 MINUTE), DATE_ADD(NOW(), INTERVAL -30 MINUTE)),
   -- 代取 id=4：bob(接单方,3) 评 alice(发布方,2)，被评价人角色 PUBLISHER
-  (2, 'PICKUP_REQUEST', 4, 3, 2, 'PUBLISHER', 'GOOD', '物品好取，备注详细，发布方很靠谱。',
+  (2, 4, 3, 2, 'PUBLISHER', 'GOOD', '物品好取，备注详细，发布方很靠谱。',
    DATE_ADD(NOW(), INTERVAL -47 HOUR), DATE_ADD(NOW(), INTERVAL -47 HOUR)),
   -- 代取 id=4：alice(发布方,2) 评 bob(接单方,3)，被评价人角色 ACCEPTOR
-  (3, 'PICKUP_REQUEST', 4, 2, 3, 'ACCEPTOR', 'GOOD', '接单方送达及时，态度很好，下次还找他。',
+  (3, 4, 2, 3, 'ACCEPTOR', 'GOOD', '接单方送达及时，态度很好，下次还找他。',
    DATE_ADD(NOW(), INTERVAL -47 HOUR), DATE_ADD(NOW(), INTERVAL -47 HOUR));
 
 -- ---------------------------------------------------------------------
@@ -180,7 +180,7 @@ VALUES
 --   SELECT u.username, a.balance FROM users u JOIN point_accounts a ON a.user_id = u.id;
 --   SELECT id, publisher_id, acceptor_id, status FROM pickup_requests;
 --   SELECT id, user_id, status FROM verification_reviews;
---   SELECT id, business_id, reviewer_id, reviewee_id, reviewee_role, rating_level FROM evaluations;
+--   SELECT id, pickup_id, reviewer_id, reviewee_id, reviewee_role, rating_level FROM evaluations;
 --   SELECT id, receiver_id, type, business_id, is_read FROM notifications;
 --   SELECT id, user_id, type, amount, balance_after FROM point_transactions;
 -- ---------------------------------------------------------------------
