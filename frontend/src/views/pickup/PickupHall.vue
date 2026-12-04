@@ -12,14 +12,14 @@
           <el-option v-for="option in campusOptions" :key="option.value" v-bind="option" />
         </el-select>
         <el-select
-            v-model="filters.rewardType"
+            v-model="filters.hasReward"
             placeholder="报酬类型"
             clearable
             style="width: 150px"
         >
           <el-option label="全部" value="" />
-          <el-option label="有报酬" value="PAID" />
-          <el-option label="无报酬" value="UNPAID" />
+          <el-option label="有偿" :value="true" />
+          <el-option label="无偿" :value="false" />
         </el-select>
         <el-button type="primary" @click="onFilterChange">搜索</el-button>
       </div>
@@ -36,11 +36,11 @@
       >
         <div class="card-header">
           <div class="card-tags">
-            <el-tag :type="item.rewardType === 'PAID' ? 'success' : 'info'" size="small">
-              {{ item.rewardType === 'PAID' ? '有报酬' : '无报酬' }}
+            <el-tag :type="item.rewardAmount > 0 ? 'success' : 'info'" size="small">
+              {{ item.rewardAmount > 0 ? '有报酬' : '无报酬' }}
             </el-tag>
           </div>
-          <span v-if="item.rewardType === 'PAID' && item.rewardAmount" class="reward-amount">
+          <span v-if="item.rewardAmount > 0" class="reward-amount">
             {{ item.rewardAmount }} 积分
           </span>
         </div>
@@ -96,7 +96,7 @@
 import { CaretTop, Clock, Location, Promotion, User } from '@element-plus/icons-vue'
 import { campusLabels, campusOptions } from '@/utils/pickup'
 import { formatRelativeTime } from '@/utils/date'
-import type { Schema, Query, Campus, RewardType } from '@/api/types'
+import type { Schema, Query, Campus } from '@/api/types'
 
 import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
@@ -108,9 +108,9 @@ const list = ref<Schema<'PickupRequestSummary'>[]>([])
 const loadMoreSentinel = ref<HTMLElement>()
 const showBackTop = ref(false)
 
-const filters = reactive<{ campus: Campus | ''; rewardType: RewardType | '' }>({
+const filters = reactive<{ campus: Campus | ''; hasReward: boolean | '' }>({
   campus: '',
-  rewardType: ''
+  hasReward: ''
 })
 
 const page = ref(1)
@@ -143,7 +143,7 @@ async function loadList(append = false) {
       pageSize
     }
     if (filters.campus) params.campus = filters.campus
-    if (filters.rewardType) params.rewardType = filters.rewardType
+    if (typeof filters.hasReward === 'boolean') params.hasReward = filters.hasReward
     const res = await getPickupList(params)
     if (request !== listRequest) return
     const fetched = res?.list || []

@@ -57,21 +57,20 @@ describe('pickup publication', () => {
     expect(createPickup).toHaveBeenCalledOnce()
     const data = vi.mocked(createPickup).mock.calls[0]![0]
     expect(data).toMatchObject({ campus: 'XIANLIN', pickupLocation: '校园驿站',
-      deliveryLocation: '宿舍楼', itemDescription: '书籍', rewardType: 'UNPAID' })
+      deliveryLocation: '宿舍楼', itemDescription: '书籍', rewardAmount: 0 })
     expect(data.pickupCredential).toBeInstanceOf(File)
     expect((data.pickupCredential as File).name).toBe('pickup.png')
-    expect(data).not.toHaveProperty('rewardAmount')
     expect(data.acceptDeadline).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/)
     expect(new Date(data.acceptDeadline).getTime()).toBeGreaterThan(Date.now())
     expect(push).toHaveBeenCalledWith('/pickup/42')
   })
 
-  it('includes integer points only for a paid pickup', async () => {
+  it('sends the selected positive reward', async () => {
     vi.mocked(createPickup).mockResolvedValue({ pickupId: '43', status: 'WAITING_ACCEPT' })
     await fill()
-    await wrapper.get('input[type="radio"][value="PAID"]').setValue(true)
+    await wrapper.get('.reward-amount input').setValue('5')
+    await wrapper.get('.reward-amount input').trigger('change')
     await submit()
-    expect(vi.mocked(createPickup).mock.calls[0]![0].rewardType).toBe('PAID')
     expect(vi.mocked(createPickup).mock.calls[0]![0].rewardAmount).toBe(5)
   })
 

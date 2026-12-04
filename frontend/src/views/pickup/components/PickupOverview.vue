@@ -8,7 +8,7 @@
           <el-icon><Coin /></el-icon>
         </span>
         <div class="reward-card-label">报酬</div>
-        <div v-if="detail.rewardType === 'PAID'" class="reward-card-value">
+        <div v-if="detail.rewardAmount > 0" class="reward-card-value">
           {{ detail.rewardAmount }}
         </div>
         <div v-else class="reward-card-value reward-card-value--free">无</div>

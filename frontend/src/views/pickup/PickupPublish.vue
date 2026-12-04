@@ -63,30 +63,17 @@
       <div class="publish-side">
         <!-- 报酬 -->
         <el-card class="form-card compact-card reward-card" shadow="never">
-          <template #header><span><span class="required-mark">*</span>报酬</span></template>
-          <div class="reward-compact">
-            <div class="reward-row">
-              <span class="reward-label">报酬类型</span>
-              <el-radio-group v-model="form.rewardType" class="reward-switch">
-                <el-radio-button value="PAID">有报酬</el-radio-button>
-                <el-radio-button value="UNPAID">无报酬</el-radio-button>
-              </el-radio-group>
-            </div>
-            <div class="reward-row">
-              <span class="reward-label">报酬金额</span>
-              <div class="reward-amount">
-                <el-input-number
-                    :model-value="form.rewardType === 'PAID' ? form.rewardAmount : 0"
-                    :disabled="form.rewardType === 'UNPAID'"
-                    :min="form.rewardType === 'PAID' ? 1 : 0"
-                    :max="200"
-                    :precision="0"
-                    :step="1"
-                    @update:model-value="form.rewardAmount = $event"
-                />
-                <span class="unit-text">积分</span>
-              </div>
-            </div>
+          <template #header><span><span class="required-mark">*</span>报酬积分</span></template>
+          <div class="reward-amount">
+            <el-input-number
+                v-model="form.rewardAmount"
+                aria-label="报酬积分"
+                :min="0"
+                :max="200"
+                :precision="0"
+                :value-on-clear="0"
+            />
+            <span class="unit-text">积分</span>
           </div>
         </el-card>
 
@@ -137,9 +124,8 @@ const loading = ref(false)
 // 用于控制上传按钮显示的文件列表
 const credentialFileList = ref<UploadUserFile[]>([])
 
-type PublishForm = Omit<FormBody<'publish', 'pickupCredential'>, 'campus' | 'rewardAmount' | 'pickupCredential'> & {
+type PublishForm = Omit<FormBody<'publish', 'pickupCredential'>, 'campus' | 'pickupCredential'> & {
   campus: Campus | ''
-  rewardAmount: number
   pickupCredential: File | null
 }
 const form = reactive<PublishForm>({
@@ -147,19 +133,10 @@ const form = reactive<PublishForm>({
   pickupLocation: '',
   deliveryLocation: '',
   itemDescription: '',
-  rewardType: 'UNPAID',
-  rewardAmount: 5,
+  rewardAmount: 0,
   acceptDeadline: '',
   pickupCredential: null
 })
-const validateRewardAmount: NonNullable<FormItemRule['validator']> = (_rule, value, callback) => {
-  if (form.rewardType === 'PAID' && (!value || value < 1 || value > 200)) {
-    callback(new Error('报酬金额为1-200积分'))
-  } else {
-    callback()
-  }
-}
-
 const validateDeadline: NonNullable<FormItemRule['validator']> = (_rule, value, callback) => {
   if (!value) {
     callback(new Error('请选择接单截止时间'))
@@ -184,8 +161,6 @@ const rules: FormRules = {
     { required: true, message: '请输入物品描述', trigger: 'blur' },
     { min: 1, max: 500, message: '物品描述长度为1-500个字符', trigger: 'blur' }
   ],
-  rewardType: [{ required: true, message: '请选择报酬类型', trigger: 'change' }],
-  rewardAmount: [{ validator: validateRewardAmount, trigger: 'change' }],
   acceptDeadline: [
     { required: true, message: '请选择接单截止时间', trigger: 'change' },
     { validator: validateDeadline, trigger: 'change' }
@@ -233,11 +208,10 @@ async function handleSubmit(event?: Event) {
       pickupLocation: form.pickupLocation,
       deliveryLocation: form.deliveryLocation,
       itemDescription: form.itemDescription,
-      rewardType: form.rewardType,
+      rewardAmount: form.rewardAmount,
       acceptDeadline: form.acceptDeadline,
       pickupCredential: form.pickupCredential
     }
-    if (form.rewardType === 'PAID') data.rewardAmount = form.rewardAmount
     const res = await createPickup(data)
     showSuccessMessage('发布成功')
     router.push(res?.pickupId ? '/pickup/' + res.pickupId : '/hall')
@@ -339,42 +313,6 @@ async function handleSubmit(event?: Event) {
 
 .reward-card :deep(.el-card__body) {
   padding: 14px 16px 16px;
-}
-
-.reward-compact {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.reward-row {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  align-items: center;
-  column-gap: 8px;
-}
-
-.reward-label {
-  color: var(--el-text-color-regular);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.reward-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: 132px;
-  max-width: 100%;
-}
-
-.reward-switch :deep(.el-radio-button__inner) {
-  width: 66px;
-  padding-left: 0;
-  padding-right: 0;
-  text-align: center;
-  font-size: 13px;
-  white-space: nowrap;
 }
 
 .reward-amount {

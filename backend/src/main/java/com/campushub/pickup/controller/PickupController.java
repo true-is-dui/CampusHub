@@ -15,7 +15,6 @@ import com.campushub.pickup.dto.PickupCreateResult;
 import com.campushub.pickup.dto.PickupRequestDetail;
 import com.campushub.pickup.dto.PickupRequestSummary;
 import com.campushub.pickup.enums.Campus;
-import com.campushub.pickup.enums.RewardType;
 import com.campushub.pickup.service.PickupService;
 import com.campushub.security.CurrentUserContext;
 import io.swagger.v3.oas.annotations.Operation;
@@ -73,11 +72,12 @@ public class PickupController {
     @Operation(summary = "浏览代取大厅")
     public ApiResponse<PageResult<PickupRequestSummary>> hall(
             @RequestParam(required = false) Campus campus,
-            @RequestParam(required = false) RewardType rewardType,
+            @Parameter(description = "省略查询全部，true 查询有偿代取，false 查询无偿代取")
+            @RequestParam(required = false) Boolean hasReward,
             @Valid PageQuery pageQuery,
             HttpServletRequest httpRequest) {
         return ApiResponse.ok(
-                pickupService.queryHall(campus, rewardType, pageQuery),
+                pickupService.queryHall(campus, hasReward, pageQuery),
                 RequestIdFilter.requestId(httpRequest));
     }
 

@@ -119,20 +119,9 @@ class PickupModuleWebTest {
 
     @ParameterizedTest
     @CsvSource({
-            "PAID,,400,rewardAmount",
-            "PAID,20,200,",
-            "PAID,1,200,",
-            "PAID,200,200,",
-            "UNPAID,,200,",
-            "UNPAID,20,400,rewardAmount",
-            ",,400,rewardType",
-            "PAID,0,400,rewardAmount",
-            "PAID,201,400,rewardAmount",
-            "PAID,2147483648,400,rewardAmount",
-            "PAID,20.5,400,rewardAmount"
+            ",400", "0,200", "1,200", "200,200", "-1,400", "201,400", "2147483648,400", "20.5,400"
     })
-    void publish_validatesRewardFields(String rewardType, String rewardAmount,
-                                      int expectedStatus, String errorField) throws Exception {
+    void publish_validatesRewardAmount(String rewardAmount, int expectedStatus) throws Exception {
         var request = multipart("/pickup-requests")
                         .file(new MockMultipartFile("pickupCredential", "pickup.png", "image/png", com.campushub.file.TestImages.bytes("png")))
                         .param("campus", "XIANLIN")
@@ -141,13 +130,11 @@ class PickupModuleWebTest {
                         .param("itemDescription", "包裹")
                         .param("acceptDeadline", LocalDateTime.now().plusHours(1).toString())
                         .header("Authorization", "Bearer VALID");
-        if (rewardType != null) request.param("rewardType", rewardType);
         if (rewardAmount != null) request.param("rewardAmount", rewardAmount);
 
         var result = mockMvc.perform(request).andExpect(status().is(expectedStatus));
-        if (errorField != null) {
-            result.andExpect(jsonPath("$.errors[?(@.field == '" + errorField + "')].message").isNotEmpty())
-                    .andExpect(jsonPath("$.errors[?(@.field == 'rewardAmountConsistent')].message").doesNotExist());
+        if (expectedStatus == 400) {
+            result.andExpect(jsonPath("$.errors[?(@.field == 'rewardAmount')].message").isNotEmpty());
             verifyNoInteractions(pickupService);
         } else {
             result.andExpect(jsonPath("$.code").value("SUCCESS"));

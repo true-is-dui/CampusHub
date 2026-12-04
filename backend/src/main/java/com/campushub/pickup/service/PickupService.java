@@ -15,7 +15,6 @@ import com.campushub.pickup.dto.PickupSummary;
 import com.campushub.pickup.entity.PickupRequest;
 import com.campushub.pickup.enums.Campus;
 import com.campushub.pickup.enums.PickupStatus;
-import com.campushub.pickup.enums.RewardType;
 import com.campushub.point.service.PointService;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -39,7 +38,7 @@ public interface PickupService {
                                      MultipartFile pickupCredential);
 
     /** 代取大厅：仅未到接单截止时间的 WAITING_ACCEPT，按校区 / 报酬类型筛选，发布时间倒序。公开访问。 */
-    PageResult<PickupRequestSummary> queryHall(Campus campus, RewardType rewardType, PageQuery pageQuery);
+    PageResult<PickupRequestSummary> queryHall(Campus campus, Boolean hasReward, PageQuery pageQuery);
 
     /** 查看代取详情。公开访问，不返回取件 / 完成凭证图片。 */
     PickupRequestDetail queryDetail(Long pickupId);

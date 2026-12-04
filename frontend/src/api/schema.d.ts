@@ -965,9 +965,7 @@ export interface components {
             pickupLocation: string;
             publisher: components["schemas"]["UserSummary"];
             /** Format: int32 */
-            rewardAmount: number | null;
-            /** @enum {string} */
-            rewardType: "PAID" | "UNPAID";
+            rewardAmount: number;
             /** @enum {string} */
             status: "WAITING_ACCEPT" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
         };
@@ -992,9 +990,7 @@ export interface components {
             pickupLocation: string;
             publisher: components["schemas"]["UserSummary"];
             /** Format: int32 */
-            rewardAmount: number | null;
-            /** @enum {string} */
-            rewardType: "PAID" | "UNPAID";
+            rewardAmount: number;
             /** @enum {string} */
             status: "WAITING_ACCEPT" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
         };
@@ -1018,9 +1014,7 @@ export interface components {
             pickupId: string;
             pickupLocation: string;
             /** Format: int32 */
-            rewardAmount: number | null;
-            /** @enum {string} */
-            rewardType: "PAID" | "UNPAID";
+            rewardAmount: number;
             /** @enum {string} */
             status: "WAITING_ACCEPT" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
         };
@@ -2273,7 +2267,8 @@ export interface operations {
         parameters: {
             query?: {
                 campus?: "GULOU" | "XIANLIN" | "PUKOU" | "SUZHOU";
-                rewardType?: "PAID" | "UNPAID";
+                /** @description 省略查询全部，true 查询有偿代取，false 查询无偿代取 */
+                hasReward?: boolean;
                 page?: number;
                 pageSize?: number;
             };
@@ -2430,11 +2425,9 @@ export interface operations {
                     pickupLocation: string;
                     /**
                      * Format: int32
-                     * @description 平台积分报酬；PAID 时必填，UNPAID 时省略。
+                     * @description 报酬积分，0 表示无偿
                      */
-                    rewardAmount?: number;
-                    /** @enum {string} */
-                    rewardType: "PAID" | "UNPAID";
+                    rewardAmount: number;
                 };
             };
         };

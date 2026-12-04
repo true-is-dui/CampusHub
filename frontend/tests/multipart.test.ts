@@ -13,7 +13,7 @@ const image = new File(['image'], 'image.png', { type: 'image/png' })
 describe('multipart transport', () => {
   it('serializes paid points, local time and image without setting a boundary manually', async () => {
     await createPickup({ campus: 'XIANLIN', pickupLocation: '驿站', deliveryLocation: '宿舍',
-      itemDescription: '书籍', rewardType: 'PAID', rewardAmount: 5,
+      itemDescription: '书籍', rewardAmount: 5,
       acceptDeadline: '2099-01-01T12:00:00', pickupCredential: image })
     const [url, form, config] = post.mock.calls[0]!
     expect(url).toBe('/pickup-requests')

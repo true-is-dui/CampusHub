@@ -7,7 +7,6 @@ import com.campushub.pickup.entity.PickupRequest;
 import com.campushub.pickup.enums.Campus;
 import com.campushub.pickup.enums.PickupParticipantRole;
 import com.campushub.pickup.enums.PickupStatus;
-import com.campushub.pickup.enums.RewardType;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -18,12 +17,13 @@ import org.apache.ibatis.annotations.Select;
 public interface PickupRequestMapper extends BaseMapper<PickupRequest> {
 
     default Page<PickupRequest> selectHallPage(Page<PickupRequest> page, Campus campus,
-                                             RewardType rewardType, LocalDateTime now) {
+                                             Boolean hasReward, LocalDateTime now) {
         return selectPage(page, Wrappers.<PickupRequest>lambdaQuery()
                 .eq(PickupRequest::getStatus, PickupStatus.WAITING_ACCEPT)
                 .gt(PickupRequest::getAcceptDeadline, now)
                 .eq(campus != null, PickupRequest::getCampus, campus)
-                .eq(rewardType != null, PickupRequest::getRewardType, rewardType)
+                .gt(Boolean.TRUE.equals(hasReward), PickupRequest::getRewardAmount, 0)
+                .eq(Boolean.FALSE.equals(hasReward), PickupRequest::getRewardAmount, 0)
                 .orderByDesc(PickupRequest::getCreatedAt, PickupRequest::getId));
     }
 

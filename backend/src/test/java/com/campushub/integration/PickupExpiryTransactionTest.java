@@ -12,7 +12,6 @@ import com.campushub.notification.service.NotificationService;
 import com.campushub.pickup.entity.PickupRequest;
 import com.campushub.pickup.enums.PickupCancelReason;
 import com.campushub.pickup.enums.PickupStatus;
-import com.campushub.pickup.enums.RewardType;
 import com.campushub.pickup.mapper.PickupRequestMapper;
 import com.campushub.pickup.service.PickupService;
 import com.campushub.pickup.service.impl.PickupServiceImpl;
@@ -116,7 +115,6 @@ class PickupExpiryTransactionTest {
         pickup.setPickupLocation("校园驿站");
         pickup.setDeliveryLocation("宿舍楼");
         pickup.setItemDescription("事务测试包裹");
-        pickup.setRewardType(RewardType.PAID);
         pickup.setRewardAmount(10);
         pickup.setPickupCredentialFileId(fileId);
         pickup.setStatus(PickupStatus.WAITING_ACCEPT);
@@ -146,7 +144,7 @@ class PickupExpiryTransactionTest {
 
     @Test
     void expiredUnpaidPickup_commitsCancellationWithoutRefund() {
-        jdbc.update("UPDATE pickup_requests SET reward_type = 'UNPAID', reward_amount = NULL WHERE id = ?",
+        jdbc.update("UPDATE pickup_requests SET reward_amount = 0 WHERE id = ?",
                 pickupId);
         rejectAccept();
         assertThat(pickupMapper.selectById(pickupId).getStatus()).isEqualTo(PickupStatus.CANCELLED);
@@ -218,12 +216,12 @@ class PickupExpiryTransactionTest {
 
     @Test
     void scanRefundsExpiredPickupsOnce_andPreservesFutureAndAcceptedPickups() {
-        Long futureId = createAnotherPickup(LocalDateTime.now().plusHours(1), RewardType.UNPAID);
-        Long acceptedId = createAnotherPickup(LocalDateTime.now().plusHours(1), RewardType.UNPAID);
+        Long futureId = createAnotherPickup(LocalDateTime.now().plusHours(1), 0);
+        Long acceptedId = createAnotherPickup(LocalDateTime.now().plusHours(1), 0);
         pickupService.acceptPickup(acceptedId, acceptorId);
         jdbc.update("UPDATE pickup_requests SET accept_deadline = ? WHERE id = ?",
                 LocalDateTime.now().minusMinutes(1), acceptedId);
-        Long unpaidId = createAnotherPickup(LocalDateTime.now().minusMinutes(1), RewardType.UNPAID);
+        Long unpaidId = createAnotherPickup(LocalDateTime.now().minusMinutes(1), 0);
 
         pickupService.cancelExpiredPickups();
         assertCancelledAndRefunded();
@@ -254,8 +252,8 @@ class PickupExpiryTransactionTest {
 
     @Test
     void readsRemainReadOnly_andHallFiltersExpiredPickupsBeforePagination() {
-        Long first = createAnotherPickup(LocalDateTime.now().plusHours(1), RewardType.UNPAID);
-        Long second = createAnotherPickup(LocalDateTime.now().plusHours(2), RewardType.UNPAID);
+        Long first = createAnotherPickup(LocalDateTime.now().plusHours(1), 0);
+        Long second = createAnotherPickup(LocalDateTime.now().plusHours(2), 0);
         PageQuery query = new PageQuery();
         query.setPageSize(1);
         var hall = pickupService.queryHall(null, null, query);
@@ -270,7 +268,7 @@ class PickupExpiryTransactionTest {
 
     @Test
     void failedScanRefund_rollsBackOneOrder_continuesOthers_andRetriesLater() {
-        Long second = createAnotherPickup(LocalDateTime.now().minusSeconds(30), RewardType.PAID);
+        Long second = createAnotherPickup(LocalDateTime.now().minusSeconds(30), 10);
         PointTransactionMapper realMapper = sqlSession.getMapper(PointTransactionMapper.class);
         doAnswer(invocation -> {
             PointTransaction entry = invocation.getArgument(0);
@@ -297,7 +295,7 @@ class PickupExpiryTransactionTest {
     @Test
     void scanProcessesAtMostOneHundredCandidates_perInvocation() {
         for (int i = 0; i < 101; i++) {
-            createAnotherPickup(LocalDateTime.now().minusSeconds(30), RewardType.UNPAID);
+            createAnotherPickup(LocalDateTime.now().minusSeconds(30), 0);
         }
         pickupService.cancelExpiredPickups();
         assertThat(jdbc.queryForObject(
@@ -353,15 +351,14 @@ class PickupExpiryTransactionTest {
         }
     }
 
-    private Long createAnotherPickup(LocalDateTime deadline, RewardType rewardType) {
+    private Long createAnotherPickup(LocalDateTime deadline, int rewardAmount) {
         PickupRequest pickup = pickupMapper.selectById(pickupId);
         pickup.setId(null);
         pickup.setAcceptDeadline(deadline);
-        pickup.setRewardType(rewardType);
-        pickup.setRewardAmount(rewardType == RewardType.PAID ? 10 : null);
+        pickup.setRewardAmount(rewardAmount);
         pickupMapper.insert(pickup);
-        if (rewardType == RewardType.PAID) {
-            jdbc.update("UPDATE users SET point_balance = point_balance - 10 WHERE id = ?", publisherId);
+        if (pickup.isPaid()) {
+            jdbc.update("UPDATE users SET point_balance = point_balance - ? WHERE id = ?", rewardAmount, publisherId);
         }
         return pickup.getId();
     }

@@ -12,7 +12,6 @@ import com.campushub.pickup.dto.PickupCreateResult;
 import com.campushub.pickup.entity.PickupRequest;
 import com.campushub.pickup.enums.PickupCancelReason;
 import com.campushub.pickup.enums.PickupStatus;
-import com.campushub.pickup.enums.RewardType;
 import com.campushub.pickup.mapper.PickupRequestMapper;
 import com.campushub.point.service.PointService;
 import com.campushub.user.service.UserService;
@@ -65,13 +64,12 @@ class PickupServiceImplTest {
     private final MultipartFile image =
             new MockMultipartFile("f", "c.jpg", "image/jpeg", new byte[]{1});
 
-    private PickupCreateRequest createRequest(RewardType type, Integer amount) {
+    private PickupCreateRequest createRequest(int amount) {
         PickupCreateRequest r = new PickupCreateRequest();
         r.setCampus(com.campushub.pickup.enums.Campus.XIANLIN);
         r.setPickupLocation("A");
         r.setDeliveryLocation("B");
         r.setItemDescription("desc");
-        r.setRewardType(type);
         r.setRewardAmount(amount);
         r.setAcceptDeadline(LocalDateTime.now().plusHours(1));
         return r;
@@ -83,7 +81,7 @@ class PickupServiceImplTest {
                 .thenReturn(99L);
 
         PickupCreateResult result =
-                pickupService.publishPickup(1L, createRequest(RewardType.UNPAID, null), image);
+                pickupService.publishPickup(1L, createRequest(0), image);
 
         assertThat(result.getStatus()).isEqualTo(PickupStatus.WAITING_ACCEPT);
         verify(userService).lockCertifiedUser(1L);
@@ -99,7 +97,7 @@ class PickupServiceImplTest {
         when(fileStorageService.uploadImage(any(), anyLong(), any(), any(), any())).thenReturn(99L);
 
         PickupCreateResult result =
-                pickupService.publishPickup(1L, createRequest(RewardType.PAID, 10), image);
+                pickupService.publishPickup(1L, createRequest(10), image);
 
         assertThat(result.getStatus()).isEqualTo(PickupStatus.WAITING_ACCEPT);
         // 有报酬发布直接进入待接单，并扣减发布方 10 积分（金额→积分）。
@@ -113,7 +111,7 @@ class PickupServiceImplTest {
                 .when(pointService).spendForPublish(anyLong(), anyLong(), any());
 
         assertThatThrownBy(() ->
-                pickupService.publishPickup(1L, createRequest(RewardType.PAID, 10), image))
+                pickupService.publishPickup(1L, createRequest(10), image))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INSUFFICIENT_POINTS);
@@ -149,7 +147,6 @@ class PickupServiceImplTest {
     @Test
     void accept_expiredPaid_concurrentStateChange_doesNotRefund() {
         PickupRequest p = waitingAccept(10L, 1L);
-        p.setRewardType(RewardType.PAID);
         p.setRewardAmount(10);
         p.setAcceptDeadline(LocalDateTime.now().minusMinutes(1));
         when(pickupRequestMapper.selectById(10L)).thenReturn(p);
@@ -213,7 +210,6 @@ class PickupServiceImplTest {
         PickupRequest p = waitingAccept(10L, 1L);
         p.setStatus(PickupStatus.IN_PROGRESS);
         p.setAcceptorId(2L);
-        p.setRewardType(RewardType.PAID);
         p.setRewardAmount(10);
         p.setCompletionProofFileId(77L);
         when(pickupRequestMapper.selectById(10L)).thenReturn(p);
@@ -236,8 +232,7 @@ class PickupServiceImplTest {
         PickupRequest p = waitingAccept(10L, 1L);
         p.setStatus(PickupStatus.IN_PROGRESS);
         p.setAcceptorId(2L);
-        p.setRewardType(RewardType.UNPAID);
-        p.setRewardAmount(null);
+        p.setRewardAmount(0);
         p.setCompletionProofFileId(77L);
         when(pickupRequestMapper.selectById(10L)).thenReturn(p);
         when(pickupRequestMapper.completeInProgress(any())).thenReturn(1);
@@ -269,7 +264,6 @@ class PickupServiceImplTest {
     void cancel_waitingAccept_paid_refundsPoints() {
         PickupRequest p = waitingAccept(10L, 1L);
         p.setStatus(PickupStatus.WAITING_ACCEPT);
-        p.setRewardType(RewardType.PAID);
         p.setRewardAmount(10);
         when(pickupRequestMapper.selectById(10L)).thenReturn(p);
         when(pickupRequestMapper.cancelWaiting(any())).thenReturn(1);
@@ -311,7 +305,7 @@ class PickupServiceImplTest {
         p.setId(id);
         p.setPublisherId(publisherId);
         p.setStatus(PickupStatus.WAITING_ACCEPT);
-        p.setRewardType(RewardType.UNPAID);
+        p.setRewardAmount(0);
         p.setAcceptDeadline(LocalDateTime.now().plusHours(1));
         p.setPickupCredentialFileId(88L);
         return p;

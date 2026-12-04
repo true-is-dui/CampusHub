@@ -90,7 +90,7 @@ VALUES
     (1, 4, 1, '200000003', '测试用户Carol', 'PENDING', NULL, NULL, NOW(), NULL, NOW(), NOW());
 
 -- ---------------------------------------------------------------------
--- 5. pickup_requests 代取请求（统一 UNPAID，规避有报酬金额约束，PAID 流转见 point_transactions 演示）
+-- 5. pickup_requests 代取请求（报酬积分均为 0）
 --      id=1  WAITING_ACCEPT  alice 发布，大厅可见，bob 可接单
 --      id=2  IN_PROGRESS     alice 发布 / bob 接单
 --      id=3  COMPLETED       alice 发布 / bob 接单
@@ -101,20 +101,20 @@ VALUES
 -- ---------------------------------------------------------------------
 INSERT INTO pickup_requests
 (id, publisher_id, acceptor_id, campus, pickup_location, delivery_location, item_description,
- reward_type, reward_amount, pickup_credential_file_id, completion_proof_file_id,
+ reward_amount, pickup_credential_file_id, completion_proof_file_id,
  status, cancel_reason, cancel_detail, accept_deadline, accepted_at, completed_at, cancelled_at, created_at, updated_at)
 VALUES
     (1, 2, NULL, 'XIANLIN', '菜鸟驿站(仙林)', '宿舍14栋', '一个快递盒，约2kg，请轻拿轻放',
-     'UNPAID', NULL, 2, NULL,
+     0, 2, NULL,
      'WAITING_ACCEPT', NULL, NULL, DATE_ADD(NOW(), INTERVAL 2 DAY), NULL, NULL, NULL, NOW(), NOW()),
     (2, 2, 3, 'XIANLIN', '京东快递点(仙林)', '教学楼A座', '文件袋，含书籍若干',
-     'UNPAID', NULL, 3, NULL,
+     0, 3, NULL,
      'IN_PROGRESS', NULL, NULL, DATE_ADD(NOW(), INTERVAL 1 DAY), NOW(), NULL, NULL, NOW(), NOW()),
     (3, 2, 3, 'GULOU', '丰巢柜(鼓楼)', '图书馆门口', '小型包裹，已完成代取',
-     'UNPAID', NULL, 4, 5,
+     0, 4, 5,
      'COMPLETED', NULL, NULL, DATE_ADD(NOW(), INTERVAL -1 DAY), DATE_ADD(NOW(), INTERVAL -2 HOUR), DATE_ADD(NOW(), INTERVAL -1 HOUR), NULL, NOW(), NOW()),
     (4, 2, 3, 'XIANLIN', '中通快递(仙林)', '宿舍9栋', '一箱牛奶，已完成代取并双方互评',
-     'UNPAID', NULL, 6, 7,
+     0, 6, 7,
      'COMPLETED', NULL, NULL, DATE_ADD(NOW(), INTERVAL -3 DAY), DATE_ADD(NOW(), INTERVAL -50 HOUR), DATE_ADD(NOW(), INTERVAL -48 HOUR), NULL, NOW(), NOW());
 
 -- ---------------------------------------------------------------------

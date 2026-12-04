@@ -110,13 +110,12 @@ class OpenApiContractTest {
         JsonNode hall = spec.path("paths").path("/pickup-requests").path("get");
         Set<String> queryNames = new HashSet<>();
         hall.path("parameters").forEach(p -> queryNames.add(p.path("name").asText()));
-        assertThat(queryNames).containsExactlyInAnyOrder("campus", "rewardType", "page", "pageSize");
+        assertThat(queryNames).containsExactlyInAnyOrder("campus", "hasReward", "page", "pageSize");
         JsonNode upload = resolve(spec, spec.path("paths").path("/pickup-requests").path("post")
                 .at("/requestBody/content/multipart~1form-data/schema"));
         assertThat(upload.path("properties").has("pickupCredential")).isTrue();
         assertThat(upload.path("properties").has("campus")).isTrue();
-        assertThat(upload.path("required").toString()).contains("pickupCredential", "campus", "acceptDeadline");
-        assertThat(upload.path("properties").has("rewardAmountConsistent")).isFalse();
+        assertThat(upload.path("required").toString()).contains("pickupCredential", "campus", "acceptDeadline", "rewardAmount");
         assertThat(spec.at("/components/schemas/EvaluationCreateRequest/properties")
                 .has("contentConsistentForBad")).isFalse();
         assertThat(spec.at("/components/schemas/AdminHandleRequest/properties")
@@ -153,7 +152,7 @@ class OpenApiContractTest {
         assertThat(schemas.at("/UserSummary/properties/ratingSummary/anyOf/1/type").asText()).isEqualTo("null");
         assertThat(schemas.at("/EvaluationEligibility/properties/reason/enum").toString())
                 .contains("null").doesNotContain("ACCOUNT_NOT_ALLOWED");
-        assertThat(schemas.at("/PickupSummary/properties/rewardAmount/type").toString()).contains("integer", "null");
+        assertThat(schemas.at("/PickupSummary/properties/rewardAmount/type").asText()).isEqualTo("integer");
         assertThat(schemas.at("/PickupSummary/properties/createdAt/format").asText()).isEqualTo("local-date-time");
         assertThat(schemas.at("/PickupSummary/properties/campus/enum").toString())
                 .contains("GULOU", "XIANLIN", "PUKOU", "SUZHOU");

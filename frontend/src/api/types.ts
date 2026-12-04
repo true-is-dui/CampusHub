@@ -15,6 +15,5 @@ export type FormBody<K extends keyof operations, F extends keyof Multipart<K>> =
 export type Campus = Schema<'PickupSummary'>['campus']
 export type PickupStatus = Schema<'PickupSummary'>['status']
 export type CancelReason = NonNullable<Schema<'PickupSummary'>['cancelReason']>
-export type RewardType = Schema<'PickupSummary'>['rewardType']
 export type ParticipantRole = Schema<'PickupEvaluationItem'>['revieweeRoleInBusiness']
 export type RatingLevel = Schema<'PickupEvaluationItem'>['ratingLevel']

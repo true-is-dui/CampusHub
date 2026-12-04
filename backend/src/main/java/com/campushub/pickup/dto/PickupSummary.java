@@ -3,7 +3,6 @@ package com.campushub.pickup.dto;
 import com.campushub.pickup.enums.Campus;
 import com.campushub.pickup.enums.PickupCancelReason;
 import com.campushub.pickup.enums.PickupStatus;
-import com.campushub.pickup.enums.RewardType;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -16,7 +15,7 @@ import lombok.Getter;
  */
 @Getter
 @Builder
-@Schema(requiredProperties = {"pickupId", "campus", "pickupLocation", "deliveryLocation", "itemDescriptionPreview", "rewardType", "rewardAmount", "status", "cancelReason", "createdAt", "completedAt"})
+@Schema(requiredProperties = {"pickupId", "campus", "pickupLocation", "deliveryLocation", "itemDescriptionPreview", "rewardAmount", "status", "cancelReason", "createdAt", "completedAt"})
 public class PickupSummary {
 
     @Schema(type = "string", pattern = "^[1-9][0-9]*$")
@@ -26,8 +25,6 @@ public class PickupSummary {
     private final String pickupLocation;
     private final String deliveryLocation;
     private final String itemDescriptionPreview;
-    private final RewardType rewardType;
-    @Schema(nullable = true)
     private final Integer rewardAmount;
     private final PickupStatus status;
     /** 仅 status=CANCELLED 时非空。 */

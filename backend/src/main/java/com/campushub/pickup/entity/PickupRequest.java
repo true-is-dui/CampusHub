@@ -8,7 +8,6 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.campushub.pickup.enums.Campus;
 import com.campushub.pickup.enums.PickupCancelReason;
 import com.campushub.pickup.enums.PickupStatus;
-import com.campushub.pickup.enums.RewardType;
 import com.campushub.pickup.service.PickupService;
 import java.time.LocalDateTime;
 import lombok.Data;
@@ -50,10 +49,7 @@ public class PickupRequest {
     /** 物品说明 */
     private String itemDescription;
 
-    /** 报酬类型 */
-    private RewardType rewardType;
-
-    /** 有报酬积分，范围 1-200；无报酬为空 */
+    /** 报酬积分，0 表示无偿。 */
     private Integer rewardAmount;
 
     /** 取件凭证文件 ID，接单前不向非发布方展示 */
@@ -141,6 +137,6 @@ public class PickupRequest {
 
     /** 是否为有报酬服务 */
     public boolean isPaid() {
-        return this.rewardType == RewardType.PAID;
+        return rewardAmount > 0;
     }
 }

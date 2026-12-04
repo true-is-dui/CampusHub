@@ -1,8 +1,6 @@
 package com.campushub.pickup.dto;
 
 import com.campushub.pickup.enums.Campus;
-import com.campushub.pickup.enums.RewardType;
-import com.campushub.pickup.validation.ValidPickupReward;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.Max;
@@ -18,13 +16,10 @@ import org.springdoc.core.annotations.ParameterObject;
  * 发布代取服务的 multipart 表单文本字段（取件凭证图片 {@code pickupCredential} 不在此 DTO，
  * 由 Controller 以独立 {@code @RequestPart} 接收）。
  *
- * <p>报酬类型与积分的联合规则由 {@link ValidPickupReward} 校验，错误关联到 {@code rewardAmount}。
- *
  * <p>用 {@code @Data} 生成 getter/setter，供 Spring MVC 按 multipart 字段名绑定。
  */
 @Data
 @ParameterObject
-@ValidPickupReward
 public class PickupCreateRequest {
 
     /** 校区，用于大厅筛选。取值对齐契约内联枚举。 */
@@ -46,14 +41,10 @@ public class PickupCreateRequest {
     @Size(max = 500, message = "物品说明不能超过 500 字")
     private String itemDescription;
 
-    /** 报酬类型；非法值由 Jackson/绑定阶段拒绝。 */
-    @NotNull(message = "报酬类型不能为空")
-    private RewardType rewardType;
-
-    /** 有报酬积分，范围 1-200；无报酬时为空。 */
-    @Min(value = 1, message = "报酬积分不能低于 1")
+    @NotNull(message = "报酬积分不能为空")
+    @Min(value = 0, message = "报酬积分不能低于 0")
     @Max(value = 200, message = "报酬积分不能高于 200")
-    @Schema(description = "平台积分报酬；PAID 时必填，UNPAID 时省略。")
+    @Schema(description = "报酬积分，0 表示无偿")
     private Integer rewardAmount;
 
     /** 接单截止时间，必须晚于当前时间。 */

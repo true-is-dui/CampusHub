@@ -1171,14 +1171,12 @@ paths:
           - XIANLIN
           - PUKOU
           - SUZHOU
-      - in: query
-        name: rewardType
+      - description: 省略查询全部，true 查询有偿代取，false 查询无偿代取
+        in: query
+        name: hasReward
         required: false
         schema:
-          type: string
-          enum:
-          - PAID
-          - UNPAID
+          type: boolean
       - in: query
         name: page
         required: false
@@ -1358,14 +1356,9 @@ paths:
                 rewardAmount:
                   type: integer
                   format: int32
-                  description: 平台积分报酬；PAID 时必填，UNPAID 时省略。
+                  description: 报酬积分，0 表示无偿
                   maximum: 200
-                  minimum: 1
-                rewardType:
-                  type: string
-                  enum:
-                  - PAID
-                  - UNPAID
+                  minimum: 0
               required:
               - acceptDeadline
               - campus
@@ -1373,7 +1366,7 @@ paths:
               - itemDescription
               - pickupCredential
               - pickupLocation
-              - rewardType
+              - rewardAmount
         required: true
       responses:
         "200":
@@ -6137,15 +6130,8 @@ components:
         publisher:
           $ref: "#/components/schemas/UserSummary"
         rewardAmount:
-          type:
-          - integer
-          - "null"
+          type: integer
           format: int32
-        rewardType:
-          type: string
-          enum:
-          - PAID
-          - UNPAID
         status:
           type: string
           enum:
@@ -6168,7 +6154,6 @@ components:
       - pickupLocation
       - publisher
       - rewardAmount
-      - rewardType
       - status
     PickupRequestSummary:
       type: object
@@ -6209,15 +6194,8 @@ components:
         publisher:
           $ref: "#/components/schemas/UserSummary"
         rewardAmount:
-          type:
-          - integer
-          - "null"
+          type: integer
           format: int32
-        rewardType:
-          type: string
-          enum:
-          - PAID
-          - UNPAID
         status:
           type: string
           enum:
@@ -6236,7 +6214,6 @@ components:
       - pickupLocation
       - publisher
       - rewardAmount
-      - rewardType
       - status
     PickupSummary:
       type: object
@@ -6277,15 +6254,8 @@ components:
         pickupLocation:
           type: string
         rewardAmount:
-          type:
-          - integer
-          - "null"
+          type: integer
           format: int32
-        rewardType:
-          type: string
-          enum:
-          - PAID
-          - UNPAID
         status:
           type: string
           enum:
@@ -6303,7 +6273,6 @@ components:
       - pickupId
       - pickupLocation
       - rewardAmount
-      - rewardType
       - status
     PointBalanceResponse:
       type: object

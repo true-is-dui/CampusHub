@@ -64,7 +64,7 @@
                 {{ item.itemDescriptionPreview }}
               </div>
               <div class="info-row">
-                <span v-if="item.rewardType === 'PAID'" class="reward">{{ item.rewardAmount }} 积分</span>
+                <span v-if="item.rewardAmount > 0" class="reward">{{ item.rewardAmount }} 积分</span>
                 <span v-else class="reward-free">无报酬</span>
                 <span class="time">{{ formatTime(item.createdAt) }}</span>
               </div>

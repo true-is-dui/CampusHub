@@ -15,7 +15,7 @@ const pickup = (id: number, location: string): Schema<'PickupRequestSummary'> =>
   publisher: { userId: '1', nickname: '同学', ratingSummary: null },
   acceptDeadline: '2099-01-01T12:00:00', createdAt: '2026-12-01T12:00:00',
   cancelReason: null, deliveryLocation: '宿舍', itemDescriptionPreview: '书籍',
-  rewardType: 'UNPAID', rewardAmount: null, status: 'WAITING_ACCEPT'
+  rewardAmount: 0, status: 'WAITING_ACCEPT'
 })
 const fullPage = Array.from({ length: 20 }, (_, i) => pickup(i + 1, 'first page'))
 let wrapper: VueWrapper, intersect: () => void
@@ -91,4 +91,13 @@ it('retries the failed page without skipping it and prevents overlapping paginat
   expect(vi.mocked(getPickupList).mock.calls.map(([params]) => params.page)).toEqual([1, 2, 2])
   expect(wrapper.findAll('.pickup-card')).toHaveLength(21)
   expect(wrapper.text()).toContain('second page')
+})
+
+it('sends false when filtering for unpaid pickups', async () => {
+  vi.mocked(getPickupList).mockResolvedValue(page([]))
+  openHall()
+  await flushPromises()
+  wrapper.findAllComponents({ name: 'ElSelect' })[1]!.vm.$emit('update:modelValue', false)
+  await wrapper.get('button').trigger('click')
+  expect(getPickupList).toHaveBeenLastCalledWith({ page: 1, pageSize: 20, hasReward: false })
 })

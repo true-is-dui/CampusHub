@@ -27,7 +27,6 @@ import com.campushub.pickup.enums.Campus;
 import com.campushub.pickup.enums.PickupCancelReason;
 import com.campushub.pickup.enums.PickupParticipantRole;
 import com.campushub.pickup.enums.PickupStatus;
-import com.campushub.pickup.enums.RewardType;
 import com.campushub.pickup.mapper.PickupRequestMapper;
 import com.campushub.pickup.service.PickupService;
 import com.campushub.point.service.PointService;
@@ -94,7 +93,6 @@ public class PickupServiceImpl implements PickupService {
         pickup.setPickupLocation(request.getPickupLocation());
         pickup.setDeliveryLocation(request.getDeliveryLocation());
         pickup.setItemDescription(request.getItemDescription());
-        pickup.setRewardType(request.getRewardType());
         pickup.setRewardAmount(request.getRewardAmount());
         pickup.setPickupCredentialFileId(credentialFileId);
         pickup.setAcceptDeadline(request.getAcceptDeadline());
@@ -107,9 +105,9 @@ public class PickupServiceImpl implements PickupService {
         fileStorageService.updateBusinessTrace(credentialFileId,
                 FileBusinessType.PICKUP_REQUEST, pickup.getId());
 
-        if (request.getRewardType() == RewardType.PAID) {
+        if (pickup.isPaid()) {
             pointService.spendForPublish(currentUserId,
-                    request.getRewardAmount(), pickup.getId());
+                    pickup.getRewardAmount(), pickup.getId());
         }
 
         notificationService.createNotice(currentUserId, NotificationType.PICKUP,
@@ -125,10 +123,10 @@ public class PickupServiceImpl implements PickupService {
     // ---------------- 浏览 / 详情 ----------------
 
     @Override
-    public PageResult<PickupRequestSummary> queryHall(Campus campus, RewardType rewardType,
+    public PageResult<PickupRequestSummary> queryHall(Campus campus, Boolean hasReward,
                                                       PageQuery pageQuery) {
         Page<PickupRequest> page = pickupRequestMapper.selectHallPage(
-                pageQuery.toMpPage(), campus, rewardType, LocalDateTime.now());
+                pageQuery.toMpPage(), campus, hasReward, LocalDateTime.now());
         Map<Long, UserSummary> publishers = loadUserSummaries(
                 page.getRecords().stream().map(PickupRequest::getPublisherId).toList());
 
@@ -152,7 +150,6 @@ public class PickupServiceImpl implements PickupService {
                 .pickupLocation(pickup.getPickupLocation())
                 .deliveryLocation(pickup.getDeliveryLocation())
                 .itemDescriptionPreview(TextPreview.truncate(pickup.getItemDescription(), DESC_PREVIEW_LEN))
-                .rewardType(pickup.getRewardType())
                 .rewardAmount(pickup.getRewardAmount())
                 .status(pickup.getStatus())
                 .cancelReason(pickup.getCancelReason())
@@ -420,7 +417,6 @@ public class PickupServiceImpl implements PickupService {
                 .pickupLocation(p.getPickupLocation())
                 .deliveryLocation(p.getDeliveryLocation())
                 .itemDescriptionPreview(TextPreview.truncate(p.getItemDescription(), DESC_PREVIEW_LEN))
-                .rewardType(p.getRewardType())
                 .rewardAmount(p.getRewardAmount())
                 .status(p.getStatus())
                 .cancelReason(p.getCancelReason())
@@ -437,7 +433,6 @@ public class PickupServiceImpl implements PickupService {
                 .pickupLocation(p.getPickupLocation())
                 .deliveryLocation(p.getDeliveryLocation())
                 .itemDescriptionPreview(TextPreview.truncate(p.getItemDescription(), DESC_PREVIEW_LEN))
-                .rewardType(p.getRewardType())
                 .rewardAmount(p.getRewardAmount())
                 .status(p.getStatus())
                 .cancelReason(p.getCancelReason())

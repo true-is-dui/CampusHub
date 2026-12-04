@@ -15,9 +15,9 @@ import com.campushub.notification.enums.NotificationType;
 import com.campushub.notification.mapper.NotificationRecordMapper;
 import com.campushub.notification.service.NotificationService;
 import com.campushub.pickup.dto.PickupCreateRequest;
+import com.campushub.pickup.dto.PickupRequestSummary;
 import com.campushub.pickup.enums.PickupParticipantRole;
 import com.campushub.pickup.enums.PickupStatus;
-import com.campushub.pickup.enums.RewardType;
 import com.campushub.pickup.service.PickupService;
 import com.campushub.point.entity.PointTransaction;
 import com.campushub.point.enums.PointTransactionType;
@@ -286,7 +286,7 @@ class BusinessFlowIntegrationTest {
         var response = mvc.perform(multipart("/pickup-requests").file(image("pickupCredential"))
                         .param("campus", "XIANLIN").param("pickupLocation", "校园驿站")
                         .param("deliveryLocation", "宿舍楼").param("itemDescription", "书籍")
-                        .param("rewardType", "PAID").param("rewardAmount", "20")
+                        .param("rewardAmount", "20")
                         .param("acceptDeadline", LocalDateTime.now().plusHours(1).toString())
                         .header("Authorization", "Bearer " + publisherToken))
                 .andExpect(status().isOk()).andReturn();
@@ -551,7 +551,7 @@ class BusinessFlowIntegrationTest {
         long publisher = certified();
         mvc.perform(multipart("/pickup-requests").file(image("pickupCredential"))
                         .param("campus", "XIANLIN").param("pickupLocation", "驿站").param("deliveryLocation", "宿舍")
-                        .param("itemDescription", "书籍").param("rewardType", "PAID").param("rewardAmount", "1.5")
+                        .param("itemDescription", "书籍").param("rewardAmount", "1.5")
                         .param("acceptDeadline", LocalDateTime.now().plusHours(1).toString())
                         .header("Authorization", "Bearer " + token(publisher)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
@@ -583,19 +583,22 @@ class BusinessFlowIntegrationTest {
         long publisher = certified(), other = certified();
         long first = publish(publisher, 10), second = publish(publisher, 10);
         long expired = publish(publisher, 10), differentCampus = publish(other, 10);
+        long unpaid = publish(publisher, 0);
         jdbc.update("UPDATE pickup_requests SET created_at = ? WHERE id IN (?, ?)",
                 LocalDateTime.now().minusMinutes(2).withNano(0), first, second);
         jdbc.update("UPDATE pickup_requests SET accept_deadline = ? WHERE id = ?", LocalDateTime.now().minusMinutes(1), expired);
         jdbc.update("UPDATE pickup_requests SET campus = 'GULOU' WHERE id = ?", differentCampus);
         PageQuery page = new PageQuery();
         page.setPageSize(1);
-        var hall = pickups.queryHall(com.campushub.pickup.enums.Campus.XIANLIN, RewardType.PAID, page);
+        var hall = pickups.queryHall(com.campushub.pickup.enums.Campus.XIANLIN, true, page);
         assertThat(hall.getTotal()).isEqualTo(2);
         assertThat(hall.getList()).singleElement().satisfies(item -> assertThat(item.getPickupId()).isEqualTo(second));
         page.setPage(2);
-        assertThat(pickups.queryHall(com.campushub.pickup.enums.Campus.XIANLIN, RewardType.PAID, page).getList())
+        assertThat(pickups.queryHall(com.campushub.pickup.enums.Campus.XIANLIN, true, page).getList())
                 .singleElement().satisfies(item -> assertThat(item.getPickupId()).isEqualTo(first));
-        assertThat(pickups.queryHall(com.campushub.pickup.enums.Campus.XIANLIN, RewardType.UNPAID, page).getTotal()).isZero();
+        var unpaidHall = pickups.queryHall(com.campushub.pickup.enums.Campus.XIANLIN, false, new PageQuery());
+        assertThat(unpaidHall.getList()).extracting(PickupRequestSummary::getPickupId).containsExactly(unpaid);
+        assertThat(pickups.queryHall(com.campushub.pickup.enums.Campus.XIANLIN, null, page).getTotal()).isEqualTo(3);
         pickups.acceptPickup(first, other);
         assertThat(pickups.queryMyPublished(publisher, PickupStatus.IN_PROGRESS, new PageQuery()).getList())
                 .singleElement().satisfies(item -> assertThat(item.getPickupId()).isEqualTo(first));
@@ -866,7 +869,6 @@ class BusinessFlowIntegrationTest {
         request.setPickupLocation("校园驿站");
         request.setDeliveryLocation("宿舍楼");
         request.setItemDescription("测试包裹");
-        request.setRewardType(RewardType.PAID);
         request.setRewardAmount(Math.toIntExact(amount));
         request.setAcceptDeadline(LocalDateTime.now().plusHours(1));
         return pickups.publishPickup(publisher, request, image("pickupCredential")).getPickupId();

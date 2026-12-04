@@ -226,8 +226,7 @@ CREATE TEMPORARY TABLE seed_pickups (
                                         pickup_location VARCHAR(200) NOT NULL,
                                         delivery_location VARCHAR(200) NOT NULL,
                                         item_description VARCHAR(500) NOT NULL,
-                                        reward_type VARCHAR(20) NOT NULL,
-                                        reward_amount INT NULL,
+                                        reward_amount INT NOT NULL,
                                         status VARCHAR(30) NOT NULL,
                                         cancel_reason VARCHAR(40) NULL,
                                         cancel_detail VARCHAR(500) NULL,
@@ -241,21 +240,21 @@ CREATE TEMPORARY TABLE seed_pickups (
 -- 4 条固定演示单：保留原有核心演示场景。
 INSERT INTO seed_pickups
 (id, publisher_id, acceptor_id, campus, pickup_location, delivery_location, item_description,
- reward_type, reward_amount, status, cancel_reason, cancel_detail, accept_deadline, accepted_at, completed_at, cancelled_at, created_at)
+ reward_amount, status, cancel_reason, cancel_detail, accept_deadline, accepted_at, completed_at, cancelled_at, created_at)
 VALUES
     (1, 2, NULL, 'XIANLIN', '菜鸟驿站(仙林)', '宿舍14栋', '一个快递盒，约2kg，请轻拿轻放',
-     'UNPAID', NULL, 'WAITING_ACCEPT', NULL, NULL, DATE_ADD(NOW(), INTERVAL 2 DAY), NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 30 MINUTE)),
+     0, 'WAITING_ACCEPT', NULL, NULL, DATE_ADD(NOW(), INTERVAL 2 DAY), NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 30 MINUTE)),
     (2, 2, 3, 'XIANLIN', '京东快递点(仙林)', '教学楼A座', '文件袋，含书籍若干',
-     'UNPAID', NULL, 'IN_PROGRESS', NULL, NULL, DATE_ADD(NOW(), INTERVAL 1 DAY), DATE_SUB(NOW(), INTERVAL 2 HOUR), NULL, NULL, DATE_SUB(NOW(), INTERVAL 4 HOUR)),
+     0, 'IN_PROGRESS', NULL, NULL, DATE_ADD(NOW(), INTERVAL 1 DAY), DATE_SUB(NOW(), INTERVAL 2 HOUR), NULL, NULL, DATE_SUB(NOW(), INTERVAL 4 HOUR)),
     (3, 2, 3, 'GULOU', '丰巢柜(鼓楼)', '图书馆门口', '小型包裹，已完成代取',
-     'UNPAID', NULL, 'COMPLETED', NULL, NULL, DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_SUB(NOW(), INTERVAL 2 HOUR), DATE_SUB(NOW(), INTERVAL 1 HOUR), NULL, DATE_SUB(NOW(), INTERVAL 2 DAY)),
+     0, 'COMPLETED', NULL, NULL, DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_SUB(NOW(), INTERVAL 2 HOUR), DATE_SUB(NOW(), INTERVAL 1 HOUR), NULL, DATE_SUB(NOW(), INTERVAL 2 DAY)),
     (4, 2, 3, 'XIANLIN', '中通快递(仙林)', '宿舍9栋', '一箱牛奶，已完成代取并双方互评',
-     'UNPAID', NULL, 'COMPLETED', NULL, NULL, DATE_SUB(NOW(), INTERVAL 3 DAY), DATE_SUB(NOW(), INTERVAL 50 HOUR), DATE_SUB(NOW(), INTERVAL 48 HOUR), NULL, DATE_SUB(NOW(), INTERVAL 4 DAY));
+     0, 'COMPLETED', NULL, NULL, DATE_SUB(NOW(), INTERVAL 3 DAY), DATE_SUB(NOW(), INTERVAL 50 HOUR), DATE_SUB(NOW(), INTERVAL 48 HOUR), NULL, DATE_SUB(NOW(), INTERVAL 4 DAY));
 
 -- id=5..64：60 条待接单，覆盖四个校区、无报酬和有报酬。
 INSERT INTO seed_pickups
 (id, publisher_id, acceptor_id, campus, pickup_location, delivery_location, item_description,
- reward_type, reward_amount, status, cancel_reason, cancel_detail, accept_deadline, accepted_at, completed_at, cancelled_at, created_at)
+ reward_amount, status, cancel_reason, cancel_detail, accept_deadline, accepted_at, completed_at, cancelled_at, created_at)
 SELECT
     4 + n AS id,
     10 + MOD(n, 48) + 1 AS publisher_id,
@@ -264,8 +263,7 @@ SELECT
     ELT(1 + MOD(n, 6), '菜鸟驿站', '京东快递点', '顺丰服务点', '丰巢柜', '中通快递', '校门口快递架') AS pickup_location,
     CONCAT(ELT(1 + MOD(n, 5), '宿舍', '教学楼', '图书馆', '实验楼', '食堂'), 1 + MOD(n, 18), '号点') AS delivery_location,
     CONCAT('待接单测试包裹 ', LPAD(n, 2, '0'), '，用于大厅分页和筛选测试') AS item_description,
-    CASE WHEN MOD(n, 3) = 0 THEN 'PAID' ELSE 'UNPAID' END AS reward_type,
-    CASE WHEN MOD(n, 3) = 0 THEN 3 + MOD(n, 25) ELSE NULL END AS reward_amount,
+    CASE WHEN MOD(n, 3) = 0 THEN 3 + MOD(n, 25) ELSE 0 END AS reward_amount,
     'WAITING_ACCEPT' AS status,
     NULL AS cancel_reason,
     NULL AS cancel_detail,
@@ -280,7 +278,7 @@ WHERE n <= 60;
 -- id=65..94：30 条进行中。
 INSERT INTO seed_pickups
 (id, publisher_id, acceptor_id, campus, pickup_location, delivery_location, item_description,
- reward_type, reward_amount, status, cancel_reason, cancel_detail, accept_deadline, accepted_at, completed_at, cancelled_at, created_at)
+ reward_amount, status, cancel_reason, cancel_detail, accept_deadline, accepted_at, completed_at, cancelled_at, created_at)
 SELECT
     64 + n AS id,
     10 + MOD(n, 48) + 1 AS publisher_id,
@@ -289,8 +287,7 @@ SELECT
     ELT(1 + MOD(n, 6), '菜鸟驿站', '京东快递点', '顺丰服务点', '丰巢柜', '中通快递', '校门口快递架') AS pickup_location,
     CONCAT(ELT(1 + MOD(n, 5), '宿舍', '教学楼', '图书馆', '实验楼', '食堂'), 1 + MOD(n, 18), '号点') AS delivery_location,
     CONCAT('进行中测试包裹 ', LPAD(n, 2, '0'), '，用于我的代取记录测试') AS item_description,
-    CASE WHEN MOD(n, 4) = 0 THEN 'PAID' ELSE 'UNPAID' END AS reward_type,
-    CASE WHEN MOD(n, 4) = 0 THEN 6 + MOD(n, 30) ELSE NULL END AS reward_amount,
+    CASE WHEN MOD(n, 4) = 0 THEN 6 + MOD(n, 30) ELSE 0 END AS reward_amount,
     'IN_PROGRESS' AS status,
     NULL AS cancel_reason,
     NULL AS cancel_detail,
@@ -305,7 +302,7 @@ WHERE n <= 30;
 -- id=95..139：45 条已完成，供历史列表、评价列表和信誉统计测试。
 INSERT INTO seed_pickups
 (id, publisher_id, acceptor_id, campus, pickup_location, delivery_location, item_description,
- reward_type, reward_amount, status, cancel_reason, cancel_detail, accept_deadline, accepted_at, completed_at, cancelled_at, created_at)
+ reward_amount, status, cancel_reason, cancel_detail, accept_deadline, accepted_at, completed_at, cancelled_at, created_at)
 SELECT
     94 + n AS id,
     10 + MOD(n, 48) + 1 AS publisher_id,
@@ -314,8 +311,7 @@ SELECT
     ELT(1 + MOD(n, 6), '菜鸟驿站', '京东快递点', '顺丰服务点', '丰巢柜', '中通快递', '校门口快递架') AS pickup_location,
     CONCAT(ELT(1 + MOD(n, 5), '宿舍', '教学楼', '图书馆', '实验楼', '食堂'), 1 + MOD(n, 18), '号点') AS delivery_location,
     CONCAT('已完成测试包裹 ', LPAD(n, 2, '0'), '，用于评价与历史数据测试') AS item_description,
-    CASE WHEN MOD(n, 5) IN (0, 1) THEN 'PAID' ELSE 'UNPAID' END AS reward_type,
-    CASE WHEN MOD(n, 5) IN (0, 1) THEN 8 + MOD(n, 40) ELSE NULL END AS reward_amount,
+    CASE WHEN MOD(n, 5) IN (0, 1) THEN 8 + MOD(n, 40) ELSE 0 END AS reward_amount,
     'COMPLETED' AS status,
     NULL AS cancel_reason,
     NULL AS cancel_detail,
@@ -330,7 +326,7 @@ WHERE n <= 45;
 -- id=140..159：20 条已取消，覆盖取消原因。
 INSERT INTO seed_pickups
 (id, publisher_id, acceptor_id, campus, pickup_location, delivery_location, item_description,
- reward_type, reward_amount, status, cancel_reason, cancel_detail, accept_deadline, accepted_at, completed_at, cancelled_at, created_at)
+ reward_amount, status, cancel_reason, cancel_detail, accept_deadline, accepted_at, completed_at, cancelled_at, created_at)
 SELECT
     139 + n AS id,
     10 + MOD(n, 48) + 1 AS publisher_id,
@@ -339,8 +335,7 @@ SELECT
     ELT(1 + MOD(n, 6), '菜鸟驿站', '京东快递点', '顺丰服务点', '丰巢柜', '中通快递', '校门口快递架') AS pickup_location,
     CONCAT(ELT(1 + MOD(n, 5), '宿舍', '教学楼', '图书馆', '实验楼', '食堂'), 1 + MOD(n, 18), '号点') AS delivery_location,
     CONCAT('已取消测试包裹 ', LPAD(n, 2, '0'), '，用于异常状态展示测试') AS item_description,
-    CASE WHEN MOD(n, 4) IN (0, 2) THEN 'PAID' ELSE 'UNPAID' END AS reward_type,
-    CASE WHEN MOD(n, 4) IN (0, 2) THEN 5 + MOD(n, 20) ELSE NULL END AS reward_amount,
+    CASE WHEN MOD(n, 4) IN (0, 2) THEN 5 + MOD(n, 20) ELSE 0 END AS reward_amount,
     'CANCELLED' AS status,
     ELT(1 + MOD(n, 3), 'USER_CANCELLED', 'ACCEPT_DEADLINE_EXPIRED', 'SYSTEM_CANCELLED') AS cancel_reason,
     CONCAT('测试取消说明 ', LPAD(n, 2, '0')) AS cancel_detail,
@@ -395,11 +390,11 @@ WHERE status = 'COMPLETED';
 -- ---------------------------------------------------------------------
 INSERT INTO pickup_requests
 (id, publisher_id, acceptor_id, campus, pickup_location, delivery_location, item_description,
- reward_type, reward_amount, pickup_credential_file_id, completion_proof_file_id,
+ reward_amount, pickup_credential_file_id, completion_proof_file_id,
  status, cancel_reason, cancel_detail, accept_deadline, accepted_at, completed_at, cancelled_at, created_at, updated_at)
 SELECT
     id, publisher_id, acceptor_id, campus, pickup_location, delivery_location, item_description,
-    reward_type, reward_amount, 1000 + id AS pickup_credential_file_id,
+    reward_amount, 1000 + id AS pickup_credential_file_id,
     CASE WHEN status = 'COMPLETED' THEN 2000 + id ELSE NULL END AS completion_proof_file_id,
     status, cancel_reason, cancel_detail, accept_deadline, accepted_at, completed_at, cancelled_at,
     created_at, COALESCE(completed_at, cancelled_at, accepted_at, created_at) AS updated_at
@@ -550,7 +545,7 @@ DROP TEMPORARY TABLE IF EXISTS seed_numbers;
 -- 常用检查 SQL：
 --   SELECT COUNT(*) FROM users;
 --   SELECT status, COUNT(*) FROM pickup_requests GROUP BY status ORDER BY status;
---   SELECT reward_type, COUNT(*) FROM pickup_requests GROUP BY reward_type;
+--   SELECT reward_amount > 0 AS has_reward, COUNT(*) FROM pickup_requests GROUP BY has_reward;
 --   SELECT type, COUNT(*) FROM point_transactions GROUP BY type ORDER BY type;
 --   SELECT rating_level, COUNT(*) FROM evaluations GROUP BY rating_level ORDER BY rating_level;
 --   SELECT type, COUNT(*) FROM notifications GROUP BY type ORDER BY type;
