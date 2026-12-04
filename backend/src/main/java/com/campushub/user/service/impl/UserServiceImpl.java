@@ -64,7 +64,9 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void updateProfile(Long userId, String nickname, MultipartFile avatar,
                               String college, String contact) {
-
+        if (nickname == null && avatar == null && college == null && contact == null) {
+            return;
+        }
         User user = userMapper.selectForUpdate(userId);
         if (user == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "用户不存在");

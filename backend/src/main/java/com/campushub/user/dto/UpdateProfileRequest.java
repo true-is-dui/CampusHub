@@ -1,7 +1,6 @@
 package com.campushub.user.dto;
 
 import com.campushub.file.validation.ValidImage;
-import com.campushub.user.validation.ValidProfileUpdate;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -9,7 +8,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 /** 编辑资料表单；提供的字段参与更新。 */
 @Data
-@ValidProfileUpdate
 public class UpdateProfileRequest {
 
     @Size(min = 1, max = 20, message = "昵称长度需为 1-20 个字符")

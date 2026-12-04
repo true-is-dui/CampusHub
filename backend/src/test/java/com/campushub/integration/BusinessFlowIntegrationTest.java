@@ -621,6 +621,15 @@ class BusinessFlowIntegrationTest {
         assertThat(reviews.queryReviews( ReviewStatus.PENDING, new PageQuery()).getTotal()).isZero();
     }
 
+    @Test void emptyProfileUpdatePreservesTimestamp() {
+        long id = register();
+        var previous = java.time.LocalDateTime.of(2021, 1, 1, 0, 0);
+        jdbc.update("UPDATE users SET updated_at=? WHERE id=?", previous, id);
+        users.updateProfile(id, null, null, null, null);
+        assertThat(jdbc.queryForObject("SELECT updated_at FROM users WHERE id=?",
+                java.time.LocalDateTime.class, id)).isEqualTo(previous);
+    }
+
     @Test void profileUpdatePreservesNewBalanceAndSupportsClearingOptionalFields() {
         long id = certified();
         users.updateProfile(id, null, null, "学院", "联系方式");

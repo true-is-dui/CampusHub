@@ -64,16 +64,14 @@ class UserFileAndVerificationWebTest {
     private JwtDecoder jwtDecoder;
 
     @Test
-    void emptyProfileUpdateReturnsAnObjectValidationError() throws Exception {
+    void emptyProfileUpdateSucceeds() throws Exception {
         when(jwtDecoder.decode("VALID"))
                 .thenReturn(com.campushub.security.TestJwt.identity(7L, UserRole.USER, AuthStatus.APPROVED));
         mockMvc.perform(multipart("/users/me/profile").header("Authorization", "Bearer VALID")
                         .with(request -> { request.setMethod("PUT"); return request; }))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.errors[0].field").value(org.hamcrest.Matchers.nullValue()))
-                .andExpect(jsonPath("$.errors[0].message").value("至少提交一个要修改的字段"));
-        verifyNoInteractions(userService);
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
+        verify(userService).updateProfile(7L, null, null, null, null);
     }
 
     @Test
