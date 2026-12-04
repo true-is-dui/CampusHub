@@ -91,9 +91,9 @@ VALUES
 --    carol 一条 PENDING，reviewer 为空，供管理员审核流程演示。
 -- ---------------------------------------------------------------------
 INSERT INTO verification_reviews
-(id, user_id, material_file_id, submitted_student_id, submitted_real_name, status, reviewer_id, reject_reason, submitted_at, reviewed_at, created_at, updated_at)
+(id, user_id, material_file_id, submitted_student_id, submitted_real_name, status, reviewer_id, reject_reason, reviewed_at, created_at, updated_at)
 VALUES
-    (1, 4, 1, '200000003', '测试用户Carol', 'PENDING', NULL, NULL, NOW(), NULL, NOW(), NOW());
+    (1, 4, 1, '200000003', '测试用户Carol', 'PENDING', NULL, NULL, NULL, NOW(), NOW());
 
 -- ---------------------------------------------------------------------
 -- 5. pickup_requests 代取请求（报酬积分均为 0）

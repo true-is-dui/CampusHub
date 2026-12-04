@@ -152,17 +152,17 @@ CREATE TEMPORARY TABLE seed_reviews (
     status VARCHAR(20) NOT NULL,
     reviewer_id BIGINT NULL,
     reject_reason VARCHAR(500) NULL,
-    submitted_at DATETIME NOT NULL,
+    created_at DATETIME NOT NULL,
     reviewed_at DATETIME NULL
 ) ENGINE=Memory;
 
 INSERT INTO seed_reviews
-  (id, user_id, material_file_id, submitted_student_id, submitted_real_name, status, reviewer_id, reject_reason, submitted_at, reviewed_at)
+  (id, user_id, material_file_id, submitted_student_id, submitted_real_name, status, reviewer_id, reject_reason, created_at, reviewed_at)
 VALUES
   (1, 4, 1, '200000003', '测试用户Carol', 'PENDING', NULL, NULL, DATE_SUB(NOW(), INTERVAL 2 HOUR), NULL);
 
 INSERT INTO seed_reviews
-  (id, user_id, material_file_id, submitted_student_id, submitted_real_name, status, reviewer_id, reject_reason, submitted_at, reviewed_at)
+  (id, user_id, material_file_id, submitted_student_id, submitted_real_name, status, reviewer_id, reject_reason, created_at, reviewed_at)
 SELECT
   1 + n AS id,
   CASE
@@ -180,7 +180,7 @@ SELECT
   END AS status,
   CASE WHEN n BETWEEN 21 AND 25 THEN NULL ELSE 1 END AS reviewer_id,
   CASE WHEN n >= 26 THEN '测试材料信息不完整，请补充后重新提交。' ELSE NULL END AS reject_reason,
-  DATE_SUB(NOW(), INTERVAL (n + 1) DAY) AS submitted_at,
+  DATE_SUB(NOW(), INTERVAL (n + 1) DAY) AS created_at,
   CASE WHEN n BETWEEN 21 AND 25 THEN NULL ELSE DATE_SUB(NOW(), INTERVAL n DAY) END AS reviewed_at
 FROM seed_numbers
 WHERE n <= 29;
@@ -201,18 +201,18 @@ SELECT
   NULL AS sha256,
   'VERIFICATION_REVIEW' AS business_type,
   id AS business_id,
-  submitted_at AS created_at,
-  submitted_at AS updated_at
+  created_at,
+  created_at AS updated_at
 FROM seed_reviews;
 
 -- ---------------------------------------------------------------------
 -- 7. verification_reviews 实名认证审核
 -- ---------------------------------------------------------------------
 INSERT INTO verification_reviews
-  (id, user_id, material_file_id, submitted_student_id, submitted_real_name, status, reviewer_id, reject_reason, submitted_at, reviewed_at, created_at, updated_at)
+  (id, user_id, material_file_id, submitted_student_id, submitted_real_name, status, reviewer_id, reject_reason, reviewed_at, created_at, updated_at)
 SELECT
   id, user_id, material_file_id, submitted_student_id, submitted_real_name, status, reviewer_id, reject_reason,
-  submitted_at, reviewed_at, submitted_at, COALESCE(reviewed_at, submitted_at)
+  reviewed_at, created_at, COALESCE(reviewed_at, created_at)
 FROM seed_reviews;
 
 -- ---------------------------------------------------------------------

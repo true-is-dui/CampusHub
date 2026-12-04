@@ -48,14 +48,10 @@ public class VerificationReview {
     /** 驳回原因 */
     private String rejectReason;
 
-    /** 提交审核时间，插入时自动填充 */
-    @TableField(fill = FieldFill.INSERT)
-    private LocalDateTime submittedAt;
-
     /** 审核处理时间，未处理时为空 */
     private LocalDateTime reviewedAt;
 
-    /** 创建时间，插入时自动填充 */
+    /** 申请提交时间 */
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 
