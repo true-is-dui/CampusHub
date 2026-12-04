@@ -64,8 +64,8 @@ public class EvaluationServiceImpl implements EvaluationService {
     public EvaluationEligibility queryEvaluationEligibility(Long pickupId, Long currentUserId) {
         PickupEvaluationContext ctx = pickupService.queryPickupEvaluationContext(pickupId);
 
-        Long revieweeId = resolveRevieweeId(ctx, currentUserId);
-        if (revieweeId == null) {
+        PickupParticipantRole role = resolveParticipantRole(ctx, currentUserId);
+        if (role == null) {
             return ineligible(EvaluationEligibilityReason.NOT_PARTICIPANT);
         }
         if (ctx.getStatus() != PickupStatus.COMPLETED) {
@@ -77,7 +77,7 @@ public class EvaluationServiceImpl implements EvaluationService {
 
         return EvaluationEligibility.builder()
                 .canEvaluate(true)
-                .reviewee(loadUserSummary(revieweeId))
+                .reviewee(loadUserSummary(revieweeId(ctx, role)))
                 .reason(null)
                 .build();
     }
@@ -91,8 +91,8 @@ public class EvaluationServiceImpl implements EvaluationService {
         PickupEvaluationContext ctx = pickupService.queryPickupEvaluationContext(pickupId);
 
         // 推导被评价人与其在本服务中的角色（我评对手方）。
-        Long revieweeId = resolveRevieweeId(ctx, currentUserId);
-        if (revieweeId == null) {
+        PickupParticipantRole role = resolveParticipantRole(ctx, currentUserId);
+        if (role == null) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED, "非该代取服务的参与者，不能评价");
         }
         if (ctx.getStatus() != PickupStatus.COMPLETED) {
@@ -103,9 +103,10 @@ public class EvaluationServiceImpl implements EvaluationService {
         }
 
         // 被评价人是发布方还是接单方，决定其角色统计口径。
-        PickupParticipantRole revieweeRole = ctx.getPublisherId().equals(revieweeId)
-                ? PickupParticipantRole.PUBLISHER
-                : PickupParticipantRole.ACCEPTOR;
+        PickupParticipantRole revieweeRole = role == PickupParticipantRole.PUBLISHER
+                ? PickupParticipantRole.ACCEPTOR
+                : PickupParticipantRole.PUBLISHER;
+        Long revieweeId = revieweeId(ctx, role);
 
         Evaluation evaluation = new Evaluation();
         evaluation.setBusinessType(BusinessType.PICKUP_REQUEST);
@@ -192,18 +193,8 @@ public class EvaluationServiceImpl implements EvaluationService {
 
     // ---------------- 私有辅助 ----------------
 
-    /** 推导被评价人：当前用户是发布方→接单方；是接单方→发布方；非参与者→null。 */
-    private Long resolveRevieweeId(PickupEvaluationContext ctx, Long currentUserId) {
-        if (currentUserId == null) {
-            return null;
-        }
-        if (currentUserId.equals(ctx.getPublisherId())) {
-            return ctx.getAcceptorId(); // 接单方可能为 null（未接单），但 COMPLETED 必有接单方
-        }
-        if (currentUserId.equals(ctx.getAcceptorId())) {
-            return ctx.getPublisherId();
-        }
-        return null;
+    private Long revieweeId(PickupEvaluationContext ctx, PickupParticipantRole role) {
+        return role == PickupParticipantRole.PUBLISHER ? ctx.getAcceptorId() : ctx.getPublisherId();
     }
 
     private boolean alreadyEvaluated(Long pickupId, Long reviewerId) {

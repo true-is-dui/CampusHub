@@ -31,7 +31,7 @@ public interface EvaluationMapper extends BaseMapper<Evaluation> {
                 .eq(Evaluation::getBusinessId, pickupId).orderByAsc(Evaluation::getCreatedAt, Evaluation::getId));
     }
 
-    default long countByReviewer(Long pickupId, Long reviewerId) {
+    default Long countByReviewer(Long pickupId, Long reviewerId) {
         return selectCount(Wrappers.<Evaluation>lambdaQuery()
                 .eq(Evaluation::getBusinessType, BusinessType.PICKUP_REQUEST)
                 .eq(Evaluation::getBusinessId, pickupId).eq(Evaluation::getReviewerId, reviewerId));

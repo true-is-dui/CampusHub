@@ -109,6 +109,17 @@ class EvaluationServiceImplTest {
         assertThat(result.getReason()).isEqualTo(EvaluationEligibilityReason.NOT_COMPLETED);
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(value = PickupStatus.class, names = {"WAITING_ACCEPT", "CANCELLED"})
+    void publisherWithoutAcceptorIsAParticipantOfAnUnfinishedPickup(PickupStatus status) {
+        when(pickupService.queryPickupEvaluationContext(5L)).thenReturn(PickupEvaluationContext.builder()
+                .pickupId(5L).publisherId(7L).status(status).build());
+        assertThat(evaluationService.queryEvaluationEligibility(5L, 7L).getReason())
+                .isEqualTo(EvaluationEligibilityReason.NOT_COMPLETED);
+        assertThatThrownBy(() -> evaluationService.submitEvaluation(5L, 7L, new EvaluationCreateRequest()))
+                .isInstanceOf(BusinessException.class).extracting("errorCode").isEqualTo(ErrorCode.PICKUP_NOT_COMPLETED);
+    }
+
     @Test
     void eligibility_alreadyEvaluated_returnsAlreadyEvaluated() {
         when(pickupService.queryPickupEvaluationContext(5L)).thenReturn(completedCtx());
