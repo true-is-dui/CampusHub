@@ -14,7 +14,7 @@ import org.apache.ibatis.annotations.Select;
 @Mapper
 public interface UserMapper extends BaseMapper<User> {
 
-    default long countByUsername(String username) {
+    default Long countByUsername(String username) {
         return selectCount(Wrappers.<User>lambdaQuery().eq(User::getUsername, username));
     }
 
@@ -27,7 +27,7 @@ public interface UserMapper extends BaseMapper<User> {
                 .select(User::getId, User::getUsername, User::getNickname).in(User::getId, userIds));
     }
 
-    default long countByStudentId(String studentId, Long excludeUserId) {
+    default Long countByStudentId(String studentId, Long excludeUserId) {
         return selectCount(Wrappers.<User>lambdaQuery()
                 .eq(User::getStudentId, studentId).ne(excludeUserId != null, User::getId, excludeUserId));
     }

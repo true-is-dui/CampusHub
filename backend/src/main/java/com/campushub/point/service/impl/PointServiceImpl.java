@@ -83,7 +83,7 @@ public class PointServiceImpl implements PointService {
 
     @Override
     @Transactional
-    public void transferOnComplete(Long payerId, Long receiverId, long amount, Long pickupId) {
+    public void creditOnComplete(Long receiverId, long amount, Long pickupId) {
         // 发布方扣减已在发布时记 SPEND_PUBLISH，完成时只对接单方入账。
         long balanceAfter = userService.applyPointChange(receiverId, amount, null);
         writeTransaction(receiverId, PointTransactionType.INCOME_COMPLETE, amount, balanceAfter, pickupId);

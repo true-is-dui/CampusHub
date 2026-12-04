@@ -56,9 +56,8 @@ public interface PointService {
      *
      * <p>发布方的扣减已在发布时记 {@code SPEND_PUBLISH}，故完成时只对接单方入账，不再二次扣减
      * 发布方（与 class_design.md「SPEND 已在发布时记，完成记 INCOME_COMPLETE」一致）。
-     * {@code payerId} 仅用于流水溯源语义对齐，当前实现只对 {@code receiverId} 入账。须在完成事务内调用。
      */
-    void transferOnComplete(Long payerId, Long receiverId, long amount, Long pickupId);
+    void creditOnComplete(Long receiverId, long amount, Long pickupId);
 
     /**
      * 分页查询用户积分流水，可按流水类型筛选（{@code type} 为 null 查全部），按创建时间倒序。

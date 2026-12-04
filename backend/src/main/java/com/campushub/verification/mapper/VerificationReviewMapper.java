@@ -11,7 +11,7 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface VerificationReviewMapper extends BaseMapper<VerificationReview> {
 
-    default long countPending(Long userId) {
+    default Long countPending(Long userId) {
         return selectCount(Wrappers.<VerificationReview>lambdaQuery()
                 .eq(VerificationReview::getUserId, userId)
                 .eq(VerificationReview::getStatus, ReviewStatus.PENDING));

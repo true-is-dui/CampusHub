@@ -129,11 +129,6 @@ public class PickupRequest {
         return isPublisher(userId) || isAcceptor(userId);
     }
 
-    /** 仅待接单状态可进入代取需求大厅 */
-    public boolean isHallVisible() {
-        return this.status == PickupStatus.WAITING_ACCEPT;
-    }
-
     /** 判断用户是否为发布方 */
     public boolean isPublisher(Long userId) {
         return userId != null && userId.equals(this.publisherId);

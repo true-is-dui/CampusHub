@@ -223,7 +223,7 @@ class PickupServiceImplTest {
 
         assertThat(result.getStatus()).isEqualTo(PickupStatus.COMPLETED);
         // 完成把报酬积分转入接单方（发布方 1L、接单方 2L、10 积分）。
-        verify(pointService).transferOnComplete(eq(1L), eq(2L), eq(10L), eq(10L));
+        verify(pointService).creditOnComplete(eq(2L), eq(10L), eq(10L));
         // 有报酬完成：接单方收到独立的入账通知（PAYMENT）+ 确认完成通知（PICKUP）。
         verify(notificationService).createNotice(eq(2L), eq(NotificationType.PAYMENT),
                 anyString(), anyString(), any(), eq(10L));
@@ -246,7 +246,7 @@ class PickupServiceImplTest {
 
         assertThat(result.getStatus()).isEqualTo(PickupStatus.COMPLETED);
         // 无报酬不转积分、不发入账通知；仍发确认完成通知（PICKUP）。
-        verify(pointService, never()).transferOnComplete(anyLong(), anyLong(), anyLong(), any());
+        verify(pointService, never()).creditOnComplete(anyLong(), anyLong(), any());
         verify(notificationService, never()).createNotice(any(), eq(NotificationType.PAYMENT),
                 any(), any(), any(), any());
         verify(notificationService).createNotice(eq(2L), eq(NotificationType.PICKUP),

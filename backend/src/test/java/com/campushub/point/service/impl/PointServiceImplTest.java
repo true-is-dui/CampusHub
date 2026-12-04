@@ -135,10 +135,10 @@ class PointServiceImplTest {
     }
 
     @Test
-    void transferOnComplete_creditsReceiverOnly() {
+    void creditOnComplete_creditsReceiverOnly() {
         when(userService.applyPointChange(3L, 10L, null)).thenReturn(10L);
 
-        pointService.transferOnComplete(2L, 3L, 10L, 100L);
+        pointService.creditOnComplete(3L, 10L, 100L);
 
         PointTransaction tx = captureTx();
         assertThat(tx.getUserId()).isEqualTo(3L);

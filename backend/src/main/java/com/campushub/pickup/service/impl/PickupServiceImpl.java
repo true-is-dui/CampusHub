@@ -270,7 +270,7 @@ public class PickupServiceImpl implements PickupService {
 
         // 有报酬服务：把发布时扣减的报酬积分转入接单方账户（发布方扣减已在发布时记账）。
         if (pickup.isPaid()) {
-            pointService.transferOnComplete(pickup.getPublisherId(), pickup.getAcceptorId(),
+            pointService.creditOnComplete(pickup.getAcceptorId(),
                     pickup.getRewardAmount(), pickup.getId());
             // 报酬入账提醒（独立于下方的「确认完成」业务通知，一业务一账务）。
             notificationService.createNotice(pickup.getAcceptorId(), NotificationType.PAYMENT,
