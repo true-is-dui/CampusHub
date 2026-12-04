@@ -172,7 +172,7 @@ class NotificationStreamIntegrationTest {
 
     @Test void streamEndsAtTheLoginSessionsFinalExpiry() throws Exception {
         long id = register();
-        sessions.create(credentials.get(id), id, Instant.now().plusSeconds(2));
+        sessions.replace(null, credentials.get(id), id, Instant.now().plusSeconds(2));
         try (var stream = connect(id)) {
             assertThat(stream.next().asBoolean()).isTrue();
             assertThat(stream.next()).isNull();
@@ -234,7 +234,7 @@ class NotificationStreamIntegrationTest {
         long id = users.selectByUsername(username).getId();
         ids.add(id);
         var credential = RefreshCredential.create();
-        sessions.create(credential, id, Instant.now().plusSeconds(3600));
+        sessions.replace(null, credential, id, Instant.now().plusSeconds(3600));
         credentials.put(id, credential);
         return id;
     }

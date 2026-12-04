@@ -73,8 +73,8 @@ class AuthServiceImplTest {
         User saved = captor.getValue();
         assertThat(saved.getUsername()).isEqualTo("alice");
         assertThat(saved.getPasswordHash()).isEqualTo("HASHED");
-        // 默认值：昵称取用户名，未认证，普通用户
-        assertThat(saved.getNickname()).isEqualTo("alice");
+        // 注册生成独立的公开昵称
+        assertThat(saved.getNickname()).matches("同学[0-9]{6}");
         assertThat(saved.getAuthStatus()).isEqualTo(AuthStatus.UNVERIFIED);
         assertThat(saved.getRole()).isEqualTo(UserRole.USER);
         // 绝不存明文
@@ -148,7 +148,7 @@ class AuthServiceImplTest {
                 .isInstanceOf(org.springframework.security.authentication.AuthenticationServiceException.class);
         verify(attempts, never()).recordFailure(anyString());
         verify(attempts, never()).clearFailures(anyString());
-        verify(sessions, never()).create(any(), org.mockito.ArgumentMatchers.anyLong(), any());
+        verify(sessions, never()).replace(any(), any(), org.mockito.ArgumentMatchers.anyLong(), any());
     }
 
     @Test
@@ -159,6 +159,6 @@ class AuthServiceImplTest {
                 .isInstanceOf(com.campushub.common.error.LoginRateLimitException.class);
         verify(authenticationManager, never()).authenticate(any());
         verify(sessions, never()).revoke(any());
-        verify(sessions, never()).create(any(), org.mockito.ArgumentMatchers.anyLong(), any());
+        verify(sessions, never()).replace(any(), any(), org.mockito.ArgumentMatchers.anyLong(), any());
     }
 }

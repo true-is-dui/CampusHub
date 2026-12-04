@@ -20,7 +20,7 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class RefreshSessionStore {
     private static final String PREFIX = "campushub:refresh:";
-    private static final DefaultRedisScript<String> CREATE = script("create");
+    private static final DefaultRedisScript<String> REPLACE = script("replace");
     private static final DefaultRedisScript<String> VALIDATE = script("validate");
     private static final DefaultRedisScript<String> ROTATE = script("rotate");
     private static final DefaultRedisScript<String> REVOKE = script("revoke");
@@ -30,9 +30,14 @@ public class RefreshSessionStore {
 
     public record Session(long userId, Instant expiresAt) {}
 
-    public void create(RefreshCredential credential, long userId, Instant expiresAt) {
-        execute(CREATE, credential.sessionId(), credential.hash(), Long.toString(userId),
-                Long.toString(expiresAt.toEpochMilli()));
+    public void replace(RefreshCredential previous, RefreshCredential next, long userId, Instant expiresAt) {
+        String nextKey = PREFIX + next.sessionId();
+        var keys = previous == null ? List.of(nextKey) : List.of(nextKey, PREFIX + previous.sessionId());
+        String result = execute(REPLACE, keys, next.hash(), Long.toString(userId),
+                Long.toString(expiresAt.toEpochMilli()), previous == null ? "" : previous.hash());
+        if (previous != null && "REVOKED".equals(result)) {
+            events.publishEvent(new SessionRevoked(previous.sessionId()));
+        }
     }
 
     public Session validate(RefreshCredential credential) {
@@ -71,8 +76,12 @@ public class RefreshSessionStore {
     }
 
     private String execute(DefaultRedisScript<String> script, String sessionId, String... arguments) {
+        return execute(script, List.of(PREFIX + sessionId), arguments);
+    }
+
+    private String execute(DefaultRedisScript<String> script, List<String> keys, String... arguments) {
         try {
-            return redis.execute(script, List.of(PREFIX + sessionId), (Object[]) arguments);
+            return redis.execute(script, keys, (Object[]) arguments);
         } catch (RedisConnectionFailureException | QueryTimeoutException exception) {
             throw new BusinessException(ErrorCode.AUTH_SERVICE_UNAVAILABLE);
         }

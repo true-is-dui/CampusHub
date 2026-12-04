@@ -21,6 +21,7 @@ import com.campushub.user.store.LoginAttemptStore;
 import com.campushub.user.store.RefreshSessionStore;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -67,8 +68,7 @@ public class AuthServiceImpl implements AuthService {
         User user = new User();
         user.setUsername(username);
         user.setPasswordHash(passwordEncoder.encode(rawPassword));
-        // 注册即拥有公开展示名，默认用用户名，后续可在资料编辑中修改
-        user.setNickname(username);
+        user.setNickname("同学" + ThreadLocalRandom.current().nextInt(100000, 1000000));
         user.setAuthStatus(AuthStatus.UNVERIFIED);
         user.setRole(UserRole.USER);
 
@@ -100,11 +100,11 @@ public class AuthServiceImpl implements AuthService {
         }
         attempts.clearFailures(subject);
         var user = (UserPrincipal) authentication.getPrincipal();
-        logout(previousRefreshToken);
         var credential = RefreshCredential.create();
         Instant expiresAt = Instant.now().plus(sessionProperties.getLifetime());
-        sessions.create(credential, user.getCurrentUserId(), expiresAt);
-        return tokens(user, credential, expiresAt);
+        var result = tokens(user, credential, expiresAt);
+        sessions.replace(RefreshCredential.parse(previousRefreshToken), credential, user.getCurrentUserId(), expiresAt);
+        return result;
     }
 
     @Override

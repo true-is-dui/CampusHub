@@ -126,6 +126,24 @@ class AuthSessionIntegrationTest {
     }
 
     @Test
+    void loginReplacesOnlyThePresentedSessionAfterSigningSucceeds() {
+        var previous = createSession();
+        var other = createSession();
+        doThrow(new IllegalStateException("signing failed")).doCallRealMethod()
+                .when(accessTokens).generateToken(any(), any(), any(), any());
+        assertThatThrownBy(() -> auth.login("alice", "Passw0rd", previous.value()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(sessions.validate(previous).userId()).isEqualTo(7L);
+
+        var login = auth.login("alice", "Passw0rd", previous.value());
+        var next = RefreshCredential.parse(login.refreshToken());
+        keys.add("campushub:refresh:" + next.sessionId());
+        assertThat(sessions.validate(next).userId()).isEqualTo(7L);
+        assertThatThrownBy(() -> sessions.validate(previous)).isInstanceOf(BusinessException.class);
+        assertThat(sessions.validate(other).userId()).isEqualTo(7L);
+    }
+
+    @Test
     void logoutDuringTokenPreparationPreventsRefreshCompletion() {
         var credential = createSession();
         doAnswer(invocation -> {
@@ -146,7 +164,7 @@ class AuthSessionIntegrationTest {
     private RefreshCredential createSession() {
         var credential = RefreshCredential.create();
         keys.add("campushub:refresh:" + credential.sessionId());
-        sessions.create(credential, 7L, java.time.Instant.now().plusSeconds(600));
+        sessions.replace(null, credential, 7L, java.time.Instant.now().plusSeconds(600));
         return credential;
     }
 
