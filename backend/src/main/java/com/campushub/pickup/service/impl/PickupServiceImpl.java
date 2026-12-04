@@ -6,6 +6,7 @@ import com.campushub.common.enums.ErrorCode;
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.page.PageQuery;
 import com.campushub.common.page.PageResult;
+import com.campushub.common.text.TextPreview;
 import com.campushub.file.dto.StoredFileContent;
 import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
@@ -150,7 +151,7 @@ public class PickupServiceImpl implements PickupService {
                 .campus(pickup.getCampus())
                 .pickupLocation(pickup.getPickupLocation())
                 .deliveryLocation(pickup.getDeliveryLocation())
-                .itemDescriptionPreview(preview(pickup.getItemDescription()))
+                .itemDescriptionPreview(TextPreview.truncate(pickup.getItemDescription(), DESC_PREVIEW_LEN))
                 .rewardType(pickup.getRewardType())
                 .rewardAmount(pickup.getRewardAmount())
                 .status(pickup.getStatus())
@@ -418,7 +419,7 @@ public class PickupServiceImpl implements PickupService {
                 .campus(p.getCampus())
                 .pickupLocation(p.getPickupLocation())
                 .deliveryLocation(p.getDeliveryLocation())
-                .itemDescriptionPreview(preview(p.getItemDescription()))
+                .itemDescriptionPreview(TextPreview.truncate(p.getItemDescription(), DESC_PREVIEW_LEN))
                 .rewardType(p.getRewardType())
                 .rewardAmount(p.getRewardAmount())
                 .status(p.getStatus())
@@ -435,7 +436,7 @@ public class PickupServiceImpl implements PickupService {
                 .campus(p.getCampus())
                 .pickupLocation(p.getPickupLocation())
                 .deliveryLocation(p.getDeliveryLocation())
-                .itemDescriptionPreview(preview(p.getItemDescription()))
+                .itemDescriptionPreview(TextPreview.truncate(p.getItemDescription(), DESC_PREVIEW_LEN))
                 .rewardType(p.getRewardType())
                 .rewardAmount(p.getRewardAmount())
                 .status(p.getStatus())
@@ -443,12 +444,5 @@ public class PickupServiceImpl implements PickupService {
                 .createdAt(p.getCreatedAt())
                 .completedAt(p.getCompletedAt())
                 .build();
-    }
-
-    private String preview(String desc) {
-        if (desc == null) {
-            return null;
-        }
-        return desc.length() <= DESC_PREVIEW_LEN ? desc : desc.substring(0, DESC_PREVIEW_LEN);
     }
 }

@@ -1,5 +1,6 @@
 package com.campushub.evaluation.dto;
 
+import com.campushub.common.text.TextPreview;
 import com.campushub.evaluation.entity.Evaluation;
 import com.campushub.evaluation.enums.RatingLevel;
 import com.campushub.pickup.enums.PickupParticipantRole;
@@ -40,15 +41,8 @@ public class EvaluationHistorySummary {
                 .evaluationId(e.getId())
                 .revieweeRoleInBusiness(e.getRevieweeRole())
                 .ratingLevel(e.getRatingLevel())
-                .contentPreview(preview(e.getContent()))
+                .contentPreview(TextPreview.truncate(e.getContent(), PREVIEW_LEN))
                 .createdAt(e.getCreatedAt())
                 .build();
-    }
-
-    private static String preview(String content) {
-        if (content == null) {
-            return null;
-        }
-        return content.length() <= PREVIEW_LEN ? content : content.substring(0, PREVIEW_LEN);
     }
 }
