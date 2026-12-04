@@ -30,6 +30,11 @@ spring:
       connect-timeout: 2s
       timeout: 2s
 
+  task:
+    scheduling:
+      pool:
+        size: 2
+
   servlet:
     multipart:
       # 单张图片上限 5MB，应用超限响应为 HTTP 413。

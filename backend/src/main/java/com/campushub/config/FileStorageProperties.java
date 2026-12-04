@@ -1,5 +1,6 @@
 package com.campushub.config;
 
+import java.nio.file.Path;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -20,4 +21,13 @@ public class FileStorageProperties {
 
     /** 文件存储根目录，配置缺省值为 uploads。 */
     private String root = "uploads";
+
+    public Path resolve(String relativePath) {
+        Path base = Path.of(root).toAbsolutePath().normalize();
+        Path target = base.resolve(relativePath).normalize();
+        if (!target.startsWith(base)) {
+            throw new IllegalStateException("Stored file path escapes the storage root");
+        }
+        return target;
+    }
 }

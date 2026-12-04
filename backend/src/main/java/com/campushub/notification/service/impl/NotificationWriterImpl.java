@@ -8,7 +8,6 @@ import com.campushub.notification.service.NotificationWriter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 通知写入使用独立事务，事务提交也属于本次写入的失败边界。 */
@@ -19,7 +18,7 @@ public class NotificationWriterImpl implements NotificationWriter {
     private final ApplicationEventPublisher events;
 
     @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void write(NotificationRequested notice) {
         var record = new NotificationRecord();
         record.setReceiverId(notice.receiverId());

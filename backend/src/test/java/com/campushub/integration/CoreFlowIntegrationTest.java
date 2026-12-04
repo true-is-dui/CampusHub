@@ -47,6 +47,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 class CoreFlowIntegrationTest {
+    @MockitoBean private com.campushub.file.task.FileCleanup fileCleanup;
     @MockitoBean private com.campushub.notification.stream.NotificationStreams streams;
     @MockitoBean private com.campushub.user.store.LoginAttemptStore loginAttempts;
     @MockitoBean private org.springframework.security.core.userdetails.UserDetailsService identityLoader;

@@ -4,6 +4,7 @@ import com.campushub.notification.service.NotificationWriter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -14,6 +15,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class NotificationEventListener {
     private final NotificationWriter writer;
 
+    @Async("postCommitExecutor")
     @TransactionalEventListener
     public void onNotificationRequested(NotificationRequested notice) {
         try {

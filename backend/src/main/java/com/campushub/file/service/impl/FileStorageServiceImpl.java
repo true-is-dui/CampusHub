@@ -7,6 +7,7 @@ import com.campushub.file.dto.StoredFileContent;
 import com.campushub.file.entity.StoredFile;
 import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
+import com.campushub.file.event.ReplacedFile;
 import com.campushub.file.mapper.StoredFileMapper;
 import com.campushub.file.service.FileStorageService;
 import java.io.IOException;
@@ -22,11 +23,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
@@ -43,7 +42,7 @@ public class FileStorageServiceImpl implements FileStorageService {
 
     private final StoredFileMapper storedFileMapper;
     private final FileStorageProperties properties;
-    private final PlatformTransactionManager transactionManager;
+    private final ApplicationEventPublisher events;
 
     @Override
     public Long uploadImage(MultipartFile file, Long uploaderId, FileUsage fileUsage,
@@ -51,7 +50,7 @@ public class FileStorageServiceImpl implements FileStorageService {
         String filename = StringUtils.cleanPath(file.getOriginalFilename());
         String extension = StringUtils.getFilenameExtension(filename).toLowerCase(Locale.ROOT);
         String relativePath = buildRelativePath(fileUsage, extension);
-        Path target = resolveStoragePath(relativePath);
+        Path target = properties.resolve(relativePath);
 
         byte[] bytes = readBytes(file);
         writeFile(target, bytes);
@@ -95,7 +94,7 @@ public class FileStorageServiceImpl implements FileStorageService {
         if (storedFile == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "文件不存在");
         }
-        Path path = resolveStoragePath(storedFile.getStoragePath());
+        Path path = properties.resolve(storedFile.getStoragePath());
         if (!Files.isRegularFile(path)) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "文件不存在");
         }
@@ -106,26 +105,7 @@ public class FileStorageServiceImpl implements FileStorageService {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void deleteAfterCommit(Long fileId) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                try {
-                    var transaction = new TransactionTemplate(transactionManager);
-                    transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-                    Path path = transaction.execute(status -> {
-                        StoredFile old = storedFileMapper.selectById(fileId);
-                        if (old == null) return null;
-                        Path storedPath = resolveStoragePath(old.getStoragePath());
-                        // 外键约束阻止删除仍被引用的元数据；提交成功后才删除磁盘内容。
-                        storedFileMapper.deleteById(fileId);
-                        return storedPath;
-                    });
-                    if (path != null) deleteQuietly(path);
-                } catch (RuntimeException exception) {
-                    log.warn("清理已替换文件失败，fileId={}", fileId, exception);
-                }
-            }
-        });
+        events.publishEvent(new ReplacedFile(fileId));
     }
 
     @Override
@@ -139,26 +119,8 @@ public class FileStorageServiceImpl implements FileStorageService {
 
     private String buildRelativePath(FileUsage fileUsage, String extension) {
         LocalDate now = LocalDate.now();
-        return directoryOf(fileUsage) + "/" + now.getYear() + "/" + "%02d".formatted(now.getMonthValue())
+        return fileUsage.directory() + "/" + now.getYear() + "/" + "%02d".formatted(now.getMonthValue())
                 + "/" + UUID.randomUUID() + "." + extension;
-    }
-
-    private String directoryOf(FileUsage fileUsage) {
-        return switch (fileUsage) {
-            case AVATAR -> "avatar";
-            case VERIFICATION_MATERIAL -> "verification";
-            case PICKUP_CREDENTIAL -> "pickup-credential";
-            case COMPLETION_PROOF -> "completion-proof";
-        };
-    }
-
-    private Path resolveStoragePath(String relativePath) {
-        Path root = Path.of(properties.getRoot()).toAbsolutePath().normalize();
-        Path target = root.resolve(relativePath).normalize();
-        if (!target.startsWith(root)) {
-            throw new IllegalStateException("Stored file path escapes the storage root");
-        }
-        return target;
     }
 
     private byte[] readBytes(MultipartFile file) {

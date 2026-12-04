@@ -13,5 +13,14 @@ public enum FileUsage {
     /** 取件凭证：接单前不向非发布方展示 */
     PICKUP_CREDENTIAL,
     /** 完成凭证：仅服务参与者可读 */
-    COMPLETION_PROOF
+    COMPLETION_PROOF;
+
+    public String directory() {
+        return switch (this) {
+            case AVATAR -> "avatar";
+            case VERIFICATION_MATERIAL -> "verification";
+            case PICKUP_CREDENTIAL -> "pickup-credential";
+            case COMPLETION_PROOF -> "completion-proof";
+        };
+    }
 }

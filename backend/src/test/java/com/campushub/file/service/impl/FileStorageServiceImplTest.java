@@ -109,6 +109,6 @@ class FileStorageServiceImplTest {
     private FileStorageServiceImpl newService(StoredFileMapper mapper) {
         FileStorageProperties properties = new FileStorageProperties();
         properties.setRoot(tempDir.toString());
-        return new FileStorageServiceImpl(mapper, properties, mock(org.springframework.transaction.PlatformTransactionManager.class));
+        return new FileStorageServiceImpl(mapper, properties, mock(org.springframework.context.ApplicationEventPublisher.class));
     }
 }

@@ -57,6 +57,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "SPRING_DATA_REDIS_PORT", matches = ".+")
 class LoginRateLimitIntegrationTest {
+    @MockitoBean private com.campushub.file.task.FileCleanup fileCleanup;
     @Autowired MockMvc mvc;
     @Autowired StringRedisTemplate redis;
     @Autowired LoginAttemptStore attempts;

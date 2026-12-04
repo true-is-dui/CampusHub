@@ -38,6 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 class OpenApiContractTest {
+    @MockitoBean private com.campushub.file.task.FileCleanup fileCleanup;
     @MockitoBean private org.springframework.security.core.userdetails.UserDetailsService identityLoader;
 
     @Autowired private MockMvc mvc;
