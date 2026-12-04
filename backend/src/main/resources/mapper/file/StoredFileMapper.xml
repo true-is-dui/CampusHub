@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campushub.file.mapper.StoredFileMapper">
+
+    <select id="findUnreferencedIds" resultType="long">
+        SELECT f.id FROM stored_files f
+        WHERE f.id > #{afterId} AND f.created_at &lt; #{cutoff}
+          AND NOT EXISTS (SELECT 1 FROM users WHERE avatar_file_id = f.id)
+          AND NOT EXISTS (SELECT 1 FROM verification_reviews WHERE material_file_id = f.id)
+          AND NOT EXISTS (SELECT 1 FROM pickup_requests WHERE pickup_credential_file_id = f.id)
+          AND NOT EXISTS (SELECT 1 FROM pickup_requests WHERE completion_proof_file_id = f.id)
+        ORDER BY f.id LIMIT 100
+    </select>
+
+</mapper>

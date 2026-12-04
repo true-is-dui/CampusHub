@@ -72,7 +72,7 @@ VALUES
 INSERT INTO stored_files
 (id, uploader_id, file_usage, original_filename, storage_path, mime_type, file_size, sha256, business_type, business_id, created_at, updated_at)
 VALUES
-    (1, 4, 'VERIFICATION_MATERIAL', 'carol_id_card.jpg', 'seed/placeholder/carol_id_card.jpg', 'image/jpeg', 102400, NULL, 'VERIFICATION', NULL, NOW(), NOW()),
+    (1, 4, 'VERIFICATION_MATERIAL', 'carol_id_card.jpg', 'seed/placeholder/carol_id_card.jpg', 'image/jpeg', 102400, NULL, 'VERIFICATION_REVIEW', NULL, NOW(), NOW()),
     (2, 2, 'PICKUP_CREDENTIAL',     'pickup_credential_1.jpg', 'seed/placeholder/pickup_credential_1.jpg', 'image/jpeg', 102400, NULL, 'PICKUP_REQUEST', NULL, NOW(), NOW()),
     (3, 2, 'PICKUP_CREDENTIAL',     'pickup_credential_2.jpg', 'seed/placeholder/pickup_credential_2.jpg', 'image/jpeg', 102400, NULL, 'PICKUP_REQUEST', NULL, NOW(), NOW()),
     (4, 2, 'PICKUP_CREDENTIAL',     'pickup_credential_3.jpg', 'seed/placeholder/pickup_credential_3.jpg', 'image/jpeg', 102400, NULL, 'PICKUP_REQUEST', NULL, NOW(), NOW()),

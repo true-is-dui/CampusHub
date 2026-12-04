@@ -41,9 +41,9 @@ public class FileCleanup {
     private void deleteUnreferenced(Long id) {
         try {
             Path path = transactions.execute(status -> {
-                var saved = files.selectById(id);
-                if (saved == null) return null;
-                var target = storage.resolve(saved.getStoragePath());
+                String storedPath = files.findStoragePath(id);
+                if (storedPath == null) return null;
+                var target = storage.resolve(storedPath);
                 // 真实业务外键阻止删除扫描后又被引用的元数据。
                 return files.deleteById(id) == 1 ? target : null;
             });
