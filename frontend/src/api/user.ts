@@ -16,3 +16,5 @@ export const getUserRatingSummary = (userId: string) =>
   request.get<never, Result<'ratingSummary'>>(`/users/${userId}/rating-summary`)
 export const getUserEvaluations = (userId: string, params: Query<'userEvaluations'>) =>
   request.get<never, Result<'userEvaluations'>>(`/users/${userId}/evaluations`, { params })
+export const getMyVerificationReview = (id: string) =>
+  request.get<never, Result<'myVerificationReview'>>(`/users/me/verification/${id}`)

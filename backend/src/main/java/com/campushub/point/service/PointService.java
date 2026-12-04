@@ -48,10 +48,12 @@ public interface PointService {
      * <p>发布方的扣减已在发布时记 {@code SPEND_PUBLISH}，故完成时只对接单方入账，不再二次扣减
      * 发布方（与 class_design.md「SPEND 已在发布时记，完成记 INCOME_COMPLETE」一致）。
      */
-    void creditOnComplete(Long receiverId, long amount, Long pickupId);
+    Long creditOnComplete(Long receiverId, long amount, Long pickupId);
 
     /**
      * 分页查询用户积分流水，可按流水类型筛选（{@code type} 为 null 查全部），按创建时间倒序。
      */
     PageResult<PointTransactionItem> queryTransactions(Long userId, PointTransactionType type, PageQuery pageQuery);
+
+    PointTransactionItem pointTransaction(Long userId, Long transactionId);
 }

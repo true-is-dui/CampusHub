@@ -28,3 +28,5 @@ export const getEvaluationEligibility = (pickupId: string) =>
   request.get<never, Result<'evaluationEligibility'>>(`/pickup-requests/${pickupId}/evaluation-eligibility`)
 export const getReceivedEvaluation = (pickupId: string) =>
   request.get<never, Result<'receivedEvaluation'>>(`/pickup-requests/${pickupId}/received-evaluation`)
+export const getReceivedEvaluationById = (id: string) =>
+  request.get<never, Result<'receivedEvaluationById'>>(`/users/me/received-evaluations/${id}`)

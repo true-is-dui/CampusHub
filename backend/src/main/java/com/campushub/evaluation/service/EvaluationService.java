@@ -55,4 +55,6 @@ public interface EvaluationService {
 
     /** 查询指定代取服务下的双方评价列表（仅服务参与者可见，含评价者身份与完整内容）。 */
     List<PickupEvaluationItem> queryPickupEvaluations(Long pickupId, Long currentUserId);
+
+    ReceivedEvaluationDetail receivedEvaluationById(Long userId, Long evaluationId);
 }

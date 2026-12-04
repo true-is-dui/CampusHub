@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.page.PageQuery;
 import com.campushub.common.page.PageResult;
+import com.campushub.common.enums.BusinessType;
 import com.campushub.file.enums.FileUsage;
 import com.campushub.file.service.FileStorageService;
 import com.campushub.notification.enums.NotificationType;
@@ -27,7 +28,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -52,6 +52,10 @@ class VerificationReviewServiceImplTest {
         MockMultipartFile file = new MockMultipartFile("verificationImage", "card.jpg", "image/jpeg", new byte[]{1});
         when(fileStorageService.uploadImage(eq(file), eq(7L), eq(FileUsage.VERIFICATION_MATERIAL))).thenReturn(88L);
 
+        when(reviewMapper.insert(any(VerificationReview.class))).thenAnswer(call -> {
+            call.<VerificationReview>getArgument(0).setId(41L);
+            return 1;
+        });
         VerificationSubmitResponse response = service.submitVerification(7L, "20260001", "张三", file);
 
         assertThat(response.getAuthStatus()).isEqualTo(AuthStatus.REVIEWING);
@@ -63,9 +67,8 @@ class VerificationReviewServiceImplTest {
         assertThat(review.getSubmittedStudentId()).isEqualTo("20260001");
         assertThat(review.getStatus()).isEqualTo(ReviewStatus.PENDING);
         verify(userService).markVerificationSubmitted(7L);
-        // 提交后通知申请人「已受理」（VERIFICATION，无业务关联）。
         verify(notificationService).createNotice(eq(7L), eq(NotificationType.VERIFICATION),
-                any(), any(), isNull(), isNull());
+                any(), any(), eq(BusinessType.VERIFICATION_REVIEW), eq(41L));
     }
 
     @Test
@@ -96,7 +99,7 @@ class VerificationReviewServiceImplTest {
         // 认证通过赠送初始积分。
         verify(pointService).grantInitialPoints(7L);
         verify(notificationService).createNotice(eq(7L), eq(NotificationType.VERIFICATION),
-                any(), any(), any(), any());
+                any(), any(), eq(BusinessType.VERIFICATION_REVIEW), eq(1L));
     }
 
     @Test
@@ -118,7 +121,7 @@ class VerificationReviewServiceImplTest {
         // 驳回不赠送积分。
         verify(pointService, never()).grantInitialPoints(any());
         verify(notificationService).createNotice(eq(7L), eq(NotificationType.VERIFICATION),
-                any(), any(), any(), any());
+                any(), any(), eq(BusinessType.VERIFICATION_REVIEW), eq(1L));
     }
 
     @Test

@@ -16,7 +16,7 @@ import lombok.Getter;
  *
  * <p>不直接暴露实体：实体用 {@code Boolean read}，本 VO 按契约输出
  * {@code readStatus}（UNREAD/READ）。{@code businessType} 按契约用 {@link BusinessType}
- * 枚举（当前 MVP 唯一值 PICKUP_REQUEST），{@code businessId} 可为 null（无业务关联时）。
+ * 枚举，{@code businessId} 可为 null（无业务关联时）。
  */
 @Getter
 @Builder
@@ -29,7 +29,7 @@ public class NotificationItem {
     private final NotificationType type;
     private final String title;
     private final String content;
-    /** 关联业务类型，当前 MVP 唯一值 PICKUP_REQUEST；无关联时为 null。 */
+    /** 关联记录类型；无关联时为 null。 */
     @Schema(nullable = true)
     private final BusinessType businessType;
     /** 关联业务主键（如 pickupId），无业务关联时为 null。 */

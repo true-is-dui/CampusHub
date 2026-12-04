@@ -37,6 +37,15 @@ public class PointServiceImpl implements PointService {
     private final PointTransactionMapper pointTransactionMapper;
 
     @Override
+    public PointTransactionItem pointTransaction(Long userId, Long transactionId) {
+        var record = pointTransactionMapper.selectById(transactionId);
+        if (record == null || !userId.equals(record.getUserId())) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
+        return PointTransactionItem.from(record);
+    }
+
+    @Override
     @Transactional
     public void openAccount(Long userId) {
         accountMapper.create(userId);
@@ -89,8 +98,8 @@ public class PointServiceImpl implements PointService {
 
     @Override
     @Transactional
-    public void creditOnComplete(Long receiverId, long amount, Long pickupId) {
-        postChange(receiverId, PointTransactionType.INCOME_COMPLETE, amount, pickupId);
+    public Long creditOnComplete(Long receiverId, long amount, Long pickupId) {
+        return postChange(receiverId, PointTransactionType.INCOME_COMPLETE, amount, pickupId);
     }
 
     @Override
@@ -104,9 +113,9 @@ public class PointServiceImpl implements PointService {
         return PageResult.of(page, list);
     }
 
-    private void postChange(Long userId, PointTransactionType type, long amount, Long pickupId) {
+    private Long postChange(Long userId, PointTransactionType type, long amount, Long pickupId) {
         long balanceAfter = changeBalance(userId, amount);
-        writeTransaction(userId, type, amount, balanceAfter, pickupId, null);
+        return writeTransaction(userId, type, amount, balanceAfter, pickupId, null);
     }
 
     private long changeBalance(Long userId, long amount) {
@@ -118,7 +127,7 @@ public class PointServiceImpl implements PointService {
         return balanceAfter;
     }
 
-    private void writeTransaction(Long userId, PointTransactionType type, long amount, long balanceAfter,
+    private Long writeTransaction(Long userId, PointTransactionType type, long amount, long balanceAfter,
                                   Long pickupId, LocalDateTime occurredAt) {
         PointTransaction tx = new PointTransaction();
         tx.setUserId(userId);
@@ -128,5 +137,6 @@ public class PointServiceImpl implements PointService {
         tx.setRelatedPickupId(pickupId);
         tx.setCreatedAt(occurredAt);
         pointTransactionMapper.insert(tx);
+        return tx.getId();
     }
 }

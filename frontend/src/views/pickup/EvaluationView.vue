@@ -77,7 +77,7 @@ import type { Schema, ParticipantRole } from '@/api/types'
 
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getEvaluationEligibility, getReceivedEvaluation } from '@/api/pickup'
+import { getEvaluationEligibility, getReceivedEvaluation, getReceivedEvaluationById } from '@/api/pickup'
 import { getUserAvatar } from '@/api/user'
 import PickupEvaluationForm from './components/PickupEvaluationForm.vue'
 import RatingTag from '@/components/RatingTag.vue'
@@ -89,14 +89,14 @@ const eligibility = ref<Schema<'EvaluationEligibility'> | null>(null)
 const receivedEvaluation = ref<Schema<'ReceivedEvaluationDetail'> | null>(null)
 const { url: avatarUrl, load: loadAvatarImage, clear: clearAvatar } = useObjectUrl()
 
-const receivedMode = computed(() => route.query.mode === 'received')
+const receivedMode = computed(() => !!route.params.evaluationId || route.query.mode === 'received')
 const pageTitle = computed(() => receivedMode.value ? '收到的评价' : '评价')
 
 
 const formatTime = (value: string | null | undefined) => formatDateTime(value, { seconds: true })
 
 function goPickupDetail() {
-  router.push(`/pickup/${route.params.pickupId}`)
+  router.push(`/pickup/${receivedEvaluation.value?.pickupId ?? route.params.pickupId}`)
 }
 
 function roleLabel(role: ParticipantRole) {
@@ -134,7 +134,9 @@ async function loadAvatar(userId: string | undefined) {
 async function loadReceivedEvaluation() {
   loading.value = true
   try {
-    const res = await getReceivedEvaluation((route.params.pickupId as string))
+    const res = route.params.evaluationId
+      ? await getReceivedEvaluationById(route.params.evaluationId as string)
+      : await getReceivedEvaluation(route.params.pickupId as string)
     receivedEvaluation.value = res
     await loadAvatar(res?.reviewer?.userId)
   } catch {

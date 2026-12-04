@@ -63,6 +63,15 @@ public class EvaluationServiceImpl implements EvaluationService {
     // ---------------- 评价资格 ----------------
 
     @Override
+    public ReceivedEvaluationDetail receivedEvaluationById(Long userId, Long evaluationId) {
+        var record = evaluationMapper.selectById(evaluationId);
+        if (record == null || !userId.equals(record.getRevieweeId())) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
+        return ReceivedEvaluationDetail.from(record, loadUserSummary(record.getReviewerId()));
+    }
+
+    @Override
     public EvaluationEligibility queryEvaluationEligibility(Long pickupId, Long currentUserId) {
         PickupEvaluationContext ctx = pickupService.queryPickupEvaluationContext(pickupId);
 
@@ -130,7 +139,7 @@ public class EvaluationServiceImpl implements EvaluationService {
 
         notificationService.createNotice(revieweeId, NotificationType.EVALUATION,
                 "收到一条新评价", "您在一次代取服务中收到了新的评价。",
-                BusinessType.PICKUP_REQUEST, pickupId);
+                BusinessType.EVALUATION, evaluation.getId());
 
         return EvaluationSubmitResult.builder().evaluationId(evaluation.getId()).build();
     }

@@ -11,13 +11,17 @@ import com.campushub.point.enums.PointTransactionType;
 import com.campushub.point.service.PointService;
 import com.campushub.security.CurrentUserContext;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -68,6 +72,18 @@ public class PointController {
             HttpServletRequest httpRequest) {
         return ApiResponse.ok(
                 pointService.queryTransactions(me.getCurrentUserId(), type, pageQuery),
+                RequestIdFilter.requestId(httpRequest));
+    }
+
+    @GetMapping("/point-transactions/{transactionId}")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "查询本人指定积分流水")
+    public ApiResponse<PointTransactionItem> pointTransaction(
+            @AuthenticationPrincipal CurrentUserContext me,
+            @PathVariable @Positive
+            @Parameter(schema = @Schema(type = "string", pattern = "^[1-9][0-9]*$")) Long transactionId,
+            HttpServletRequest httpRequest) {
+        return ApiResponse.ok(pointService.pointTransaction(me.getCurrentUserId(), transactionId),
                 RequestIdFilter.requestId(httpRequest));
     }
 }

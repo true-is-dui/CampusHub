@@ -25,6 +25,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'notifications', redirect: '/hall', meta: { auth: true } },
       { path: 'user/:id', component: () => import('../views/user/UserPublicProfile.vue') },
 
+      { path: 'received-evaluations/:evaluationId', component: () => import('../views/pickup/EvaluationView.vue'), meta: { auth: true } },
       { path: 'evaluation/:pickupId', component: () => import('../views/pickup/EvaluationView.vue'), meta: { auth: true } },
 
       { path: 'admin/verification', component: () => import('../views/admin/VerificationReview.vue'), meta: { auth: true, admin: true } },

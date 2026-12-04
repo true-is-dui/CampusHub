@@ -14,16 +14,19 @@ import lombok.Getter;
 /**
  * 当前用户收到的某次代取服务评价详情。
  *
- * <p>用于站内评价通知落地页：只允许被评价人本人按 pickupId 查询，因此可以展示评价者摘要和完整内容。
+ * <p>只允许被评价人本人查询，因此可以展示评价者摘要和完整内容。
  */
 @Getter
 @Builder
-@Schema(requiredProperties = {"evaluationId", "reviewer", "revieweeRoleInBusiness", "ratingLevel", "content", "createdAt"})
+@Schema(requiredProperties = {"evaluationId", "pickupId", "reviewer", "revieweeRoleInBusiness", "ratingLevel", "content", "createdAt"})
 public class ReceivedEvaluationDetail {
 
     @Schema(type = "string", pattern = "^[1-9][0-9]*$")
     @JsonSerialize(using = ToStringSerializer.class)
     private final Long evaluationId;
+    @Schema(type = "string", pattern = "^[1-9][0-9]*$")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private final Long pickupId;
     private final UserSummary reviewer;
     private final PickupParticipantRole revieweeRoleInBusiness;
     private final RatingLevel ratingLevel;
@@ -35,6 +38,7 @@ public class ReceivedEvaluationDetail {
     public static ReceivedEvaluationDetail from(Evaluation evaluation, UserSummary reviewer) {
         return ReceivedEvaluationDetail.builder()
                 .evaluationId(evaluation.getId())
+                .pickupId(evaluation.getPickupId())
                 .reviewer(reviewer)
                 .revieweeRoleInBusiness(evaluation.getRevieweeRole())
                 .ratingLevel(evaluation.getRatingLevel())

@@ -1,26 +1,30 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { shallowMount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { ElPagination } from 'element-plus'
+import ElementPlus, { ElPagination } from 'element-plus'
+import NotificationRecordDialog from '../src/views/notification/NotificationRecordDialog.vue'
 import NotificationList from '../src/views/notification/NotificationList.vue'
 import Layout from '../src/views/Layout.vue'
 import { useNotificationStore } from '../src/store/notification'
 import { useUserStore } from '../src/store/user'
+import { getPointTransaction } from '../src/api/points'
+import { getMyVerificationReview } from '../src/api/user'
 import { getNotifications, getUnreadCount } from '../src/api/notification'
 import { subscribeNotifications } from '../src/api/notification-stream'
 import type { Schema, Result } from '../src/api/types'
 import { page } from './fixtures'
 
+const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: navigate }),
   useRoute: () => ({ path: '/hall', fullPath: '/hall', query: {} })
 }))
 vi.mock('../src/views/auth/AuthDialog.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('../src/api/notification', () => ({ getNotifications: vi.fn(), getUnreadCount: vi.fn(), markRead: vi.fn() }))
 vi.mock('../src/api/notification-stream', () => ({ subscribeNotifications: vi.fn() }))
 vi.mock('../src/api/auth', () => ({ logout: vi.fn() }))
-vi.mock('../src/api/user', () => ({ getMe: vi.fn(), getUserAvatar: vi.fn() }))
-vi.mock('../src/api/points', () => ({ getPointBalance: vi.fn(), getPointTransactions: vi.fn(), checkIn: vi.fn() }))
+vi.mock('../src/api/user', () => ({ getMe: vi.fn(), getUserAvatar: vi.fn(), getMyVerificationReview: vi.fn() }))
+vi.mock('../src/api/points', () => ({ getPointBalance: vi.fn(), getPointTransactions: vi.fn(), getPointTransaction: vi.fn(), checkIn: vi.fn() }))
 let wrapper: VueWrapper
 let layout: VueWrapper | undefined
 let handlers: Parameters<typeof subscribeNotifications>[0]
@@ -125,4 +129,64 @@ it('shows a stopped connection distinctly from a reconnecting connection', async
   feed.status = 'connecting'
   await flushPromises()
   expect(wrapper.text()).toContain('正在连接')
+})
+
+it('opens the exact record named by each notification and leaves welcome messages in the inbox', async () => {
+  const items: Schema<'NotificationItem'>[] = [
+    notice('1'),
+    { ...notice('2'), type: 'PAYMENT', businessType: 'POINT_TRANSACTION', businessId: '42' },
+    { ...notice('3'), type: 'VERIFICATION', businessType: 'VERIFICATION_REVIEW', businessId: '29' },
+    { ...notice('4'), type: 'EVALUATION', businessType: 'EVALUATION', businessId: '71' },
+    { ...notice('5'), type: 'PICKUP', businessType: 'PICKUP_REQUEST', businessId: '84' }
+  ]
+  vi.mocked(getNotifications).mockResolvedValue(page(items))
+  mountList()
+  await flushPromises()
+  const rows = wrapper.findAll('.notification-item')
+  await rows[0]!.trigger('click')
+  expect(navigate).not.toHaveBeenCalled()
+  expect(wrapper.findComponent(NotificationRecordDialog).exists()).toBe(false)
+  await rows[1]!.trigger('click')
+  expect(wrapper.getComponent(NotificationRecordDialog).props()).toMatchObject({ type: 'POINT_TRANSACTION', id: '42' })
+  await rows[2]!.trigger('click')
+  expect(wrapper.getComponent(NotificationRecordDialog).props()).toMatchObject({ type: 'VERIFICATION_REVIEW', id: '29' })
+  await rows[3]!.trigger('click')
+  expect(navigate).toHaveBeenCalledWith('/received-evaluations/71')
+  await rows[4]!.trigger('click')
+  expect(navigate).toHaveBeenCalledWith('/pickup/84')
+})
+
+function mountDetail(type: 'POINT_TRANSACTION' | 'VERIFICATION_REVIEW', id: string) {
+  wrapper = shallowMount(NotificationRecordDialog, {
+    props: { type, id },
+    global: {
+      plugins: [ElementPlus], renderStubDefaultSlot: true,
+      stubs: { ElLink: { template: '<button><slot /></button>' } }
+    }
+  })
+}
+
+it('reads the selected income by ID and links to its own pickup', async () => {
+  vi.mocked(getPointTransaction).mockResolvedValue({
+    transactionId: '42', type: 'INCOME_COMPLETE', amount: 15, balanceAfter: 115,
+    relatedPickupId: '84', createdAt: '2026-12-03T18:00:00'
+  })
+  mountDetail('POINT_TRANSACTION', '42')
+  await flushPromises()
+  expect(getPointTransaction).toHaveBeenCalledWith('42')
+  expect(wrapper.text()).toContain('+15')
+  await wrapper.get('button').trigger('click')
+  expect(wrapper.emitted('pickup')).toEqual([['84']])
+})
+
+it('shows the selected review, including its rejection reason', async () => {
+  vi.mocked(getMyVerificationReview).mockResolvedValue({
+    reviewId: '29', realName: '王明', studentIdMasked: '20****03', status: 'REJECTED',
+    rejectReason: '资料模糊', createdAt: '2026-12-02T18:00:00', reviewedAt: '2026-12-03T18:00:00'
+  })
+  mountDetail('VERIFICATION_REVIEW', '29')
+  await flushPromises()
+  expect(getMyVerificationReview).toHaveBeenCalledWith('29')
+  expect(wrapper.text()).toContain('20****03')
+  expect(wrapper.text()).toContain('资料模糊')
 })

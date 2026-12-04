@@ -1,6 +1,7 @@
 package com.campushub.verification.service.impl;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.campushub.common.enums.BusinessType;
 import com.campushub.common.enums.ErrorCode;
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.error.FieldValidationException;
@@ -17,6 +18,7 @@ import com.campushub.user.dto.UserBrief;
 import com.campushub.user.enums.AuthStatus;
 import com.campushub.user.service.UserService;
 import com.campushub.verification.dto.AdminHandleRequest;
+import com.campushub.verification.dto.MyVerificationReview;
 import com.campushub.verification.dto.VerificationReviewSummary;
 import com.campushub.verification.dto.VerificationSubmitResponse;
 import com.campushub.verification.entity.VerificationReview;
@@ -50,6 +52,15 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
     private final PointService pointService;
 
     @Override
+    public MyVerificationReview myVerificationReview(Long userId, Long reviewId) {
+        var record = verificationReviewMapper.selectById(reviewId);
+        if (record == null || !userId.equals(record.getUserId())) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
+        return MyVerificationReview.from(record);
+    }
+
+    @Override
     @Transactional
     public VerificationSubmitResponse submitVerification(Long userId, String studentId, String realName,
                                                          MultipartFile verificationImage) {
@@ -79,7 +90,7 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
         verificationReviewMapper.insert(review);
 
         notificationService.createNotice(userId, NotificationType.VERIFICATION,
-                "实名认证已提交", "您的实名认证申请已提交，请等待管理员审核。", null, null);
+                "实名认证已提交", "您的实名认证申请已提交，请等待管理员审核。", BusinessType.VERIFICATION_REVIEW, review.getId());
         return new VerificationSubmitResponse(AuthStatus.REVIEWING);
     }
 
@@ -122,7 +133,7 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
         pointService.grantInitialPoints(review.getUserId());
         notificationService.createNotice(review.getUserId(), NotificationType.VERIFICATION,
                 "实名认证已通过", "您的实名认证申请已通过审核，现在可以发布和接单代取服务。",
-                null, null);
+                BusinessType.VERIFICATION_REVIEW, review.getId());
     }
 
     private void reject(VerificationReview review, Long adminId, String reason) {
@@ -134,7 +145,7 @@ public class VerificationReviewServiceImpl implements VerificationReviewService 
         userService.markVerificationRejected(review.getUserId());
         notificationService.createNotice(review.getUserId(), NotificationType.VERIFICATION,
                 "实名认证未通过", "您的实名认证申请未通过审核，原因：" + reason + "。可修改后重新提交。",
-                null, null);
+                BusinessType.VERIFICATION_REVIEW, review.getId());
     }
 
     private void updatePendingReview(VerificationReview review) {

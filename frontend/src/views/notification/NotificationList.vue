@@ -38,6 +38,9 @@
       </div>
     </div>
 
+    <NotificationRecordDialog v-if="detail" :key="detail.id + detail.type" :id="detail.id" :type="detail.type"
+                              @close="detail = null" @pickup="goPickup" />
+
     <div class="pagination-wrapper">
       <el-pagination
           v-model:current-page="pagination.page"
@@ -52,6 +55,7 @@
 </template>
 
 <script setup lang="ts">
+import NotificationRecordDialog from './NotificationRecordDialog.vue'
 import { Refresh } from '@element-plus/icons-vue'
 import { formatRelativeTime } from '@/utils/date'
 import type { Schema } from '@/api/types'
@@ -70,6 +74,7 @@ const connectionLabels = { connecting: ' · 正在连接', connected: '', discon
 const user = useUserStore()
 const notifications = ref<Schema<'NotificationItem'>[]>([])
 const total = ref(0)
+const detail = ref<{ id: string; type: 'POINT_TRANSACTION' | 'VERIFICATION_REVIEW' } | null>(null)
 let requestVersion = 0
 
 const pagination = reactive({
@@ -128,6 +133,7 @@ function refreshNotifications() {
 }
 
 async function handleRead(item: Schema<'NotificationItem'>) {
+  openRecord(item)
   if (item.readStatus === 'UNREAD') {
     try {
       await markRead(item.notificationId)
@@ -137,32 +143,38 @@ async function handleRead(item: Schema<'NotificationItem'>) {
       // ignore
     }
   }
+}
 
-  // 根据通知类型跳转到关联页面
-  if (item.type === 'EVALUATION' && item.businessId) {
-    emit('navigate')
-    router.push({ path: `/evaluation/${item.businessId}`, query: { mode: 'received' } })
-  } else if (item.type === 'VERIFICATION') {
-    emit('navigate')
-    router.push('/profile')
-  } else if (item.type === 'PAYMENT' && item.businessId) {
-    emit('navigate')
-    router.push('/points')
-  } else if (item.businessType === 'PICKUP_REQUEST' && item.businessId) {
-    emit('navigate')
-    // 从代取通知进入详情时，把导航栏高亮定位到「历史订单」。
-    // 只写入最小标记，不携带过滤/分页状态，避免影响历史订单页的动画与筛选恢复。
-    try {
-      sessionStorage.setItem('campushub:my-pickups:return-state', '{}')
-    } catch {
-      // Storage failure should not block navigation.
-    }
-    router.push(`/pickup/${item.businessId}`)
+function goPickup(id: string) {
+  emit('navigate')
+  try {
+    sessionStorage.setItem('campushub:my-pickups:return-state', '{}')
+  } catch {
+    // 导航不依赖本地存储。
+  }
+  void router.push(`/pickup/${id}`)
+}
+
+function openRecord(item: Schema<'NotificationItem'>) {
+  if (!item.businessId) return
+  switch (item.businessType) {
+    case 'PICKUP_REQUEST':
+      goPickup(item.businessId)
+      break
+    case 'EVALUATION':
+      emit('navigate')
+      void router.push(`/received-evaluations/${item.businessId}`)
+      break
+    case 'VERIFICATION_REVIEW':
+    case 'POINT_TRANSACTION':
+      detail.value = { id: item.businessId, type: item.businessType }
+      break
   }
 }
 
 watch(() => user.sessionVersion, () => {
   requestVersion++
+  detail.value = null
   notifications.value = []
   total.value = 0
   pagination.page = 1

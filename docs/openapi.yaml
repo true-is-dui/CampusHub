@@ -4295,6 +4295,143 @@ paths:
       summary: 查询积分流水
       tags:
       - 积分
+  /users/me/point-transactions/{transactionId}:
+    get:
+      operationId: pointTransaction
+      parameters:
+      - in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponsePointTransactionItem"
+          description: OK
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Bad Request
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unauthorized
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Forbidden
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Not Found
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Conflict
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+      security:
+      - bearerAuth: []
+      summary: 查询本人指定积分流水
+      tags:
+      - 积分
   /users/me/profile:
     put:
       operationId: updateProfile
@@ -4430,6 +4567,143 @@ paths:
       summary: 编辑个人资料
       tags:
       - 用户
+  /users/me/received-evaluations/{evaluationId}:
+    get:
+      operationId: receivedEvaluationById
+      parameters:
+      - in: path
+        name: evaluationId
+        required: true
+        schema:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseReceivedEvaluationDetail"
+          description: OK
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Bad Request
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unauthorized
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Forbidden
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Not Found
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Conflict
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+      security:
+      - bearerAuth: []
+      summary: 查询本人收到的指定评价
+      tags:
+      - 评价
   /users/me/verification:
     post:
       operationId: submitVerification
@@ -4582,6 +4856,143 @@ paths:
       security:
       - bearerAuth: []
       summary: 提交实名认证
+      tags:
+      - 实名认证
+  /users/me/verification/{reviewId}:
+    get:
+      operationId: myVerificationReview
+      parameters:
+      - in: path
+        name: reviewId
+        required: true
+        schema:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseMyVerificationReview"
+          description: OK
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Bad Request
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unauthorized
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Forbidden
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Not Found
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Method Not Allowed
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Conflict
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Payload Too Large
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Unsupported Media Type
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Internal Server Error
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Service Unavailable
+          headers:
+            X-Request-Id:
+              description: 服务端生成的请求编号，与 JSON 响应中的 requestId 一致
+              schema:
+                format: uuid
+      security:
+      - bearerAuth: []
+      summary: 查询本人指定实名申请
       tags:
       - 实名认证
   /users/{userId}/avatar:
@@ -5279,6 +5690,24 @@ components:
       - data
       - message
       - requestId
+    ApiResponseMyVerificationReview:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        data:
+          $ref: "#/components/schemas/MyVerificationReview"
+        message:
+          type: string
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
     ApiResponsePageResultEvaluationHistorySummary:
       type: object
       properties:
@@ -5468,6 +5897,24 @@ components:
           - SUCCESS
         data:
           $ref: "#/components/schemas/PointBalanceResponse"
+        message:
+          type: string
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    ApiResponsePointTransactionItem:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        data:
+          $ref: "#/components/schemas/PointTransactionItem"
         message:
           type: string
         requestId:
@@ -5784,6 +6231,42 @@ components:
       required:
       - expiresIn
       - token
+    MyVerificationReview:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: local-date-time
+        realName:
+          type: string
+        rejectReason:
+          type:
+          - string
+          - "null"
+        reviewId:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        reviewedAt:
+          type:
+          - string
+          - "null"
+          format: local-date-time
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+        studentIdMasked:
+          type: string
+      required:
+      - createdAt
+      - realName
+      - rejectReason
+      - reviewId
+      - reviewedAt
+      - status
+      - studentIdMasked
     NotificationItem:
       type: object
       properties:
@@ -5798,6 +6281,9 @@ components:
           - "null"
           enum:
           - PICKUP_REQUEST
+          - EVALUATION
+          - POINT_TRANSACTION
+          - VERIFICATION_REVIEW
           - null
         content:
           type: string
@@ -6381,6 +6867,9 @@ components:
         evaluationId:
           type: string
           pattern: "^[1-9][0-9]*$"
+        pickupId:
+          type: string
+          pattern: "^[1-9][0-9]*$"
         ratingLevel:
           type: string
           enum:
@@ -6398,6 +6887,7 @@ components:
       - content
       - createdAt
       - evaluationId
+      - pickupId
       - ratingLevel
       - revieweeRoleInBusiness
       - reviewer

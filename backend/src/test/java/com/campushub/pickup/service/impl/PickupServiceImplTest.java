@@ -1,5 +1,6 @@
 package com.campushub.pickup.service.impl;
 
+import com.campushub.common.enums.BusinessType;
 import com.campushub.common.enums.ErrorCode;
 import com.campushub.common.error.BusinessException;
 import com.campushub.file.enums.FileUsage;
@@ -207,6 +208,7 @@ class PickupServiceImplTest {
 
     @Test
     void confirmComplete_paid_transfersPointsToAcceptor() {
+        when(pointService.creditOnComplete(2L, 10L, 10L)).thenReturn(71L);
         PickupRequest p = waitingAccept(10L, 1L);
         p.setStatus(PickupStatus.IN_PROGRESS);
         p.setAcceptorId(2L);
@@ -222,7 +224,7 @@ class PickupServiceImplTest {
         verify(pointService).creditOnComplete(eq(2L), eq(10L), eq(10L));
         // 有报酬完成：接单方收到独立的入账通知（PAYMENT）+ 确认完成通知（PICKUP）。
         verify(notificationService).createNotice(eq(2L), eq(NotificationType.PAYMENT),
-                anyString(), anyString(), any(), eq(10L));
+                anyString(), anyString(), eq(BusinessType.POINT_TRANSACTION), eq(71L));
         verify(notificationService).createNotice(eq(2L), eq(NotificationType.PICKUP),
                 anyString(), anyString(), any(), eq(10L));
     }

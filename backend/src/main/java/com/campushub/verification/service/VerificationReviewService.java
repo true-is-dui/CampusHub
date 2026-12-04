@@ -4,6 +4,7 @@ import com.campushub.common.page.PageQuery;
 import com.campushub.common.page.PageResult;
 import com.campushub.file.dto.StoredFileContent;
 import com.campushub.verification.dto.AdminHandleRequest;
+import com.campushub.verification.dto.MyVerificationReview;
 import com.campushub.verification.dto.VerificationReviewSummary;
 import com.campushub.verification.dto.VerificationSubmitResponse;
 import com.campushub.verification.enums.ReviewStatus;
@@ -38,5 +39,7 @@ public interface VerificationReviewService {
 
     /** 管理员读取认证材料图片。 */
     StoredFileContent loadReviewImage(Long reviewId);
+
+    MyVerificationReview myVerificationReview(Long userId, Long reviewId);
 }
 

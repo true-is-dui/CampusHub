@@ -469,6 +469,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/me/point-transactions/{transactionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询本人指定积分流水 */
+        get: operations["pointTransaction"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/me/profile": {
         parameters: {
             query?: never;
@@ -479,6 +496,23 @@ export interface paths {
         get?: never;
         /** 编辑个人资料 */
         put: operations["updateProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/received-evaluations/{evaluationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询本人收到的指定评价 */
+        get: operations["receivedEvaluationById"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -497,6 +531,23 @@ export interface paths {
         put?: never;
         /** 提交实名认证 */
         post: operations["submitVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/verification/{reviewId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询本人指定实名申请 */
+        get: operations["myVerificationReview"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -623,6 +674,13 @@ export interface components {
             message: string;
             requestId: string;
         };
+        ApiResponseMyVerificationReview: {
+            /** @enum {string} */
+            code: "SUCCESS";
+            data: components["schemas"]["MyVerificationReview"];
+            message: string;
+            requestId: string;
+        };
         ApiResponsePageResultEvaluationHistorySummary: {
             /** @enum {string} */
             code: "SUCCESS";
@@ -697,6 +755,13 @@ export interface components {
             /** @enum {string} */
             code: "SUCCESS";
             data: components["schemas"]["PointBalanceResponse"];
+            message: string;
+            requestId: string;
+        };
+        ApiResponsePointTransactionItem: {
+            /** @enum {string} */
+            code: "SUCCESS";
+            data: components["schemas"]["PointTransactionItem"];
             message: string;
             requestId: string;
         };
@@ -814,10 +879,22 @@ export interface components {
             expiresIn: number;
             token: string;
         };
+        MyVerificationReview: {
+            /** Format: local-date-time */
+            createdAt: string;
+            realName: string;
+            rejectReason: string | null;
+            reviewId: string;
+            /** Format: local-date-time */
+            reviewedAt: string | null;
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "REJECTED";
+            studentIdMasked: string;
+        };
         NotificationItem: {
             businessId: string | null;
             /** @enum {string|null} */
-            businessType: "PICKUP_REQUEST" | null;
+            businessType: "PICKUP_REQUEST" | "EVALUATION" | "POINT_TRANSACTION" | "VERIFICATION_REVIEW" | null;
             content: string;
             /**
              * Format: local-date-time
@@ -1067,6 +1144,7 @@ export interface components {
              */
             createdAt: string;
             evaluationId: string;
+            pickupId: string;
             /** @enum {string} */
             ratingLevel: "GOOD" | "NEUTRAL" | "BAD";
             /** @enum {string} */
@@ -5248,6 +5326,140 @@ export interface operations {
             };
         };
     };
+    pointTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transactionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponsePointTransactionItem"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Method Not Allowed */
+            405: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     updateProfile: {
         parameters: {
             query?: never;
@@ -5270,6 +5482,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseVoid"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Method Not Allowed */
+            405: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    receivedEvaluationById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evaluationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseReceivedEvaluationDetail"];
                 };
             };
             /** @description Bad Request */
@@ -5411,6 +5757,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseVerificationSubmitResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Method Not Allowed */
+            405: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    myVerificationReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description 服务端生成的请求编号，与 JSON 响应中的 requestId 一致 */
+                    "X-Request-Id"?: unknown;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponseMyVerificationReview"];
                 };
             };
             /** @description Bad Request */

@@ -1,5 +1,7 @@
 package com.campushub.integration;
 
+import com.campushub.common.enums.BusinessType;
+import com.campushub.user.StudentIdMasker;
 import com.campushub.common.enums.ErrorCode;
 import com.campushub.common.error.BusinessException;
 import com.campushub.common.page.PageQuery;
@@ -75,6 +77,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
@@ -326,6 +329,30 @@ class BusinessFlowIntegrationTest {
         assertThat(noticePage.getTotal()).isEqualTo(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ?", acceptor));
         for (var notice : noticePage.getList()) {
             assertThat(count("SELECT receiver_id FROM notifications WHERE id = ?", notice.getNotificationId())).isEqualTo(acceptor);
+        }
+        long incomeId = points.queryTransactions(acceptor, PointTransactionType.INCOME_COMPLETE, new PageQuery())
+                .getList().get(0).getTransactionId();
+        long evaluationId = evaluations.queryReceivedEvaluation(pickup, acceptor).getEvaluationId();
+        long verificationId = reviewId(acceptor);
+        assertThat(noticePage.getList()).extracting("businessType", "businessId")
+                .containsExactlyInAnyOrder(tuple(null, null), tuple(BusinessType.VERIFICATION_REVIEW, verificationId),
+                        tuple(BusinessType.VERIFICATION_REVIEW, verificationId), tuple(BusinessType.POINT_TRANSACTION, incomeId),
+                        tuple(BusinessType.PICKUP_REQUEST, pickup), tuple(BusinessType.EVALUATION, evaluationId));
+
+        String incomePath = "/users/me/point-transactions/" + incomeId;
+        String reviewPath = "/users/me/verification/" + verificationId;
+        String evaluationPath = "/users/me/received-evaluations/" + evaluationId;
+        mvc.perform(get(incomePath).header("Authorization", "Bearer " + acceptorToken)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.relatedPickupId").value(Long.toString(pickup)));
+        mvc.perform(get(reviewPath).header("Authorization", "Bearer " + acceptorToken)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.reviewId").value(Long.toString(verificationId)))
+                .andExpect(jsonPath("$.data.studentIdMasked").value(StudentIdMasker.mask(studentId(acceptor))));
+        mvc.perform(get(evaluationPath).header("Authorization", "Bearer " + acceptorToken)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.pickupId").value(Long.toString(pickup)))
+                .andExpect(jsonPath("$.data.content").value("交付及时"));
+        for (String path : List.of(incomePath, reviewPath, evaluationPath)) {
+            mvc.perform(get(path).header("Authorization", "Bearer " + publisherToken)).andExpect(status().isNotFound());
+            mvc.perform(get(path)).andExpect(status().isUnauthorized());
         }
         long unread = notices.countUnread(acceptor);
         notices.markRead(noticePage.getList().get(0).getNotificationId(), acceptor);

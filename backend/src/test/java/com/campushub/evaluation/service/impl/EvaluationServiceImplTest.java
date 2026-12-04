@@ -141,6 +141,10 @@ class EvaluationServiceImplTest {
         EvaluationCreateRequest req = new EvaluationCreateRequest();
         req.setRatingLevel(RatingLevel.GOOD);
         req.setContent("很快很靠谱");
+        when(evaluationMapper.insert(any(Evaluation.class))).thenAnswer(call -> {
+            call.<Evaluation>getArgument(0).setId(31L);
+            return 1;
+        });
 
         EvaluationSubmitResult result = evaluationService.submitEvaluation(5L, 7L, req);
 
@@ -155,7 +159,7 @@ class EvaluationServiceImplTest {
         assertThat(saved.getRatingLevel()).isEqualTo(RatingLevel.GOOD);
         // 通知被评价人(8L)，类型 EVALUATION。
         verify(notificationService).createNotice(eq(8L), eq(NotificationType.EVALUATION),
-                any(), any(), eq(BusinessType.PICKUP_REQUEST), eq(5L));
+                any(), any(), eq(BusinessType.EVALUATION), eq(31L));
         assertThat(result).isNotNull();
     }
 
