@@ -8,7 +8,6 @@ backend:
   - 'backend/.dockerignore'
   - 'docs/openapi.yaml'
   - 'deploy/**/mysql/init/**'
-  - 'deploy/migrations/**'
   - 'deploy/redis/**'
 
 frontend:
