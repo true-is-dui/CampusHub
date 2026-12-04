@@ -3,6 +3,7 @@ package com.campushub.integration;
 import com.campushub.common.error.LoginRateLimitException;
 import com.campushub.notification.service.NotificationService;
 import com.campushub.pickup.service.PickupService;
+import com.campushub.point.service.PointService;
 import com.campushub.security.SessionCookie;
 import com.campushub.user.entity.User;
 import com.campushub.user.enums.AuthStatus;
@@ -71,6 +72,7 @@ class LoginRateLimitIntegrationTest {
     @MockitoBean NotificationService notices;
     @MockitoBean com.campushub.notification.stream.NotificationStreams streams;
     @MockitoBean PickupService pickups;
+    @MockitoBean PointService points;
     private Cookie csrf;
 
     @BeforeEach

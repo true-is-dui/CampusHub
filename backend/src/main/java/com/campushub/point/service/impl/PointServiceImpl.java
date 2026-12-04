@@ -1,34 +1,26 @@
 package com.campushub.point.service.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.campushub.common.enums.ErrorCode;
+import com.campushub.common.error.BusinessException;
 import com.campushub.common.page.PageQuery;
 import com.campushub.common.page.PageResult;
 import com.campushub.point.dto.CheckInResult;
 import com.campushub.point.dto.PointTransactionItem;
 import com.campushub.point.entity.PointTransaction;
 import com.campushub.point.enums.PointTransactionType;
+import com.campushub.point.mapper.PointAccountMapper;
+import com.campushub.point.mapper.PointCheckInMapper;
 import com.campushub.point.mapper.PointTransactionMapper;
 import com.campushub.point.service.PointService;
-import com.campushub.user.service.UserService;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * {@link PointService} 实现。
- *
- * <p>职责 = <b>积分业务编排 + 写流水</b>：判定业务规则（赠送/签到/发布扣减/取消退回/完成入账），
- * 调 {@link UserService#applyPointChange} 原子增减余额并拿到 balanceAfter，
- * 再写一条 {@code point_transactions} 流水。两步在同一事务内（本方法 {@code @Transactional}，
- * {@code applyPointChange} 经 REQUIRED 并入），保证「余额与流水」一致。
- *
- * <p><b>用户表读写收口 {@link UserService}（owner service）</b>：本类不注入 {@code UserMapper}，
- * 余额条件更新、签到去重、余额不足判定均在 {@code UserService.applyPointChange} 内。
- * 本类持有 {@link PointTransactionMapper}
- * （积分流水是本模块自有表）。
- */
 @Service
 @RequiredArgsConstructor
 public class PointServiceImpl implements PointService {
@@ -38,23 +30,36 @@ public class PointServiceImpl implements PointService {
     /** 每日签到赠送积分（当前 MVP）。 */
     private static final int CHECK_IN_POINTS = 5;
 
-    private final UserService userService;
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Shanghai");
+
+    private final PointAccountMapper accountMapper;
+    private final PointCheckInMapper checkInMapper;
     private final PointTransactionMapper pointTransactionMapper;
 
     @Override
     @Transactional
+    public void openAccount(Long userId) {
+        accountMapper.create(userId);
+    }
+
+    @Override
+    @Transactional
     public void grantInitialPoints(Long userId) {
-        long balanceAfter = userService.applyPointChange(userId, INITIAL_POINTS, null);
-        writeTransaction(userId, PointTransactionType.EARN_VERIFICATION, INITIAL_POINTS, balanceAfter, null);
+        postChange(userId, PointTransactionType.EARN_VERIFICATION, INITIAL_POINTS, null);
     }
 
     @Override
     @Transactional
     public CheckInResult checkIn(Long userId) {
-        // 传 today 即「签到变动」语义：余额 +5 与签到日期同笔落库，当日重复签到由 owner service
-        // 的「旧签到日期」条件拦截抛 409 ALREADY_CHECKED_IN_TODAY。
-        long balanceAfter = userService.applyPointChange(userId, CHECK_IN_POINTS, LocalDate.now());
-        writeTransaction(userId, PointTransactionType.EARN_CHECK_IN, CHECK_IN_POINTS, balanceAfter, null);
+        LocalDateTime checkedInAt = LocalDateTime.now(BUSINESS_ZONE).withNano(0);
+        // 先取得账户排他锁，再插入引用该账户的签到记录；重复签到时一同回滚。
+        long balanceAfter = changeBalance(userId, CHECK_IN_POINTS);
+        try {
+            checkInMapper.insert(userId, checkedInAt.toLocalDate());
+        } catch (DuplicateKeyException e) {
+            throw new BusinessException(ErrorCode.ALREADY_CHECKED_IN_TODAY);
+        }
+        writeTransaction(userId, PointTransactionType.EARN_CHECK_IN, CHECK_IN_POINTS, balanceAfter, null, checkedInAt);
         return CheckInResult.builder()
                 .earnedPoints(CHECK_IN_POINTS)
                 .pointBalance(balanceAfter)
@@ -63,30 +68,29 @@ public class PointServiceImpl implements PointService {
 
     @Override
     public long getBalance(Long userId) {
-        return userService.getPointBalance(userId);
+        Long balance = accountMapper.selectBalance(userId);
+        if (balance == null) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "积分账户不存在");
+        }
+        return balance;
     }
 
     @Override
     @Transactional
     public void spendForPublish(Long userId, long amount, Long pickupId) {
-        // 余额不足由 applyPointChange 抛 409 INSUFFICIENT_POINTS（不写流水）。
-        long balanceAfter = userService.applyPointChange(userId, -amount, null);
-        writeTransaction(userId, PointTransactionType.SPEND_PUBLISH, -amount, balanceAfter, pickupId);
+        postChange(userId, PointTransactionType.SPEND_PUBLISH, -amount, pickupId);
     }
 
     @Override
     @Transactional
     public void refundForCancel(Long userId, long amount, Long pickupId) {
-        long balanceAfter = userService.applyPointChange(userId, amount, null);
-        writeTransaction(userId, PointTransactionType.REFUND_CANCEL, amount, balanceAfter, pickupId);
+        postChange(userId, PointTransactionType.REFUND_CANCEL, amount, pickupId);
     }
 
     @Override
     @Transactional
     public void creditOnComplete(Long receiverId, long amount, Long pickupId) {
-        // 发布方扣减已在发布时记 SPEND_PUBLISH，完成时只对接单方入账。
-        long balanceAfter = userService.applyPointChange(receiverId, amount, null);
-        writeTransaction(receiverId, PointTransactionType.INCOME_COMPLETE, amount, balanceAfter, pickupId);
+        postChange(receiverId, PointTransactionType.INCOME_COMPLETE, amount, pickupId);
     }
 
     @Override
@@ -100,15 +104,29 @@ public class PointServiceImpl implements PointService {
         return PageResult.of(page, list);
     }
 
-    private void writeTransaction(Long userId, PointTransactionType type, long amount,
-                                  long balanceAfter, Long pickupId) {
+    private void postChange(Long userId, PointTransactionType type, long amount, Long pickupId) {
+        long balanceAfter = changeBalance(userId, amount);
+        writeTransaction(userId, type, amount, balanceAfter, pickupId, null);
+    }
+
+    private long changeBalance(Long userId, long amount) {
+        int affected = accountMapper.addToBalance(userId, amount);
+        long balanceAfter = getBalance(userId);
+        if (affected == 0) {
+            throw new BusinessException(ErrorCode.INSUFFICIENT_POINTS);
+        }
+        return balanceAfter;
+    }
+
+    private void writeTransaction(Long userId, PointTransactionType type, long amount, long balanceAfter,
+                                  Long pickupId, LocalDateTime occurredAt) {
         PointTransaction tx = new PointTransaction();
         tx.setUserId(userId);
         tx.setType(type);
         tx.setAmount(amount);
         tx.setBalanceAfter(balanceAfter);
         tx.setRelatedPickupId(pickupId);
-        // createdAt/updatedAt 由 TimeFieldFillHandler 自动填充。
+        tx.setCreatedAt(occurredAt);
         pointTransactionMapper.insert(tx);
     }
 }

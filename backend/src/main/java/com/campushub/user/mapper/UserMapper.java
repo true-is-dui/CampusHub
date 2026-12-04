@@ -3,7 +3,6 @@ package com.campushub.user.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.campushub.user.entity.User;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -49,8 +48,4 @@ public interface UserMapper extends BaseMapper<User> {
     User selectForUpdate(@Param("userId") Long userId);
 
     int submitVerification(@Param("userId") Long userId);
-
-    int updatePointBalance(@Param("userId") Long userId,
-                           @Param("delta") long delta,
-                           @Param("checkInDate") LocalDate checkInDate);
 }

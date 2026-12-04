@@ -33,6 +33,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 TRUNCATE TABLE notifications;
 TRUNCATE TABLE evaluations;
 TRUNCATE TABLE point_transactions;
+TRUNCATE TABLE point_check_ins;
+TRUNCATE TABLE point_accounts;
 TRUNCATE TABLE pickup_requests;
 TRUNCATE TABLE verification_reviews;
 TRUNCATE TABLE stored_files;
@@ -63,27 +65,24 @@ SELECT n FROM seq;
 -- ---------------------------------------------------------------------
 INSERT INTO users
   (id, username, password_hash, nickname, phone, student_id, real_name, college, contact, auth_status, role,
-   point_balance, last_check_in_date, created_at, updated_at)
+   created_at, updated_at)
 VALUES
   (1, 'admin',
       '$2a$10$vdgwQmli09Y1TCL.Uy/bIORIg0Y3bvZqShvhH2gW3OvSYwGdvpNme',
-      '平台管理员', NULL, NULL, NULL, NULL, NULL, 'APPROVED', 'ADMIN', 0, NULL, NOW(), NOW()),
+      '平台管理员', NULL, NULL, NULL, NULL, NULL, 'APPROVED', 'ADMIN', NOW(), NOW()),
   (2, 'alice',
       '$2a$10$SVacMEcEnqkXU9RancgTVOBdBHc5yQPXvo3MVQgH1Jw4JxYN7l/gO',
-      '测试-Alice', '13800000002', '200000001', '测试用户Alice', '计算机学院', 'wx: alice_test', 'APPROVED', 'USER',
-      100, NULL, NOW(), NOW()),
+      '测试-Alice', '13800000002', '200000001', '测试用户Alice', '计算机学院', 'wx: alice_test', 'APPROVED', 'USER', NOW(), NOW()),
   (3, 'bob',
       '$2a$10$SVacMEcEnqkXU9RancgTVOBdBHc5yQPXvo3MVQgH1Jw4JxYN7l/gO',
-      '测试-Bob', '13800000003', '200000002', '测试用户Bob', '软件学院', 'wx: bob_test', 'APPROVED', 'USER',
-      100, NULL, NOW(), NOW()),
+      '测试-Bob', '13800000003', '200000002', '测试用户Bob', '软件学院', 'wx: bob_test', 'APPROVED', 'USER', NOW(), NOW()),
   (4, 'carol',
       '$2a$10$SVacMEcEnqkXU9RancgTVOBdBHc5yQPXvo3MVQgH1Jw4JxYN7l/gO',
-      '测试-Carol', '13800000004', NULL, NULL, '电子学院', NULL, 'REVIEWING', 'USER',
-      0, NULL, NOW(), NOW());
+      '测试-Carol', '13800000004', NULL, NULL, '电子学院', NULL, 'REVIEWING', 'USER', NOW(), NOW());
 
 INSERT INTO users
   (id, username, password_hash, nickname, phone, student_id, real_name, college, contact, auth_status, role,
-   point_balance, last_check_in_date, created_at, updated_at)
+   created_at, updated_at)
 SELECT
   10 + n AS id,
   CONCAT('demo_user_', LPAD(n, 2, '0')) AS username,
@@ -107,16 +106,18 @@ SELECT
     ELSE 'REJECTED'
   END AS auth_status,
   'USER' AS role,
-  CASE WHEN n BETWEEN 1 AND 48 THEN 100 ELSE 0 END AS point_balance,
-  NULL AS last_check_in_date,
   DATE_SUB(NOW(), INTERVAL n DAY) AS created_at,
   DATE_SUB(NOW(), INTERVAL MOD(n, 7) DAY) AS updated_at
 FROM seed_numbers
 WHERE n <= 60;
 
+INSERT INTO point_accounts (user_id, balance)
+SELECT id, CASE WHEN role = 'USER' AND auth_status = 'APPROVED' THEN 100 ELSE 0 END
+FROM users;
+
 -- ---------------------------------------------------------------------
 -- 4. point_transactions 积分流水
---    已认证普通用户各一条认证赠送流水，与 users.point_balance 保持一致。
+--    已认证普通用户各一条认证赠送流水，与 point_accounts.balance 保持一致。
 -- ---------------------------------------------------------------------
 INSERT INTO point_transactions
   (id, user_id, type, amount, balance_after, related_pickup_id, created_at, updated_at)

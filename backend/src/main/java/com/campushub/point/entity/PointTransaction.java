@@ -18,7 +18,7 @@ import lombok.Data;
  * 故无第三方交易号、商户订单号等支付字段。
  *
  * <p>{@code relatedPickupId} 仅用于代取相关流水的溯源（非代取流水为空），不建立业务外键约束。
- * 用户当前余额存于 {@code users.point_balance}，由 {@code PointService} 在每次写流水时同一事务内同步。
+ * 用户当前余额存于 {@code point_accounts.balance}，由 {@code PointService} 在每次写流水时同一事务内同步。
  */
 @Data
 @TableName("point_transactions")

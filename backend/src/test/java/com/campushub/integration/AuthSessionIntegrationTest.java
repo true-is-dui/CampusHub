@@ -4,6 +4,7 @@ import com.campushub.common.enums.ErrorCode;
 import com.campushub.common.error.BusinessException;
 import com.campushub.notification.service.NotificationService;
 import com.campushub.pickup.service.PickupService;
+import com.campushub.point.service.PointService;
 import com.campushub.security.SessionCookie;
 import com.campushub.user.entity.User;
 import com.campushub.user.enums.AuthStatus;
@@ -72,6 +73,7 @@ class AuthSessionIntegrationTest {
     @MockitoBean NotificationService notices;
     @MockitoBean com.campushub.notification.stream.NotificationStreams streams;
     @MockitoBean PickupService pickups;
+    @MockitoBean PointService points;
     private Cookie csrf;
     private final List<String> keys = new ArrayList<>();
 

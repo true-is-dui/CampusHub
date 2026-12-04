@@ -84,7 +84,7 @@ class PickupServiceImplTest {
                 pickupService.publishPickup(1L, createRequest(0), image);
 
         assertThat(result.getStatus()).isEqualTo(PickupStatus.WAITING_ACCEPT);
-        verify(userService).lockCertifiedUser(1L);
+        verify(userService).ensureCertified(1L);
         verify(pointService, never()).spendForPublish(anyLong(), anyLong(), any());
         verify(pickupRequestMapper).insert(any(PickupRequest.class));
         // 发布成功通知发布方自己（PICKUP）。

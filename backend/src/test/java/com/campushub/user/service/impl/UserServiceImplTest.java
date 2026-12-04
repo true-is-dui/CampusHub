@@ -1,15 +1,14 @@
 package com.campushub.user.service.impl;
 
-import com.campushub.common.enums.ErrorCode;
 import com.campushub.common.error.BusinessException;
 import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
 import com.campushub.file.service.FileStorageService;
+import com.campushub.point.service.PointService;
 import com.campushub.user.entity.User;
 import com.campushub.user.enums.AuthStatus;
 import com.campushub.user.enums.UserRole;
 import com.campushub.user.mapper.UserMapper;
-import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -28,7 +27,7 @@ class UserServiceImplTest {
 
     private final UserMapper userMapper = mock(UserMapper.class);
     private final FileStorageService fileStorageService = mock(FileStorageService.class);
-    private final UserServiceImpl service = new UserServiceImpl(userMapper, fileStorageService);
+    private final UserServiceImpl service = new UserServiceImpl(userMapper, fileStorageService, mock(PointService.class));
 
     @ParameterizedTest
     @EnumSource(AuthStatus.class)
@@ -136,63 +135,6 @@ class UserServiceImplTest {
 
         verify(userMapper).updateIdentity(eq(7L), any(User.class));
         assertThat(user.getAuthStatus()).isEqualTo(AuthStatus.REJECTED);
-    }
-
-    // ---------------- 积分原语：getPointBalance / applyPointChange ----------------
-
-    @Test
-    void getPointBalance_returnsValue() {
-        User user = user(7L, AuthStatus.APPROVED);
-        user.setPointBalance(120L);
-        when(userMapper.selectById(any(Long.class))).thenReturn(user);
-
-        assertThat(service.getPointBalance(7L)).isEqualTo(120L);
-    }
-
-    @Test
-    void getPointBalance_nullAsZero() {
-        User user = user(7L, AuthStatus.APPROVED);
-        user.setPointBalance(null);
-        when(userMapper.selectById(any(Long.class))).thenReturn(user);
-
-        assertThat(service.getPointBalance(7L)).isEqualTo(0L);
-    }
-
-    @Test
-    void applyPointChange_returnsCurrentBalanceAfterAtomicUpdate() {
-        User updated = user(7L, AuthStatus.APPROVED);
-        updated.setPointBalance(50L);
-        when(userMapper.updatePointBalance(7L, 10L, null)).thenReturn(1);
-        when(userMapper.selectForUpdate(7L)).thenReturn(updated);
-
-        assertThat(service.applyPointChange(7L, 10L, null)).isEqualTo(50L);
-        verify(userMapper, never()).selectById(any(Long.class));
-    }
-
-    @Test
-    void applyPointChange_insufficientBalanceReportsInsufficientPoints() {
-        when(userMapper.selectForUpdate(7L)).thenReturn(user(7L, AuthStatus.APPROVED));
-        assertThatThrownBy(() -> service.applyPointChange(7L, -10L, null))
-                .isInstanceOf(BusinessException.class)
-                .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.INSUFFICIENT_POINTS);
-    }
-
-    @Test
-    void applyPointChange_repeatedCheckInReportsAlreadyCheckedIn() {
-        when(userMapper.selectForUpdate(7L)).thenReturn(user(7L, AuthStatus.APPROVED));
-        assertThatThrownBy(() -> service.applyPointChange(7L, 5L, LocalDate.now()))
-                .isInstanceOf(BusinessException.class)
-                .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.ALREADY_CHECKED_IN_TODAY);
-    }
-
-    @Test
-    void applyPointChange_missingUserReportsNotFound() {
-        assertThatThrownBy(() -> service.applyPointChange(7L, 5L, LocalDate.now()))
-                .isInstanceOf(BusinessException.class)
-                .extracting(e -> ((BusinessException) e).getErrorCode())
-                .isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
     }
 
     private User user(Long id, AuthStatus authStatus) {

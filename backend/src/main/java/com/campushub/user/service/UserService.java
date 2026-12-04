@@ -1,13 +1,9 @@
 package com.campushub.user.service;
 
 import com.campushub.file.dto.StoredFileContent;
-import com.campushub.point.service.PointService;
 import com.campushub.user.dto.UserBrief;
 import com.campushub.user.dto.UserMeResponse;
 import com.campushub.user.dto.UserPublicProfile;
-import com.campushub.user.entity.User;
-import com.campushub.user.mapper.UserMapper;
-import com.campushub.verification.service.VerificationReviewService;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
@@ -88,27 +84,4 @@ public interface UserService {
      * 状态变更前作为前置门槛调用，状态读取归口本 owner service。
      */
     void ensureCertified(Long userId);
-
-    /** 在发布事务中先锁定已认证账户，避免插入关联记录后再升级用户行锁。 */
-    void lockCertifiedUser(Long userId);
-
-    /**
-     * 读取用户当前积分余额（读库，不信任 JWT 快照）；用户不存在抛 404。
-     *
-     * <p>积分余额字段（{@code point_balance}）物理寄存在 users 表，故其读取归口本 owner service；
-     * 其他模块（如 {@code PointService}）不直接访问 {@code UserMapper}。
-     */
-    long getPointBalance(Long userId);
-
-    /**
-     * 应用一次积分变动并落库，返回变动后的余额（balanceAfter，供调用方写流水）。
-     *
-     * <p>数据库原子增减余额；扣分要求当前余额充足，签到同时检查并更新签到日期。
-     * 在同一事务中锁定读取更新后的余额，供积分模块记录流水。
-     *
-     * @param delta 变动量，正数入账、负数扣减
-     * @param checkInDate 签到日期；普通积分变动传 null
-     * @return 本次变动后的余额
-     */
-    long applyPointChange(Long userId, long delta, java.time.LocalDate checkInDate);
 }

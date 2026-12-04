@@ -8,17 +8,4 @@
         SET auth_status = 'REVIEWING', updated_at = CURRENT_TIMESTAMP
         WHERE id = #{userId} AND auth_status IN ('UNVERIFIED', 'REJECTED')
     </update>
-
-    <update id="updatePointBalance">
-        UPDATE users
-        <set>
-            point_balance = point_balance + #{delta}, updated_at = CURRENT_TIMESTAMP,
-            <if test="checkInDate != null">last_check_in_date = #{checkInDate},</if>
-        </set>
-        WHERE id = #{userId}
-        <if test="delta &lt; 0">AND point_balance &gt;= -#{delta}</if>
-        <if test="checkInDate != null">
-            AND (last_check_in_date IS NULL OR last_check_in_date != #{checkInDate})
-        </if>
-    </update>
 </mapper>

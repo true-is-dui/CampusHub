@@ -7,7 +7,6 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.campushub.user.enums.AuthStatus;
 import com.campushub.user.enums.UserRole;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.Data;
 
@@ -63,12 +62,6 @@ public class User {
 
     /** 用户角色 */
     private UserRole role;
-
-    /** 平台积分余额，纯虚拟、不可充值提现；认证赠送、签到、代取流转时由 PointService 维护 */
-    private Long pointBalance;
-
-    /** 最近一次签到日期，用于每日签到去重 */
-    private LocalDate lastCheckInDate;
 
     /** 注册时间，插入时自动填充 */
     @TableField(fill = FieldFill.INSERT)

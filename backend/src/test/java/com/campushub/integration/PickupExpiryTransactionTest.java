@@ -128,6 +128,7 @@ class PickupExpiryTransactionTest {
         jdbc.update("DELETE FROM point_transactions WHERE user_id = ?", publisherId);
         jdbc.update("DELETE FROM pickup_requests WHERE publisher_id = ?", publisherId);
         jdbc.update("DELETE FROM stored_files WHERE id = ?", fileId);
+        jdbc.update("DELETE FROM point_accounts WHERE user_id IN (?, ?)", publisherId, acceptorId);
         jdbc.update("DELETE FROM users WHERE id IN (?, ?)", publisherId, acceptorId);
     }
 
@@ -358,7 +359,7 @@ class PickupExpiryTransactionTest {
         pickup.setRewardAmount(rewardAmount);
         pickupMapper.insert(pickup);
         if (pickup.isPaid()) {
-            jdbc.update("UPDATE users SET point_balance = point_balance - ? WHERE id = ?", rewardAmount, publisherId);
+            jdbc.update("UPDATE point_accounts SET balance = balance - ? WHERE user_id = ?", rewardAmount, publisherId);
         }
         return pickup.getId();
     }
@@ -390,14 +391,16 @@ class PickupExpiryTransactionTest {
     private long createUser(long balance) {
         String username = "expiry_" + UUID.randomUUID().toString().substring(0, 20);
         jdbc.update("""
-                INSERT INTO users (username, password_hash, auth_status, point_balance)
-                VALUES (?, 'unused-test-password-hash', 'APPROVED', ?)
-                """, username, balance);
-        return jdbc.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, username);
+                INSERT INTO users (username, password_hash, auth_status)
+                VALUES (?, 'unused-test-password-hash', 'APPROVED')
+                """, username);
+        long id = jdbc.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, username);
+        jdbc.update("INSERT INTO point_accounts (user_id, balance) VALUES (?, ?)", id, balance);
+        return id;
     }
 
     private long balance() {
-        return jdbc.queryForObject("SELECT point_balance FROM users WHERE id = ?", Long.class, publisherId);
+        return jdbc.queryForObject("SELECT balance FROM point_accounts WHERE user_id = ?", Long.class, publisherId);
     }
 
     private long refundCount() {

@@ -2,24 +2,15 @@ package com.campushub.point.service;
 
 import com.campushub.common.page.PageQuery;
 import com.campushub.common.page.PageResult;
-import com.campushub.pickup.service.PickupService;
 import com.campushub.point.dto.CheckInResult;
 import com.campushub.point.dto.PointTransactionItem;
 import com.campushub.point.enums.PointTransactionType;
 
-/**
- * 积分服务，维护用户积分余额与积分流水，是平台内虚拟积分的唯一入口，对应
- * {@code class_design.md} 的 {@code PointService}。积分不可充值提现，不依赖任何第三方支付网关。
- *
- * <p>所有积分变动（认证赠送、签到、代取发布/取消/完成）都同步更新 {@code users.point_balance}
- * 并写入 {@code point_transactions} 流水（含 {@code balanceAfter}），由内部模板
- * {@code applyChange} 固定「读用户 → 校验 → 改余额 → 写流水」骨架，保证余额与流水一致。
- *
- * <p>余额扣减/退回/转入须与对应业务状态变更在<b>同一事务</b>内完成：代取相关方法由
- * {@code PickupService} 的 {@code @Transactional} 方法调用，事务边界在调用方；签到/赠送方法
- * 自身带事务。{@code PointService} 不理解代取业务状态，{@code relatedPickupId} 仅作流水溯源。
- */
+/** 积分服务维护账户、每日签到记录和流水，积分变动与对应业务操作在同一事务内提交。 */
 public interface PointService {
+
+    /** 注册用户时在同一事务内创建零余额账户。 */
+    void openAccount(Long userId);
 
     /**
      * 实名认证通过后赠送初始积分（当前 MVP 100）。由认证审核模块在审核通过时调用，
@@ -29,7 +20,7 @@ public interface PointService {
     void grantInitialPoints(Long userId);
 
     /**
-     * 每日首次签到赠送积分（当前 MVP 5），按 {@code users.last_check_in_date} 去重；
+     * 每日首次签到赠送积分（当前 MVP 5），按用户和北京时间自然日去重；
      * 当日已签到抛业务冲突（409 {@code ALREADY_CHECKED_IN_TODAY}）。写 {@code EARN_CHECK_IN} 流水。
      *
      * @return 本次获得积分与签到后余额

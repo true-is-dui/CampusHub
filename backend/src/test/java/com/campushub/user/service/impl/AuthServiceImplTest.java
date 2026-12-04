@@ -6,6 +6,7 @@ import com.campushub.config.JwtProperties;
 import com.campushub.config.SessionProperties;
 import com.campushub.notification.enums.NotificationType;
 import com.campushub.notification.service.NotificationService;
+import com.campushub.point.service.PointService;
 import com.campushub.security.UserPrincipal;
 import com.campushub.user.entity.User;
 import com.campushub.user.enums.AuthStatus;
@@ -50,6 +51,7 @@ class AuthServiceImplTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private AccessTokenService accessTokens;
+    @Mock private PointService pointService;
     @Mock private AuthenticationManager authenticationManager;
     @Mock private RefreshSessionStore sessions;
     @Mock private com.campushub.user.store.LoginAttemptStore attempts;

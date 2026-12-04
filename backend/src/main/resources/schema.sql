@@ -32,15 +32,12 @@ CREATE TABLE users (
     contact VARCHAR(100) NULL COMMENT '用户主动填写的公开联系方式，选填',
     auth_status VARCHAR(20) NOT NULL DEFAULT 'UNVERIFIED' COMMENT 'UNVERIFIED/REVIEWING/APPROVED/REJECTED',
     role VARCHAR(20) NOT NULL DEFAULT 'USER' COMMENT 'USER/ADMIN',
-    point_balance BIGINT NOT NULL DEFAULT 0 COMMENT '平台积分余额，纯虚拟、不可充值提现',
-    last_check_in_date DATE NULL COMMENT '最近一次签到日期，用于每日签到去重',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT uk_users_username UNIQUE (username),
     CONSTRAINT uk_users_student_id UNIQUE (student_id),
     CONSTRAINT chk_users_auth_status CHECK (auth_status IN ('UNVERIFIED','REVIEWING','APPROVED','REJECTED')),
     CONSTRAINT chk_users_role CHECK (role IN ('USER','ADMIN')),
-    CONSTRAINT chk_users_point_balance CHECK (point_balance >= 0),
     INDEX idx_users_auth_status (auth_status),
     INDEX idx_users_role (role),
     INDEX idx_users_created_at (created_at)
@@ -103,10 +100,24 @@ CREATE TABLE verification_reviews (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='实名认证审核记录表';
 
 -- ---------------------------------------------------------------------
--- 4. point_transactions 积分流水表
+-- 4. 积分账户、签到记录与流水
 --    记录认证赠送、签到、发布扣减、取消退回、完成入账；冗余 balance_after 便于展示。
 --    related_pickup_id 仅用于代取相关流水溯源，不建业务外键。
 -- ---------------------------------------------------------------------
+CREATE TABLE point_accounts (
+    user_id BIGINT PRIMARY KEY,
+    balance BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT chk_point_accounts_balance CHECK (balance >= 0),
+    CONSTRAINT fk_point_accounts_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='积分账户';
+
+CREATE TABLE point_check_ins (
+    user_id BIGINT NOT NULL,
+    check_in_date DATE NOT NULL,
+    PRIMARY KEY (user_id, check_in_date),
+    CONSTRAINT fk_point_check_ins_account FOREIGN KEY (user_id) REFERENCES point_accounts(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='每日签到记录';
+
 CREATE TABLE point_transactions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL COMMENT '流水所属用户ID',
@@ -117,7 +128,7 @@ CREATE TABLE point_transactions (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT chk_point_transactions_balance_after CHECK (balance_after >= 0),
-    CONSTRAINT fk_point_transactions_user FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT fk_point_transactions_account FOREIGN KEY (user_id) REFERENCES point_accounts(user_id),
     CONSTRAINT chk_point_transactions_type CHECK (type IN ('EARN_VERIFICATION','EARN_CHECK_IN','SPEND_PUBLISH','REFUND_CANCEL','INCOME_COMPLETE')),
     INDEX idx_point_tx_user_created (user_id, created_at),
     INDEX idx_point_tx_user_type_created (user_id, type, created_at),

@@ -6,6 +6,7 @@ import com.campushub.config.JwtProperties;
 import com.campushub.config.SessionProperties;
 import com.campushub.notification.enums.NotificationType;
 import com.campushub.notification.service.NotificationService;
+import com.campushub.point.service.PointService;
 import com.campushub.security.CurrentUserContext;
 import com.campushub.security.UserPrincipal;
 import com.campushub.user.dto.LoginSession;
@@ -55,6 +56,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtProperties jwtProperties;
     private final SessionProperties sessionProperties;
     private final NotificationService notificationService;
+    private final PointService pointService;
 
     @Override
     @Transactional
@@ -79,6 +81,7 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException(ErrorCode.USERNAME_ALREADY_EXISTS);
         }
 
+        pointService.openAccount(user.getId());
         // 注册成功欢迎通知（引导完成实名认证）；insert 后主键已回填。
         notificationService.createNotice(user.getId(), NotificationType.SYSTEM,
                 "欢迎加入校园代取", "注册成功！完成实名认证即可发布和接单代取服务。", null, null);

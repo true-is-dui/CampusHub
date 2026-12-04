@@ -9,9 +9,9 @@ import com.campushub.point.dto.CheckInResult;
 import com.campushub.point.dto.PointTransactionItem;
 import com.campushub.point.entity.PointTransaction;
 import com.campushub.point.enums.PointTransactionType;
+import com.campushub.point.mapper.PointAccountMapper;
+import com.campushub.point.mapper.PointCheckInMapper;
 import com.campushub.point.mapper.PointTransactionMapper;
-import com.campushub.point.service.PointService;
-import com.campushub.user.service.UserService;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -21,28 +21,25 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * {@link PointServiceImpl} 单元测试：mock {@link UserService}（积分变动原语）+
- * {@link PointTransactionMapper}，验证「积分业务编排 + 写流水」职责——余额变动委托
- * UserService.applyPointChange、据其返回的 balanceAfter 写正确类型/符号的流水；
- * 余额不足/重复签到的 409 由 applyPointChange 抛出、PointService 不再读用户表。不连数据库。
- */
 @ExtendWith(MockitoExtension.class)
 class PointServiceImplTest {
 
     @Mock
-    private UserService userService;
+    private PointAccountMapper accountMapper;
+    @Mock
+    private PointCheckInMapper checkInMapper;
     @Mock
     private PointTransactionMapper pointTransactionMapper;
 
@@ -51,7 +48,7 @@ class PointServiceImplTest {
 
     @Test
     void grantInitialPoints_adds100_writesVerificationTx() {
-        when(userService.applyPointChange(7L, 100L, null)).thenReturn(100L);
+        mockBalanceChange(7L, 100L, 100L);
 
         pointService.grantInitialPoints(7L);
 
@@ -64,8 +61,7 @@ class PointServiceImplTest {
 
     @Test
     void checkIn_firstToday_adds5_andReturnsResult() {
-        // 签到变动：applyPointChange 收到非 null 的签到日期。
-        when(userService.applyPointChange(eq(7L), eq(5L), any(LocalDate.class))).thenReturn(15L);
+        mockBalanceChange(7L, 5L, 15L);
 
         CheckInResult result = pointService.checkIn(7L);
 
@@ -78,8 +74,8 @@ class PointServiceImplTest {
 
     @Test
     void checkIn_alreadyToday_throws409_noTx() {
-        when(userService.applyPointChange(eq(7L), eq(5L), any(LocalDate.class)))
-                .thenThrow(new BusinessException(ErrorCode.ALREADY_CHECKED_IN_TODAY));
+        mockBalanceChange(7L, 5L, 15L);
+        doThrow(new DuplicateKeyException("duplicate check-in")).when(checkInMapper).insert(eq(7L), any(LocalDate.class));
 
         assertThatThrownBy(() -> pointService.checkIn(7L))
                 .isInstanceOf(BusinessException.class)
@@ -89,15 +85,15 @@ class PointServiceImplTest {
     }
 
     @Test
-    void getBalance_delegatesToUserService() {
-        when(userService.getPointBalance(7L)).thenReturn(42L);
+    void getBalance_readsAccount() {
+        when(accountMapper.selectBalance(7L)).thenReturn(42L);
 
         assertThat(pointService.getBalance(7L)).isEqualTo(42L);
     }
 
     @Test
     void spendForPublish_sufficient_deductsAndWritesNegativeTx() {
-        when(userService.applyPointChange(2L, -10L, null)).thenReturn(40L);
+        mockBalanceChange(2L, -10L, 40L);
 
         pointService.spendForPublish(2L, 10L, 100L);
 
@@ -110,8 +106,7 @@ class PointServiceImplTest {
 
     @Test
     void spendForPublish_insufficient_throws409_noTx() {
-        when(userService.applyPointChange(2L, -10L, null))
-                .thenThrow(new BusinessException(ErrorCode.INSUFFICIENT_POINTS));
+        when(accountMapper.selectBalance(2L)).thenReturn(4L);
 
         assertThatThrownBy(() -> pointService.spendForPublish(2L, 10L, 100L))
                 .isInstanceOf(BusinessException.class)
@@ -123,7 +118,7 @@ class PointServiceImplTest {
 
     @Test
     void refundForCancel_addsBack_writesRefundTx() {
-        when(userService.applyPointChange(2L, 10L, null)).thenReturn(50L);
+        mockBalanceChange(2L, 10L, 50L);
 
         pointService.refundForCancel(2L, 10L, 100L);
 
@@ -136,7 +131,7 @@ class PointServiceImplTest {
 
     @Test
     void creditOnComplete_creditsReceiverOnly() {
-        when(userService.applyPointChange(3L, 10L, null)).thenReturn(10L);
+        mockBalanceChange(3L, 10L, 10L);
 
         pointService.creditOnComplete(3L, 10L, 100L);
 
@@ -146,7 +141,7 @@ class PointServiceImplTest {
         assertThat(tx.getAmount()).isEqualTo(10L);
         assertThat(tx.getBalanceAfter()).isEqualTo(10L);
         // 只对接单方(3L)入账，不动发布方(2L)。
-        verify(userService, never()).applyPointChange(eq(2L), anyLong(), isNull());
+        verify(accountMapper, never()).addToBalance(eq(2L), anyLong());
     }
 
     @Test
@@ -170,6 +165,11 @@ class PointServiceImplTest {
         assertThat(result.getList()).hasSize(1);
         assertThat(result.getList().get(0).getType()).isEqualTo(PointTransactionType.EARN_VERIFICATION);
         assertThat(result.getList().get(0).getBalanceAfter()).isEqualTo(100L);
+    }
+
+    private void mockBalanceChange(long userId, long delta, long balanceAfter) {
+        when(accountMapper.addToBalance(userId, delta)).thenReturn(1);
+        when(accountMapper.selectBalance(userId)).thenReturn(balanceAfter);
     }
 
     private PointTransaction captureTx() {

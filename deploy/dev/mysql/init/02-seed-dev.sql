@@ -29,6 +29,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 TRUNCATE TABLE notifications;
 TRUNCATE TABLE evaluations;
 TRUNCATE TABLE point_transactions;
+TRUNCATE TABLE point_check_ins;
+TRUNCATE TABLE point_accounts;
 TRUNCATE TABLE pickup_requests;
 TRUNCATE TABLE verification_reviews;
 TRUNCATE TABLE stored_files;
@@ -42,20 +44,24 @@ SET FOREIGN_KEY_CHECKS = 1;
 --      alice/bob/carol → User@123（同一密码复用同一哈希值即可）
 -- ---------------------------------------------------------------------
 INSERT INTO users
-(id, username, password_hash, nickname, phone, student_id, real_name, college, contact, auth_status, role, point_balance, last_check_in_date, created_at, updated_at)
+(id, username, password_hash, nickname, phone, student_id, real_name, college, contact, auth_status, role, created_at, updated_at)
 VALUES
     (1, 'admin',
      '$2a$10$vdgwQmli09Y1TCL.Uy/bIORIg0Y3bvZqShvhH2gW3OvSYwGdvpNme',
-     '平台管理员', NULL, NULL, NULL, NULL, NULL, 'APPROVED', 'ADMIN', 0, NULL, NOW(), NOW()),
+     '平台管理员', NULL, NULL, NULL, NULL, NULL, 'APPROVED', 'ADMIN', NOW(), NOW()),
     (2, 'alice',
      '$2a$10$SVacMEcEnqkXU9RancgTVOBdBHc5yQPXvo3MVQgH1Jw4JxYN7l/gO',
-     '测试-Alice', '13800000002', '200000001', '测试用户Alice', '计算机学院', 'wx: alice_test', 'APPROVED', 'USER', 100, NULL, NOW(), NOW()),
+     '测试-Alice', '13800000002', '200000001', '测试用户Alice', '计算机学院', 'wx: alice_test', 'APPROVED', 'USER', NOW(), NOW()),
     (3, 'bob',
      '$2a$10$SVacMEcEnqkXU9RancgTVOBdBHc5yQPXvo3MVQgH1Jw4JxYN7l/gO',
-     '测试-Bob', '13800000003', '200000002', '测试用户Bob', '软件学院', 'wx: bob_test', 'APPROVED', 'USER', 100, NULL, NOW(), NOW()),
+     '测试-Bob', '13800000003', '200000002', '测试用户Bob', '软件学院', 'wx: bob_test', 'APPROVED', 'USER', NOW(), NOW()),
     (4, 'carol',
      '$2a$10$SVacMEcEnqkXU9RancgTVOBdBHc5yQPXvo3MVQgH1Jw4JxYN7l/gO',
-     '测试-Carol', '13800000004', NULL, NULL, '电子学院', NULL, 'REVIEWING', 'USER', 0, NULL, NOW(), NOW());
+     '测试-Carol', '13800000004', NULL, NULL, '电子学院', NULL, 'REVIEWING', 'USER', NOW(), NOW());
+
+INSERT INTO point_accounts (user_id, balance)
+SELECT id, CASE WHEN role = 'USER' AND auth_status = 'APPROVED' THEN 100 ELSE 0 END
+FROM users;
 
 -- ---------------------------------------------------------------------
 -- 3. stored_files 文件元数据
@@ -158,7 +164,7 @@ VALUES
 
 -- ---------------------------------------------------------------------
 -- 8. point_transactions 积分流水
---    alice / bob 各一条认证赠送 +100（balance_after=100，与 users.point_balance 一致）。
+--    alice / bob 各一条认证赠送 +100（balance_after=100，与 point_accounts.balance 一致）。
 --    演示「我的积分」流水展示；relatedPickupId 为空（非代取相关）。
 -- ---------------------------------------------------------------------
 INSERT INTO point_transactions
@@ -169,7 +175,7 @@ VALUES
 
 -- ---------------------------------------------------------------------
 -- 完成。可执行以下查询确认：
---   SELECT id, username, role, auth_status, point_balance FROM users;
+--   SELECT u.username, a.balance FROM users u JOIN point_accounts a ON a.user_id = u.id;
 --   SELECT id, publisher_id, acceptor_id, status FROM pickup_requests;
 --   SELECT id, user_id, status FROM verification_reviews;
 --   SELECT id, business_id, reviewer_id, reviewee_id, reviewee_role, rating_level FROM evaluations;

@@ -37,6 +37,7 @@ import com.campushub.verification.service.VerificationReviewService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -170,6 +171,8 @@ class BusinessFlowIntegrationTest {
         jdbc.update("DELETE FROM verification_reviews WHERE user_id IN (" + ids + ")");
         jdbc.update("UPDATE users SET avatar_file_id = NULL WHERE id IN (" + ids + ")");
         jdbc.update("DELETE FROM stored_files WHERE uploader_id IN (" + ids + ")");
+        jdbc.update("DELETE FROM point_check_ins WHERE user_id IN (" + ids + ")");
+        jdbc.update("DELETE FROM point_accounts WHERE user_id IN (" + ids + ")");
         jdbc.update("DELETE FROM users WHERE id IN (" + ids + ")");
     }
 
@@ -476,6 +479,34 @@ class BusinessFlowIntegrationTest {
         assertOneSuccess(ErrorCode.ALREADY_CHECKED_IN_TODAY, race(() -> points.checkIn(id), () -> points.checkIn(id)));
         assertThat(points.getBalance(id)).isEqualTo(5);
         assertThat(ledgerCount(id, "EARN_CHECK_IN")).isEqualTo(1);
+    }
+
+    @Test void checkInLedgerFailureAllowsRetryWithoutDoubleCredit() {
+        long id = register();
+        failLedger();
+        assertThatThrownBy(() -> points.checkIn(id)).isInstanceOf(IllegalStateException.class);
+        assertThat(points.getBalance(id)).isZero();
+        assertThat(count("SELECT COUNT(*) FROM point_check_ins WHERE user_id = ?", id)).isZero();
+        reset(ledger);
+        assertThat(points.checkIn(id).getPointBalance()).isEqualTo(5);
+        assertThat(ledgerCount(id, "EARN_CHECK_IN")).isEqualTo(1);
+    }
+
+    @Test void outOfOrderCheckInsCreditEachBusinessDateOnce() {
+        long id = register();
+        points.checkIn(id);
+        var date = jdbc.queryForObject("SELECT check_in_date FROM point_check_ins WHERE user_id = ?", LocalDate.class, id);
+        // 将已入账的签到置于次日，再处理较早日期，模拟跨午夜倒序执行。
+        jdbc.update("UPDATE point_check_ins SET check_in_date = ? WHERE user_id = ?", date.plusDays(1), id);
+        jdbc.update("UPDATE point_transactions SET created_at = DATE_ADD(created_at, INTERVAL 1 DAY) WHERE user_id = ?", id);
+        points.checkIn(id);
+        assertThatThrownBy(() -> points.checkIn(id)).isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode()).isEqualTo(ErrorCode.ALREADY_CHECKED_IN_TODAY);
+        assertThat(points.getBalance(id)).isEqualTo(10);
+        assertThat(count("SELECT COUNT(*) FROM point_check_ins WHERE user_id = ?", id)).isEqualTo(2);
+        assertThat(jdbc.queryForList("""
+                SELECT DATE(created_at) FROM point_transactions WHERE user_id = ? AND type = 'EARN_CHECK_IN' ORDER BY id
+                """, LocalDate.class, id)).containsExactly(date.plusDays(1), date);
     }
 
     @Test void checkInAndRefundBothSucceedWithConsistentLedgerBalances() throws Exception {

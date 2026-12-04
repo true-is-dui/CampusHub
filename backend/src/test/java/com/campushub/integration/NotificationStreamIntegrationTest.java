@@ -73,6 +73,7 @@ class NotificationStreamIntegrationTest {
         for (Long id : ids) {
             sessions.revoke(credentials.get(id));
             jdbc.update("DELETE FROM notifications WHERE receiver_id = ?", id);
+            jdbc.update("DELETE FROM point_accounts WHERE user_id = ?", id);
             jdbc.update("DELETE FROM users WHERE id = ?", id);
         }
     }

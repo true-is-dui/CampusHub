@@ -6,6 +6,7 @@ import com.campushub.file.dto.StoredFileContent;
 import com.campushub.file.enums.FileBusinessType;
 import com.campushub.file.enums.FileUsage;
 import com.campushub.file.service.FileStorageService;
+import com.campushub.point.service.PointService;
 import com.campushub.user.StudentIdMasker;
 import com.campushub.user.dto.UserBrief;
 import com.campushub.user.dto.UserMeResponse;
@@ -14,7 +15,6 @@ import com.campushub.user.entity.User;
 import com.campushub.user.enums.AuthStatus;
 import com.campushub.user.mapper.UserMapper;
 import com.campushub.user.service.UserService;
-import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -42,6 +42,7 @@ public class UserServiceImpl implements UserService {
 
     private final UserMapper userMapper;
     private final FileStorageService fileStorageService;
+    private final PointService pointService;
 
     @Override
     public UserMeResponse getCurrentUser(Long userId) {
@@ -56,7 +57,7 @@ public class UserServiceImpl implements UserService {
                 .contact(user.getContact())
                 .authStatus(user.getAuthStatus())
                 .role(user.getRole())
-                .pointBalance(user.getPointBalance() == null ? 0L : user.getPointBalance())
+                .pointBalance(pointService.getBalance(userId))
                 .build();
     }
 
@@ -176,40 +177,6 @@ public class UserServiceImpl implements UserService {
         if (!user.canParticipatePickup()) {
             throw new BusinessException(ErrorCode.VERIFICATION_REQUIRED);
         }
-    }
-
-    @Override
-    @Transactional
-    public void lockCertifiedUser(Long userId) {
-        User user = userMapper.selectForUpdate(userId);
-        if (user == null) {
-            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
-        }
-        if (!user.canParticipatePickup()) {
-            throw new BusinessException(ErrorCode.VERIFICATION_REQUIRED);
-        }
-    }
-
-    @Override
-    public long getPointBalance(Long userId) {
-        User user = requireUser(userId);
-        return user.getPointBalance() == null ? 0L : user.getPointBalance();
-    }
-
-    @Override
-    @Transactional
-    public long applyPointChange(Long userId, long delta, LocalDate checkInDate) {
-        int affected = userMapper.updatePointBalance(userId, delta, checkInDate);
-        // 锁定读取绕过事务中已有的快照，取得本次原子更新后的余额。
-        User user = userMapper.selectForUpdate(userId);
-        if (user == null) {
-            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "用户不存在");
-        }
-        if (affected == 0) {
-            throw new BusinessException(checkInDate != null
-                    ? ErrorCode.ALREADY_CHECKED_IN_TODAY : ErrorCode.INSUFFICIENT_POINTS);
-        }
-        return user.getPointBalance();
     }
 
     private User requireUser(Long userId) {
