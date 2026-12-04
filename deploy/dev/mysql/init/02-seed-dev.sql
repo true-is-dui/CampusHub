@@ -44,24 +44,23 @@ SET FOREIGN_KEY_CHECKS = 1;
 --      alice/bob/carol → User@123（同一密码复用同一哈希值即可）
 -- ---------------------------------------------------------------------
 INSERT INTO users
-(id, username, password_hash, nickname, phone, student_id, real_name, college, contact, auth_status, role, created_at, updated_at)
+(id, username, password_hash, nickname, phone, college, contact, auth_status, role, created_at, updated_at)
 VALUES
     (1, 'admin',
      '$2a$10$vdgwQmli09Y1TCL.Uy/bIORIg0Y3bvZqShvhH2gW3OvSYwGdvpNme',
-     '平台管理员', NULL, NULL, NULL, NULL, NULL, 'APPROVED', 'ADMIN', NOW(), NOW()),
+     '平台管理员', NULL, NULL, NULL, 'APPROVED', 'ADMIN', DATE_SUB(NOW(), INTERVAL 90 DAY), DATE_SUB(NOW(), INTERVAL 90 DAY)),
     (2, 'alice',
      '$2a$10$SVacMEcEnqkXU9RancgTVOBdBHc5yQPXvo3MVQgH1Jw4JxYN7l/gO',
-     '测试-Alice', '13800000002', '200000001', '测试用户Alice', '计算机学院', 'wx: alice_test', 'APPROVED', 'USER', NOW(), NOW()),
+     '测试-Alice', '13800000002', '计算机学院', 'wx: alice_test', 'UNVERIFIED', 'USER', DATE_SUB(NOW(), INTERVAL 70 DAY), DATE_SUB(NOW(), INTERVAL 70 DAY)),
     (3, 'bob',
      '$2a$10$SVacMEcEnqkXU9RancgTVOBdBHc5yQPXvo3MVQgH1Jw4JxYN7l/gO',
-     '测试-Bob', '13800000003', '200000002', '测试用户Bob', '软件学院', 'wx: bob_test', 'APPROVED', 'USER', NOW(), NOW()),
+     '测试-Bob', '13800000003', '软件学院', 'wx: bob_test', 'UNVERIFIED', 'USER', DATE_SUB(NOW(), INTERVAL 70 DAY), DATE_SUB(NOW(), INTERVAL 70 DAY)),
     (4, 'carol',
      '$2a$10$SVacMEcEnqkXU9RancgTVOBdBHc5yQPXvo3MVQgH1Jw4JxYN7l/gO',
-     '测试-Carol', '13800000004', NULL, NULL, '电子学院', NULL, 'REVIEWING', 'USER', NOW(), NOW());
+     '测试-Carol', '13800000004', '电子学院', NULL, 'UNVERIFIED', 'USER', DATE_SUB(NOW(), INTERVAL 70 DAY), DATE_SUB(NOW(), INTERVAL 70 DAY));
 
-INSERT INTO point_accounts (user_id, balance)
-SELECT id, CASE WHEN role = 'USER' AND auth_status = 'APPROVED' THEN 100 ELSE 0 END
-FROM users;
+INSERT INTO point_accounts (user_id)
+SELECT id FROM users;
 
 -- ---------------------------------------------------------------------
 -- 3. stored_files 文件元数据
@@ -84,16 +83,31 @@ VALUES
     (4, 2, 'PICKUP_CREDENTIAL',     'pickup_credential_3.jpg', 'seed/placeholder/pickup_credential_3.jpg', 'image/jpeg', 102400, NULL, NOW(), NOW()),
     (5, 3, 'COMPLETION_PROOF',      'completion_proof_1.jpg',  'seed/placeholder/completion_proof_1.jpg',  'image/jpeg', 102400, NULL, NOW(), NOW()),
     (6, 2, 'PICKUP_CREDENTIAL',     'pickup_credential_4.jpg', 'seed/placeholder/pickup_credential_4.jpg', 'image/jpeg', 102400, NULL, NOW(), NOW()),
-    (7, 3, 'COMPLETION_PROOF',      'completion_proof_2.jpg',  'seed/placeholder/completion_proof_2.jpg',  'image/jpeg', 102400, NULL, NOW(), NOW());
+    (7, 3, 'COMPLETION_PROOF',      'completion_proof_2.jpg',  'seed/placeholder/completion_proof_2.jpg',  'image/jpeg', 102400, NULL, NOW(), NOW()),
+  (8, 2, 'VERIFICATION_MATERIAL', 'alice_id_card.jpg', 'seed/placeholder/alice_id_card.jpg', 'image/jpeg', 102400,
+   NULL, DATE_SUB(NOW(), INTERVAL 6 DAY), DATE_SUB(NOW(), INTERVAL 6 DAY)),
+  (9, 3, 'VERIFICATION_MATERIAL', 'bob_id_card.jpg', 'seed/placeholder/bob_id_card.jpg', 'image/jpeg', 102400,
+   NULL, DATE_SUB(NOW(), INTERVAL 6 DAY), DATE_SUB(NOW(), INTERVAL 6 DAY));
 
 -- ---------------------------------------------------------------------
 -- 4. verification_reviews 实名认证审核
---    carol 一条 PENDING，reviewer 为空，供管理员审核流程演示。
+--    alice、bob 已通过，carol 待审核。
 -- ---------------------------------------------------------------------
 INSERT INTO verification_reviews
 (id, user_id, material_file_id, submitted_student_id, submitted_real_name, status, reviewer_id, reject_reason, reviewed_at, created_at, updated_at)
 VALUES
-    (1, 4, 1, '200000003', '测试用户Carol', 'PENDING', NULL, NULL, NULL, NOW(), NOW());
+    (1, 4, 1, '200000003', '测试用户Carol', 'PENDING', NULL, NULL, NULL, NOW(), NOW()),
+  (2, 2, 8, '200000001', '测试用户Alice', 'APPROVED', 1, NULL,
+   DATE_SUB(NOW(), INTERVAL 5 DAY), DATE_SUB(NOW(), INTERVAL 6 DAY), DATE_SUB(NOW(), INTERVAL 5 DAY)),
+  (3, 3, 9, '200000002', '测试用户Bob', 'APPROVED', 1, NULL,
+   DATE_SUB(NOW(), INTERVAL 5 DAY), DATE_SUB(NOW(), INTERVAL 6 DAY), DATE_SUB(NOW(), INTERVAL 5 DAY));
+
+UPDATE users u
+JOIN verification_reviews r ON r.user_id = u.id
+SET u.auth_status = CASE WHEN r.status = 'PENDING' THEN 'REVIEWING' ELSE r.status END,
+    u.student_id = CASE WHEN r.status = 'APPROVED' THEN r.submitted_student_id END,
+    u.real_name = CASE WHEN r.status = 'APPROVED' THEN r.submitted_real_name END,
+    u.updated_at = COALESCE(r.reviewed_at, r.created_at);
 
 -- ---------------------------------------------------------------------
 -- 5. pickup_requests 代取请求（报酬积分均为 0）
@@ -147,31 +161,25 @@ VALUES
 
 -- ---------------------------------------------------------------------
 -- 7. notifications 站内通知（与评价业务一致：评价创建后通知被评价人）
---    type=EVALUATION，关联 business_type=PICKUP_REQUEST + business_id=代取ID。
 -- ---------------------------------------------------------------------
-INSERT INTO notifications
-(id, receiver_id, type, title, content, business_type, business_id, is_read, created_at, updated_at)
-VALUES
-    -- alice(2) 收到 bob 对 id=3 的评价（未读，配合 id=3 的演示）
-    (1, 2, 'EVALUATION', '收到一条新评价', '您在一次代取服务中收到了新的评价。',
-     'PICKUP_REQUEST', 3, 0, DATE_ADD(NOW(), INTERVAL -30 MINUTE), DATE_ADD(NOW(), INTERVAL -30 MINUTE)),
-    -- alice(2) 收到 bob 对 id=4 的评价（已读，历史单）
-    (2, 2, 'EVALUATION', '收到一条新评价', '您在一次代取服务中收到了新的评价。',
-     'PICKUP_REQUEST', 4, 1, DATE_ADD(NOW(), INTERVAL -47 HOUR), DATE_ADD(NOW(), INTERVAL -47 HOUR)),
-    -- bob(3) 收到 alice 对 id=4 的评价（已读，历史单）
-    (3, 3, 'EVALUATION', '收到一条新评价', '您在一次代取服务中收到了新的评价。',
-     'PICKUP_REQUEST', 4, 1, DATE_ADD(NOW(), INTERVAL -47 HOUR), DATE_ADD(NOW(), INTERVAL -47 HOUR));
+INSERT INTO notifications (id, receiver_id, type, title, content, business_type, business_id, is_read, created_at, updated_at)
+SELECT id, reviewee_id, 'EVALUATION', '收到一条新评价', '您在一次代取服务中收到了新的评价。',
+       'EVALUATION', id, id <> 1, created_at, created_at
+FROM evaluations;
 
 -- ---------------------------------------------------------------------
 -- 8. point_transactions 积分流水
 --    alice / bob 各一条认证赠送 +100（balance_after=100，与 point_accounts.balance 一致）。
 --    演示「我的积分」流水展示；relatedPickupId 为空（非代取相关）。
 -- ---------------------------------------------------------------------
-INSERT INTO point_transactions
-(id, user_id, type, amount, balance_after, related_pickup_id, created_at, updated_at)
-VALUES
-    (1, 2, 'EARN_VERIFICATION', 100, 100, NULL, DATE_ADD(NOW(), INTERVAL -5 DAY), DATE_ADD(NOW(), INTERVAL -5 DAY)),
-    (2, 3, 'EARN_VERIFICATION', 100, 100, NULL, DATE_ADD(NOW(), INTERVAL -5 DAY), DATE_ADD(NOW(), INTERVAL -5 DAY));
+INSERT INTO point_transactions (user_id, type, amount, balance_after, created_at, updated_at)
+SELECT user_id, 'EARN_VERIFICATION', 100, 100, reviewed_at, reviewed_at
+FROM verification_reviews WHERE status = 'APPROVED';
+
+UPDATE point_accounts a
+JOIN (SELECT user_id, SUM(amount) AS balance FROM point_transactions GROUP BY user_id) t
+  ON t.user_id = a.user_id
+SET a.balance = t.balance;
 
 -- ---------------------------------------------------------------------
 -- 完成。可执行以下查询确认：

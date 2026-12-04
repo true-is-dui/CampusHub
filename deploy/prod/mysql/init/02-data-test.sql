@@ -14,8 +14,8 @@
 --
 -- 数据规模：
 --   用户：64 个
---   实名认证审核：30 条
---   积分流水：50 条
+--   实名认证审核：60 条
+--   积分流水：133 条
 --   代取请求：159 条
 --   评价：70 条
 --   通知：约 200+ 条
@@ -64,24 +64,24 @@ SELECT n FROM seq;
 --      其他用户 -> User@123
 -- ---------------------------------------------------------------------
 INSERT INTO users
-(id, username, password_hash, nickname, phone, student_id, real_name, college, contact, auth_status, role,
+(id, username, password_hash, nickname, phone, college, contact, auth_status, role,
  created_at, updated_at)
 VALUES
     (1, 'admin',
      '$2a$10$vdgwQmli09Y1TCL.Uy/bIORIg0Y3bvZqShvhH2gW3OvSYwGdvpNme',
-     '平台管理员', NULL, NULL, NULL, NULL, NULL, 'APPROVED', 'ADMIN', NOW(), NOW()),
+     '平台管理员', NULL, NULL, NULL, 'APPROVED', 'ADMIN', DATE_SUB(NOW(), INTERVAL 180 DAY), DATE_SUB(NOW(), INTERVAL 180 DAY)),
     (2, 'alice',
      '$2a$10$SVacMEcEnqkXU9RancgTVOBdBHc5yQPXvo3MVQgH1Jw4JxYN7l/gO',
-     '我信软件工程', '13800000002', '200000001', '测试用户Alice', '计算机学院', 'wx: alice_test', 'APPROVED', 'USER', NOW(), NOW()),
+     '我信软件工程', '13800000002', '计算机学院', 'wx: alice_test', 'UNVERIFIED', 'USER', DATE_SUB(NOW(), INTERVAL 70 DAY), DATE_SUB(NOW(), INTERVAL 70 DAY)),
     (3, 'bob',
      '$2a$10$SVacMEcEnqkXU9RancgTVOBdBHc5yQPXvo3MVQgH1Jw4JxYN7l/gO',
-     '潜心一志@OK爸', '13800000003', '200000002', '测试用户Bob', '软件学院', 'wx: bob_test', 'APPROVED', 'USER', NOW(), NOW()),
+     '潜心一志@OK爸', '13800000003', '软件学院', 'wx: bob_test', 'UNVERIFIED', 'USER', DATE_SUB(NOW(), INTERVAL 70 DAY), DATE_SUB(NOW(), INTERVAL 70 DAY)),
     (4, 'carol',
      '$2a$10$SVacMEcEnqkXU9RancgTVOBdBHc5yQPXvo3MVQgH1Jw4JxYN7l/gO',
-     '测试-Carol', '13800000004', NULL, NULL, '电子学院', NULL, 'REVIEWING', 'USER', NOW(), NOW());
+     '测试-Carol', '13800000004', '电子学院', NULL, 'UNVERIFIED', 'USER', DATE_SUB(NOW(), INTERVAL 70 DAY), DATE_SUB(NOW(), INTERVAL 70 DAY));
 
 INSERT INTO users
-(id, username, password_hash, nickname, phone, student_id, real_name, college, contact, auth_status, role,
+(id, username, password_hash, nickname, phone, college, contact, auth_status, role,
  created_at, updated_at)
 SELECT
     10 + n AS id,
@@ -89,58 +89,20 @@ SELECT
     '$2a$10$SVacMEcEnqkXU9RancgTVOBdBHc5yQPXvo3MVQgH1Jw4JxYN7l/gO' AS password_hash,
     CONCAT('测试用户', LPAD(n, 2, '0')) AS nickname,
     CONCAT('1380010', LPAD(n, 4, '0')) AS phone,
-    CASE
-        WHEN n BETWEEN 1 AND 48 THEN CONCAT('2099', LPAD(n, 5, '0'))
-        ELSE NULL
-        END AS student_id,
-    CASE
-        WHEN n BETWEEN 1 AND 48 THEN CONCAT('测试实名', LPAD(n, 2, '0'))
-        ELSE NULL
-        END AS real_name,
     ELT(1 + MOD(n, 6), '计算机学院', '软件学院', '电子学院', '商学院', '外国语学院', '数学学院') AS college,
     CONCAT('wx: demo_user_', LPAD(n, 2, '0')) AS contact,
-    CASE
-        WHEN n BETWEEN 1 AND 48 THEN 'APPROVED'
-        WHEN n BETWEEN 49 AND 53 THEN 'REVIEWING'
-        WHEN n BETWEEN 54 AND 56 THEN 'UNVERIFIED'
-        ELSE 'REJECTED'
-        END AS auth_status,
+    'UNVERIFIED' AS auth_status,
     'USER' AS role,
-    DATE_SUB(NOW(), INTERVAL n DAY) AS created_at,
-    DATE_SUB(NOW(), INTERVAL MOD(n, 7) DAY) AS updated_at
+    DATE_SUB(NOW(), INTERVAL (75 + n) DAY) AS created_at,
+    DATE_SUB(NOW(), INTERVAL (75 + n) DAY) AS updated_at
 FROM seed_numbers
 WHERE n <= 60;
 
-INSERT INTO point_accounts (user_id, balance)
-SELECT id, CASE WHEN role = 'USER' AND auth_status = 'APPROVED' THEN 100 ELSE 0 END
-FROM users;
+INSERT INTO point_accounts (user_id)
+SELECT id FROM users;
 
 -- ---------------------------------------------------------------------
--- 4. point_transactions 积分流水
---    已认证普通用户各一条认证赠送流水，与 point_accounts.balance 保持一致。
--- ---------------------------------------------------------------------
-INSERT INTO point_transactions
-(id, user_id, type, amount, balance_after, related_pickup_id, created_at, updated_at)
-VALUES
-    (1, 2, 'EARN_VERIFICATION', 100, 100, NULL, DATE_SUB(NOW(), INTERVAL 5 DAY), DATE_SUB(NOW(), INTERVAL 5 DAY)),
-    (2, 3, 'EARN_VERIFICATION', 100, 100, NULL, DATE_SUB(NOW(), INTERVAL 5 DAY), DATE_SUB(NOW(), INTERVAL 5 DAY));
-
-INSERT INTO point_transactions
-(id, user_id, type, amount, balance_after, related_pickup_id, created_at, updated_at)
-SELECT
-    100 + n AS id,
-    10 + n AS user_id,
-    'EARN_VERIFICATION' AS type,
-    100 AS amount,
-    100 AS balance_after,
-    NULL AS related_pickup_id,
-    DATE_SUB(NOW(), INTERVAL (n + 5) DAY) AS created_at,
-    DATE_SUB(NOW(), INTERVAL (n + 5) DAY) AS updated_at
-FROM seed_numbers
-WHERE n <= 48;
-
--- ---------------------------------------------------------------------
--- 5. 实名认证审核临时数据
+-- 4. 实名认证审核临时数据
 -- ---------------------------------------------------------------------
 DROP TEMPORARY TABLE IF EXISTS seed_reviews;
 CREATE TEMPORARY TABLE seed_reviews (
@@ -157,36 +119,25 @@ CREATE TEMPORARY TABLE seed_reviews (
 ) ENGINE=Memory;
 
 INSERT INTO seed_reviews
-(id, user_id, material_file_id, submitted_student_id, submitted_real_name, status, reviewer_id, reject_reason, created_at, reviewed_at)
+  (id, user_id, material_file_id, submitted_student_id, submitted_real_name, status, reviewer_id, reject_reason, created_at, reviewed_at)
 VALUES
-    (1, 4, 1, '200000003', '测试用户Carol', 'PENDING', NULL, NULL, DATE_SUB(NOW(), INTERVAL 2 HOUR), NULL);
+  (1, 4, 1, '200000003', '测试用户Carol', 'PENDING', NULL, NULL, DATE_SUB(NOW(), INTERVAL 2 HOUR), NULL),
+  (2, 2, 2, '200000001', '测试用户Alice', 'APPROVED', 1, NULL, DATE_SUB(NOW(), INTERVAL 6 DAY), DATE_SUB(NOW(), INTERVAL 5 DAY)),
+  (3, 3, 3, '200000002', '测试用户Bob', 'APPROVED', 1, NULL, DATE_SUB(NOW(), INTERVAL 6 DAY), DATE_SUB(NOW(), INTERVAL 5 DAY));
 
 INSERT INTO seed_reviews
-(id, user_id, material_file_id, submitted_student_id, submitted_real_name, status, reviewer_id, reject_reason, created_at, reviewed_at)
-SELECT
-    1 + n AS id,
-    CASE
-        WHEN n <= 20 THEN 10 + n
-        WHEN n <= 25 THEN 38 + n
-        ELSE 41 + n
-        END AS user_id,
-    100 + n AS material_file_id,
-    CONCAT('2098', LPAD(n, 5, '0')) AS submitted_student_id,
-    CONCAT('认证测试', LPAD(n, 2, '0')) AS submitted_real_name,
-    CASE
-        WHEN n <= 20 THEN 'APPROVED'
-        WHEN n <= 25 THEN 'PENDING'
-        ELSE 'REJECTED'
-        END AS status,
-    CASE WHEN n BETWEEN 21 AND 25 THEN NULL ELSE 1 END AS reviewer_id,
-    CASE WHEN n >= 26 THEN '测试材料信息不完整，请补充后重新提交。' ELSE NULL END AS reject_reason,
-    DATE_SUB(NOW(), INTERVAL (n + 1) DAY) AS created_at,
-    CASE WHEN n BETWEEN 21 AND 25 THEN NULL ELSE DATE_SUB(NOW(), INTERVAL n DAY) END AS reviewed_at
-FROM seed_numbers
-WHERE n <= 29;
+  (id, user_id, material_file_id, submitted_student_id, submitted_real_name, status, reviewer_id, reject_reason, created_at, reviewed_at)
+SELECT 3 + n, 10 + n, 100 + n, CONCAT('2099', LPAD(n, 5, '0')), CONCAT('测试实名', LPAD(n, 2, '0')),
+       CASE WHEN n <= 48 THEN 'APPROVED' WHEN n <= 53 THEN 'PENDING' ELSE 'REJECTED' END,
+       CASE WHEN n <= 48 OR n >= 57 THEN 1 END,
+       CASE WHEN n >= 57 THEN '测试材料信息不完整，请补充后重新提交。' END,
+       DATE_ADD(u.created_at, INTERVAL 1 HOUR),
+       CASE WHEN n <= 48 OR n >= 57 THEN DATE_ADD(u.created_at, INTERVAL 2 HOUR) END
+FROM seed_numbers JOIN users u ON u.id = 10 + n
+WHERE n <= 53 OR n BETWEEN 57 AND 60;
 
 -- ---------------------------------------------------------------------
--- 6. stored_files 文件元数据
+-- 5. stored_files 文件元数据
 -- ---------------------------------------------------------------------
 INSERT INTO stored_files
 (id, uploader_id, file_usage, original_filename, storage_path, mime_type, file_size, sha256, created_at, updated_at)
@@ -204,7 +155,7 @@ SELECT
 FROM seed_reviews;
 
 -- ---------------------------------------------------------------------
--- 7. verification_reviews 实名认证审核
+-- 6. verification_reviews 实名认证审核
 -- ---------------------------------------------------------------------
 INSERT INTO verification_reviews
 (id, user_id, material_file_id, submitted_student_id, submitted_real_name, status, reviewer_id, reject_reason, reviewed_at, created_at, updated_at)
@@ -213,8 +164,15 @@ SELECT
     reviewed_at, created_at, COALESCE(reviewed_at, created_at)
 FROM seed_reviews;
 
+UPDATE users u
+JOIN verification_reviews r ON r.user_id = u.id
+SET u.auth_status = CASE WHEN r.status = 'PENDING' THEN 'REVIEWING' ELSE r.status END,
+    u.student_id = CASE WHEN r.status = 'APPROVED' THEN r.submitted_student_id END,
+    u.real_name = CASE WHEN r.status = 'APPROVED' THEN r.submitted_real_name END,
+    u.updated_at = COALESCE(r.reviewed_at, r.created_at);
+
 -- ---------------------------------------------------------------------
--- 8. 构造代取请求临时数据
+-- 7. 构造代取请求临时数据
 -- ---------------------------------------------------------------------
 DROP TEMPORARY TABLE IF EXISTS seed_pickups;
 CREATE TEMPORARY TABLE seed_pickups (
@@ -347,7 +305,7 @@ FROM seed_numbers
 WHERE n <= 20;
 
 -- ---------------------------------------------------------------------
--- 9. 代取相关文件：每条代取一条取件凭证，已完成代取一条完成凭证
+-- 8. 代取相关文件：每条代取一条取件凭证，已完成代取一条完成凭证
 -- ---------------------------------------------------------------------
 INSERT INTO stored_files
 (id, uploader_id, file_usage, original_filename, storage_path, mime_type, file_size, sha256, created_at, updated_at)
@@ -381,7 +339,7 @@ FROM seed_pickups
 WHERE status = 'COMPLETED';
 
 -- ---------------------------------------------------------------------
--- 10. pickup_requests 代取请求
+-- 9. pickup_requests 代取请求
 -- ---------------------------------------------------------------------
 INSERT INTO pickup_requests
 (id, publisher_id, acceptor_id, campus, pickup_location, delivery_location, item_description,
@@ -394,6 +352,31 @@ SELECT
     status, cancel_reason, cancel_detail, accept_deadline, accepted_at, completed_at, cancelled_at,
     created_at, COALESCE(completed_at, cancelled_at, accepted_at, created_at) AS updated_at
 FROM seed_pickups;
+
+-- 10. 积分流水与余额：每次通过认证、发布有偿订单、退款或结算产生一笔积分变动。
+INSERT INTO point_transactions (user_id, type, amount, related_pickup_id, created_at, updated_at, balance_after)
+WITH events (user_id, type, amount, pickup_id, occurred_at) AS (
+    SELECT user_id, 'EARN_VERIFICATION', 100, NULL, reviewed_at
+    FROM verification_reviews WHERE status = 'APPROVED'
+    UNION ALL
+    SELECT publisher_id, 'SPEND_PUBLISH', -reward_amount, id, created_at
+    FROM pickup_requests WHERE reward_amount > 0
+    UNION ALL
+    SELECT publisher_id, 'REFUND_CANCEL', reward_amount, id, cancelled_at
+    FROM pickup_requests WHERE reward_amount > 0 AND status = 'CANCELLED'
+    UNION ALL
+    SELECT acceptor_id, 'INCOME_COMPLETE', reward_amount, id, completed_at
+    FROM pickup_requests WHERE reward_amount > 0 AND status = 'COMPLETED'
+)
+SELECT user_id, type, amount, pickup_id, occurred_at, occurred_at,
+       SUM(amount) OVER (PARTITION BY user_id ORDER BY occurred_at, type, pickup_id ROWS UNBOUNDED PRECEDING)
+FROM events
+ORDER BY occurred_at, type, pickup_id, user_id;
+
+UPDATE point_accounts a
+JOIN (SELECT user_id, SUM(amount) AS balance FROM point_transactions GROUP BY user_id) t
+  ON t.user_id = a.user_id
+SET a.balance = t.balance;
 
 -- ---------------------------------------------------------------------
 -- 11. evaluations 评价
@@ -468,6 +451,12 @@ SELECT
 FROM users
 WHERE role = 'USER';
 
+-- 申请提交与审核结果均定位到同一份实名申请。
+INSERT INTO notifications (id, receiver_id, type, title, content, business_type, business_id, is_read, created_at, updated_at)
+SELECT 1500 + id, user_id, 'VERIFICATION', '实名认证已提交', '您的实名认证申请已提交，请等待管理员审核。',
+       'VERIFICATION_REVIEW', id, status <> 'PENDING', created_at, created_at
+FROM verification_reviews;
+
 -- 实名认证处理结果通知。
 INSERT INTO notifications
 (id, receiver_id, type, title, content, business_type, business_id, is_read, created_at, updated_at)
@@ -477,12 +466,12 @@ SELECT
     'VERIFICATION' AS type,
     CASE WHEN status = 'APPROVED' THEN '实名认证已通过' ELSE '实名认证未通过' END AS title,
     CASE WHEN status = 'APPROVED' THEN '您的实名认证已通过，可以发布和接受代取请求。' ELSE '您的实名认证未通过，请根据原因重新提交材料。' END AS content,
-    NULL AS business_type,
-    NULL AS business_id,
+    'VERIFICATION_REVIEW' AS business_type,
+    id AS business_id,
     CASE WHEN MOD(id, 2) = 0 THEN 1 ELSE 0 END AS is_read,
     reviewed_at AS created_at,
     reviewed_at AS updated_at
-FROM seed_reviews
+FROM verification_reviews
 WHERE status IN ('APPROVED', 'REJECTED');
 
 -- 代取状态通知。
@@ -512,6 +501,12 @@ SELECT
 FROM seed_pickups
 WHERE status IN ('IN_PROGRESS', 'COMPLETED', 'CANCELLED');
 
+-- 有偿代取完成后，接单方可从到账通知定位该笔收入。
+INSERT INTO notifications (id, receiver_id, type, title, content, business_type, business_id, is_read, created_at, updated_at)
+SELECT 4000 + id, user_id, 'PAYMENT', '代取报酬已到账', CONCAT('本次代取报酬 ', amount, ' 积分已到账。'),
+       'POINT_TRANSACTION', id, 0, created_at, created_at
+FROM point_transactions WHERE type = 'INCOME_COMPLETE';
+
 -- 评价通知。
 INSERT INTO notifications
 (id, receiver_id, type, title, content, business_type, business_id, is_read, created_at, updated_at)
@@ -521,8 +516,8 @@ SELECT
     'EVALUATION' AS type,
     '收到一条新评价' AS title,
     '您在一次代取服务中收到了新的评价。' AS content,
-    'PICKUP_REQUEST' AS business_type,
-    pickup_id AS business_id,
+    'EVALUATION' AS business_type,
+    id AS business_id,
     CASE WHEN MOD(id, 5) = 0 THEN 1 ELSE 0 END AS is_read,
     created_at,
     created_at AS updated_at
