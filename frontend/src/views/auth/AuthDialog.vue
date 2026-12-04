@@ -325,6 +325,8 @@ async function handleRegister() {
   display: block;
   width: 172px;
   height: auto;
+  /* Balance the heavier wordmark against the lighter illustration. */
+  transform: translateX(-10px);
 }
 
 .mode-switch {
