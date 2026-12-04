@@ -297,9 +297,8 @@ async function handleRegister() {
   border-radius: 8px;
 }
 
-:deep(.auth-dialog .el-dialog__header) {
-  padding: 26px 28px 18px;
-  margin: 0;
+:global(.auth-dialog .el-dialog__header) {
+  padding-inline: 32px;
 }
 
 :deep(.auth-dialog .el-dialog__body) {
