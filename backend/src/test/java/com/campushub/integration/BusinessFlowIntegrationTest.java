@@ -51,6 +51,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -64,6 +65,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.IllegalTransactionStateException;
@@ -74,6 +76,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -93,8 +96,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.url=${CAMPUSHUB_TEST_DB_URL}",
         "spring.datasource.username=${CAMPUSHUB_TEST_DB_USERNAME}",
         "spring.datasource.password=${CAMPUSHUB_TEST_DB_PASSWORD}",
-        "spring.datasource.hikari.maximum-pool-size=2",
-        "spring.datasource.hikari.connection-timeout=3000",
         "spring.sql.init.mode=never"
 })
 @AutoConfigureMockMvc
@@ -155,7 +156,10 @@ class BusinessFlowIntegrationTest {
     }
 
     @AfterEach void cleanup() {
-        awaitPostCommitTasks();
+        // 所有请求均已返回；等已提交的后台任务结束，再释放测试数据和 Spy。
+        var pool = postCommitExecutor.getThreadPoolExecutor();
+        long submitted = pool.getTaskCount();
+        await().until(() -> pool.getCompletedTaskCount() >= submitted);
         reset(ledger, reviewRows, notificationRows, storedFiles);
         if (userIds.isEmpty()) return;
         String ids = userIds.stream().map(String::valueOf).collect(Collectors.joining(","));
@@ -176,9 +180,7 @@ class BusinessFlowIntegrationTest {
             assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ?", userId)).isZero();
             return userId;
         });
-        awaitPostCommitTasks();
-        assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ? AND is_read = 0", id))
-                .isEqualTo(1);
+        await().untilAsserted(() -> assertThat(notices.countUnread(id)).isOne());
     }
 
     @Test
@@ -193,7 +195,8 @@ class BusinessFlowIntegrationTest {
     }
 
     @Test
-    void notificationFlushFailureRollsBackOnlyThatNotification() {
+    void notificationFlushFailureRollsBackOnlyThatNotification() throws InterruptedException {
+        var rolledBack = new CountDownLatch(1);
         NotificationRecordMapper real = sql.getMapper(NotificationRecordMapper.class);
         doAnswer(invocation -> {
             NotificationRecord record = invocation.getArgument(0);
@@ -203,6 +206,10 @@ class BusinessFlowIntegrationTest {
                     @Override
                     public void beforeCommit(boolean readOnly) {
                         throw new DataIntegrityViolationException("notification flush failed");
+                    }
+
+                    @Override public void afterCompletion(int status) {
+                        if (status == STATUS_ROLLED_BACK) rolledBack.countDown();
                     }
                 });
             }
@@ -216,8 +223,9 @@ class BusinessFlowIntegrationTest {
             return userId;
         });
 
-        awaitPostCommitTasks();
         assertThat(count("SELECT COUNT(*) FROM users WHERE id = ?", id)).isEqualTo(1);
+        assertThat(rolledBack.await(5, TimeUnit.SECONDS)).isTrue();
+        await().untilAsserted(() -> assertThat(notices.countUnread(id)).isEqualTo(2));
         assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ? AND title = 'flush failure'", id))
                 .isZero();
         assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ? AND title = 'after failure'", id))
@@ -228,7 +236,7 @@ class BusinessFlowIntegrationTest {
     @Test
     void concurrentReadsOnlyChangeOneUnreadNotification() throws Exception {
         long userId = register();
-        awaitPostCommitTasks();
+        await().untilAsserted(() -> assertThat(notices.countUnread(userId)).isOne());
         Long id = jdbc.queryForObject("SELECT id FROM notifications WHERE receiver_id = ?", Long.class, userId);
         var mapper = sql.getMapper(NotificationRecordMapper.class);
         var bothRead = new CountDownLatch(2);
@@ -253,11 +261,10 @@ class BusinessFlowIntegrationTest {
 
     @Test
     void noticePublicationRequiresBusinessTransaction() {
-        awaitPostCommitTasks();
-        long before = notices.countUnread(admin.getCurrentUserId());
+        await().untilAsserted(() -> assertThat(notices.countUnread(admin.getCurrentUserId())).isOne());
         assertThatThrownBy(() -> notices.createNotice(admin.getCurrentUserId(), NotificationType.SYSTEM,
                 "outside transaction", "内容", null, null)).isInstanceOf(IllegalTransactionStateException.class);
-        assertThat(notices.countUnread(admin.getCurrentUserId())).isEqualTo(before);
+        assertThat(notices.countUnread(admin.getCurrentUserId())).isOne();
     }
 
     @Test void httpFlow_registerVerifyPublishAcceptCompleteAndEvaluatePersistsAllResults() throws Exception {
@@ -311,7 +318,8 @@ class BusinessFlowIntegrationTest {
         assertThat(points.queryTransactions(acceptor, PointTransactionType.INCOME_COMPLETE, new PageQuery()).getList())
                 .singleElement().satisfies(item -> assertThat(item.getAmount()).isEqualTo(20));
         assertThat(points.queryTransactions(publisher, PointTransactionType.INCOME_COMPLETE, new PageQuery()).getTotal()).isZero();
-        awaitPostCommitTasks();
+        // 注册、提交实名、审核、报酬到账、确认完成和收到评价各产生一条通知。
+        await().untilAsserted(() -> assertThat(notices.countUnread(acceptor)).isEqualTo(6));
         var noticePage = notices.queryMyNotices(acceptor, new PageQuery());
         assertThat(noticePage.getTotal()).isEqualTo(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ?", acceptor));
         for (var notice : noticePage.getList()) {
@@ -381,12 +389,11 @@ class BusinessFlowIntegrationTest {
             }
         });
 
-        awaitPostCommitTasks();
         Set<Path> retained = new java.util.HashSet<>(diskBefore);
         if (replacedId != null) {
             retained.remove(replacedPath);
+            await().untilAsserted(() -> assertThat(replacedPath).doesNotExist());
             assertThat(storedFiles.selectById(replacedId)).isNull();
-            assertThat(replacedPath).doesNotExist();
         }
         assertThat(uploadedFiles()).containsAll(retained).hasSize(retained.size() + 1);
         assertThat(count("SELECT COUNT(*) FROM stored_files")).isEqualTo(metadataBefore + (replacedId == null ? 1 : 0));
@@ -529,8 +536,7 @@ class BusinessFlowIntegrationTest {
         assertOneSuccess(ErrorCode.ALREADY_EVALUATED, race(() -> evaluations.submitEvaluation(pickup, publisher, request),
                 () -> evaluations.submitEvaluation(pickup, publisher, request)));
         assertThat(count("SELECT COUNT(*) FROM evaluations WHERE business_id = ?", pickup)).isEqualTo(1);
-        awaitPostCommitTasks();
-        assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ? AND type = 'EVALUATION'", acceptor)).isEqualTo(1);
+        await().untilAsserted(() -> assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ? AND type = 'EVALUATION'", acceptor)).isOne());
     }
 
     @Test void duplicateStudentIdCannotBeApprovedForAnotherUser() {
@@ -565,7 +571,7 @@ class BusinessFlowIntegrationTest {
             mvc.perform(post("/pickup-requests/" + pickup + "/" + action).header("Authorization", otherToken))
                     .andExpect(status().isForbidden());
         }
-        awaitPostCommitTasks();
+        await().until(() -> notices.countUnread(publisher) > 0);
         long notice = jdbc.queryForObject("SELECT MIN(id) FROM notifications WHERE receiver_id = ?", Long.class, publisher);
         mvc.perform(post("/users/me/notifications/" + notice + "/read").header("Authorization", otherToken))
                 .andExpect(status().isForbidden());
@@ -644,8 +650,7 @@ class BusinessFlowIntegrationTest {
         assertThat(race(() -> { users.updateProfile(id, null, image("avatar"), null, null); return null; },
                 () -> { users.updateProfile(id, null, image("avatar"), null, null); return null; }))
                 .containsOnlyNulls();
-        awaitPostCommitTasks();
-        assertThat(count("SELECT COUNT(*) FROM stored_files WHERE uploader_id = ?", id)).isEqualTo(1);
+        await().untilAsserted(() -> assertThat(count("SELECT COUNT(*) FROM stored_files WHERE uploader_id = ?", id)).isOne());
         long avatarId = jdbc.queryForObject("SELECT avatar_file_id FROM users WHERE id = ?", Long.class, id);
         var avatar = storedFiles.selectById(avatarId);
         assertThat(uploads.resolve(avatar.getStoragePath())).exists();
@@ -654,26 +659,35 @@ class BusinessFlowIntegrationTest {
         assertThat(uploads.resolve(avatar.getStoragePath())).exists();
     }
 
-    @Test void simultaneousCommitsCanReleaseBothConnectionsBeforePostCommitWork() throws Exception {
-        long first = register(), second = register();
-        users.updateProfile(first, null, image("avatar"), null, null);
-        users.updateProfile(second, null, image("avatar"), null, null);
-        var barrier = new java.util.concurrent.CyclicBarrier(2);
-        java.util.function.LongConsumer replace = id -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
-            users.updateProfile(id, null, image("avatar"), null, null);
-            notices.createNotice(id, NotificationType.SYSTEM, "replaced", "内容", null, null);
-            try {
-                barrier.await(5, TimeUnit.SECONDS);
-            } catch (Exception exception) {
-                throw new AssertionError(exception);
+    @Nested
+    @TestPropertySource(properties = {"spring.datasource.hikari.maximum-pool-size=2",
+            "spring.datasource.hikari.connection-timeout=3000"})
+    class TwoConnectionPool {
+        @Test void simultaneousCommitsCanReleaseBothConnectionsBeforePostCommitWork(
+                @Autowired TransactionTemplate transactions, @Autowired UserService profileService,
+                @Autowired NotificationService notificationService, @Autowired com.zaxxer.hikari.HikariDataSource pool) throws Exception {
+            assertThat(pool.getMaximumPoolSize()).isEqualTo(2);
+            long first = register(), second = register();
+            profileService.updateProfile(first, null, image("avatar"), null, null);
+            profileService.updateProfile(second, null, image("avatar"), null, null);
+            var barrier = new java.util.concurrent.CyclicBarrier(2);
+            java.util.function.LongConsumer replace = id -> transactions.executeWithoutResult(status -> {
+                profileService.updateProfile(id, null, image("avatar"), null, null);
+                notificationService.createNotice(id, NotificationType.SYSTEM, "replaced", "内容", null, null);
+                try {
+                    barrier.await(5, TimeUnit.SECONDS);
+                } catch (Exception exception) {
+                    throw new AssertionError(exception);
+                }
+            });
+            assertThat(race(() -> { replace.accept(first); return null; }, () -> { replace.accept(second); return null; }))
+                    .containsOnlyNulls();
+            for (long id : List.of(first, second)) {
+                await().untilAsserted(() -> {
+                    assertThat(count("SELECT COUNT(*) FROM stored_files WHERE uploader_id = ?", id)).isOne();
+                    assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ? AND title = 'replaced'", id)).isOne();
+                });
             }
-        });
-        assertThat(race(() -> { replace.accept(first); return null; }, () -> { replace.accept(second); return null; }))
-                .containsOnlyNulls();
-        awaitPostCommitTasks();
-        for (long id : List.of(first, second)) {
-            assertThat(count("SELECT COUNT(*) FROM stored_files WHERE uploader_id = ?", id)).isEqualTo(1);
-            assertThat(count("SELECT COUNT(*) FROM notifications WHERE receiver_id = ? AND title = 'replaced'", id)).isOne();
         }
     }
 
@@ -686,11 +700,10 @@ class BusinessFlowIntegrationTest {
         assertThat(race(() -> { pickups.uploadCompletionProof(pickup, acceptor, image("proofImage")); return null; },
                 () -> { pickups.uploadCompletionProof(pickup, acceptor, image("proofImage")); return null; }))
                 .containsOnlyNulls();
-        awaitPostCommitTasks();
-        assertThat(count("SELECT COUNT(*) FROM stored_files WHERE file_usage = 'COMPLETION_PROOF' AND business_id = ?", pickup)).isEqualTo(1);
+        await().untilAsserted(() -> assertThat(count("SELECT COUNT(*) FROM stored_files WHERE file_usage = 'COMPLETION_PROOF' AND business_id = ?", pickup)).isOne());
         assertThat(storedFiles.selectById(oldId)).isNull();
-        assertThat(oldPath).doesNotExist();
-        assertThat(uploadedFiles()).hasSize(before.size());
+        await().untilAsserted(() -> assertThat(oldPath).doesNotExist());
+        await().untilAsserted(() -> assertThat(uploadedFiles()).hasSize(before.size()));
     }
 
     @Test void cleanupCommitFailureIsRecoveredByTheNextSweep() throws Exception {
@@ -698,11 +711,16 @@ class BusinessFlowIntegrationTest {
         users.updateProfile(id, null, image("avatar"), null, null);
         long oldId = jdbc.queryForObject("SELECT avatar_file_id FROM users WHERE id = ?", Long.class, id);
         Path oldPath = uploads.resolve(storedFiles.selectById(oldId).getStoragePath());
+        var rolledBack = new CountDownLatch(1);
         doAnswer(invocation -> {
             int affected = sql.getMapper(StoredFileMapper.class).deleteById(oldId);
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override public void beforeCommit(boolean readOnly) {
                     throw new IllegalStateException("cleanup commit failed");
+                }
+
+                @Override public void afterCompletion(int status) {
+                    if (status == STATUS_ROLLED_BACK) rolledBack.countDown();
                 }
             });
             return affected;
@@ -710,7 +728,7 @@ class BusinessFlowIntegrationTest {
 
         users.updateProfile(id, null, image("avatar"), null, null);
 
-        awaitPostCommitTasks();
+        assertThat(rolledBack.await(5, TimeUnit.SECONDS)).isTrue();
         long currentId = jdbc.queryForObject("SELECT avatar_file_id FROM users WHERE id = ?", Long.class, id);
         assertThat(currentId).isNotEqualTo(oldId);
         assertThat(uploads.resolve(storedFiles.selectById(currentId).getStoragePath())).exists();
@@ -745,8 +763,7 @@ class BusinessFlowIntegrationTest {
         }
         assertThat(state(pickup)).isEqualTo("COMPLETED");
         assertThat(points.getBalance(acceptor)).isEqualTo(120);
-        awaitPostCommitTasks();
-        assertThat(count("SELECT COUNT(*) FROM stored_files WHERE file_usage = 'COMPLETION_PROOF' AND business_id = ?", pickup)).isEqualTo(1);
+        await().untilAsserted(() -> assertThat(count("SELECT COUNT(*) FROM stored_files WHERE file_usage = 'COMPLETION_PROOF' AND business_id = ?", pickup)).isOne());
     }
 
     @Test
@@ -795,10 +812,6 @@ class BusinessFlowIntegrationTest {
         assertThat(bothRoles.getPublisherRoleSummary().getTotalCount()).isEqualTo(1);
         assertThat(bothRoles.getPublisherRoleSummary().getPositiveRate()).isZero();
         assertThat(bothRoles.getAcceptorRoleSummary().getPositiveRate()).isEqualTo(2.0 / 3.0);
-    }
-
-    private void awaitPostCommitTasks() {
-        postCommitExecutor.submitCompletable(() -> {}).orTimeout(5, TimeUnit.SECONDS).join();
     }
 
     private long register() {
