@@ -71,7 +71,7 @@ import { useUserStore } from '@/store/user'
 import { useNotificationStore } from '@/store/notification'
 import { useCheckIn } from '@/composables/useCheckIn'
 import UserMenu from './UserMenu.vue'
-import brandLogo from '@/assets/brand-logo.png'
+import brandLogo from '@/assets/brand-logo.svg'
 
 const props = defineProps<{ notificationDrawerVisible: boolean }>()
 const emit = defineEmits<{ login: []; notifications: []; loggedOut: [] }>()
@@ -172,7 +172,6 @@ const menuItems = computed(() => [
   align-items: center;
   width: 172px;
   height: 50px;
-  overflow: hidden;
   text-decoration: none;
   cursor: pointer;
 }
@@ -184,11 +183,9 @@ const menuItems = computed(() => [
 }
 
 .brand-logo-img {
-  width: 202px;
+  width: 172px;
   height: auto;
   display: block;
-  flex: 0 0 auto;
-  transform: translate(-21px, 8px);
 }
 
 .nav-menu {

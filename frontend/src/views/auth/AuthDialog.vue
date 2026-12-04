@@ -133,7 +133,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { login, register } from '@/api/auth'
 import { useUserStore } from '@/store/user'
-import brandLogo from '@/assets/brand-logo.png'
+import brandLogo from '@/assets/brand-logo.svg'
 
 const props = withDefaults(defineProps<{
   modelValue?: boolean
@@ -320,15 +320,12 @@ async function handleRegister() {
   justify-content: center;
   width: 172px;
   height: 50px;
-  overflow: hidden;
 }
 
 .auth-logo-img {
   display: block;
-  width: 202px;
+  width: 172px;
   height: auto;
-  flex: 0 0 auto;
-  transform: translateY(8px);
 }
 
 .mode-switch {
