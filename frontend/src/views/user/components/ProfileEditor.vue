@@ -18,7 +18,11 @@
         label-width="80px"
     >
       <el-form-item label="昵称" prop="nickname">
-        <el-input v-model="editForm.nickname" placeholder="请输入昵称（1-20字符）" />
+        <el-input v-model="editForm.nickname" placeholder="请输入昵称（1-20字符）">
+          <template #suffix>
+            <el-text size="small" type="info">{{ nameLength(editForm.nickname) }} / 20</el-text>
+          </template>
+        </el-input>
       </el-form-item>
       <el-form-item label="学院" prop="college">
         <el-input v-model="editForm.college" placeholder="请输入学院（最多50字符）" maxlength="50" show-word-limit />
@@ -39,7 +43,7 @@
 </template>
 
 <script setup lang="ts">
-import { namePattern } from '@/utils/text'
+import { nameLength, namePattern } from '@/utils/text'
 import type { Schema, FormBody } from '@/api/types'
 import type { FormInstance, FormRules } from 'element-plus'
 import { computed, ref, reactive, watch, nextTick } from 'vue'

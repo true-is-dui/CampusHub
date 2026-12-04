@@ -18,7 +18,11 @@
         label-width="100px"
     >
       <el-form-item label="真实姓名" prop="realName">
-        <el-input v-model="verificationForm.realName" placeholder="请输入真实姓名（2-20字符）" />
+        <el-input v-model="verificationForm.realName" placeholder="请输入真实姓名（2-20字符）">
+          <template #suffix>
+            <el-text size="small" type="info">{{ nameLength(verificationForm.realName) }} / 20</el-text>
+          </template>
+        </el-input>
       </el-form-item>
       <el-form-item label="学号" prop="studentId">
         <el-input v-model="verificationForm.studentId" placeholder="请输入学号（6-20位数字）" maxlength="20" show-word-limit />
@@ -60,7 +64,7 @@
 </template>
 
 <script setup lang="ts">
-import { namePattern } from '@/utils/text'
+import { nameLength, namePattern } from '@/utils/text'
 import { Plus } from '@element-plus/icons-vue'
 import type { FormBody } from '@/api/types'
 import type { FormInstance, FormRules, UploadInstance, UploadFile, UploadUserFile } from 'element-plus'
